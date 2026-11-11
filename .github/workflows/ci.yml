@@ -154,6 +154,8 @@ jobs:
             install: "crewai==1.15.34"
           - framework: ag2
             install: "ag2==1.2.2"
+          - framework: temporal
+            install: "temporalio==1.36.0 cryptography"
     env:
       OPENAI_API_KEY: unused
       OTEL_SDK_DISABLED: "true"

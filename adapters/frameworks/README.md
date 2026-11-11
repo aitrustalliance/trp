@@ -10,6 +10,7 @@ Each adapter connects one agent framework's own tool interception point to the s
 | Google ADK (Agent Development Kit) | google-adk 2.13.0 | `LlmAgent(before_tool_callback=..., after_tool_callback=...)` | `trp_callbacks(gate)` |
 | CrewAI | crewai 1.15.34 | `register_before_tool_call_hook`, `register_after_tool_call_hook` | `register_trp_hooks(gate)` |
 | AG2 | ag2 1.2.2 | `BaseMiddleware.on_tool_execution` in `Agent(middleware=...)` | `trp_middleware(gate)` |
+| Temporal | temporalio 1.36.0 | `ActivityInboundInterceptor.execute_activity` in `Worker(interceptors=...)` | `trp_interceptor(gate)` |
 | Any MCP client | MCP 2026-07-28 and earlier | stdio proxy in front of the server | `adapters/mcp/trp_mcp_checkpoint.py` |
 | Any A2A agent | a2a-sdk 1.3.0, A2A protocol 1.0 | A delegate tool for the caller and an `AgentExecutor` wrapper for the remote agent | `adapters/a2a/trp_a2a.py` |
 
@@ -29,6 +30,8 @@ The policy file has the same keys as the MCP checkpoint's policy, described in `
 
 Then hand the gate to the adapter for the framework, as the table shows. A refused call never runs. The model receives the reason as the tool's result, in the form the framework uses for a tool error. A withheld result reaches the model as the reason in place of the content.
 
+Temporal has no model. Its activities are the tools, and the activity name is the tool name in the policy. See the Temporal section below.
+
 CrewAI tells the agent "Tool execution blocked by hook" on a refusal, since its hook interface has no way to pass a message. The decision log keeps the TRP reason.
 
 ## Checks
@@ -41,9 +44,38 @@ pip install "openai-agents==0.24.0" && OPENAI_API_KEY=unused PYTHONPATH=adapters
 pip install "google-adk==2.13.0" && PYTHONPATH=adapters/frameworks python tests/frameworks/google_adk_check.py
 pip install "crewai==1.15.34" && OTEL_SDK_DISABLED=true PYTHONPATH=adapters/frameworks python tests/frameworks/crewai_check.py
 pip install "ag2==1.2.2" && PYTHONPATH=adapters/frameworks python tests/frameworks/ag2_check.py
+pip install "temporalio==1.36.0" cryptography && PYTHONPATH=adapters/frameworks python tests/frameworks/temporal_check.py
 ```
 
-The `agent-frameworks` job in `.github/workflows/ci.yml` runs all five on every push.
+The `agent-frameworks` job in `.github/workflows/ci.yml` runs all six on every push.
+
+## Temporal
+
+`temporal_trp.trp_interceptor(gate)` returns a Temporal worker interceptor. Pass it in `Worker(interceptors=[...])`. Before each activity runs, it asks the gate for a verdict on the activity's name and arguments. After the activity returns, it asks the gate about the result.
+
+```python
+from temporalio.worker import Worker
+from temporal_trp import make_gate, trp_interceptor
+
+gate = make_gate("policy.json", session="session.json", log="decisions.jsonl", source="temporal",
+                 receipts="receipts.jws", receipt_key="receipt-key.pem")
+worker = Worker(client, task_queue="orders", workflows=[...], activities=[...], interceptors=[trp_interceptor(gate)])
+```
+
+| Gate Verdict | What The Workflow Sees |
+|---|---|
+| Call allowed, result passes | The activity's result |
+| Call refused | The activity never runs. An `ActivityError` whose cause is an `ApplicationError` of type `TRPRefused` with `non_retryable` set. Details carry the rule names |
+| Result withheld | The activity has run and its side effects stand. An `ApplicationError` of type `TRPWithheld`, also non-retryable |
+| Activity raises | The failure is recorded as a failed result and the error passes on for Temporal's retry policy. Each attempt reaches the gate, and the gate's error rate signal can refuse a later attempt |
+
+Positional activity arguments take the names the function declares, so `path_args` and `url_args` in the policy work on them. A dataclass argument becomes a plain dictionary. With `receipts` and `receipt_key` on the gate, each decision also writes a signed Verifiable Trust Receipt, and each receipt verifies with `vtr/tools/vtr_verify.py`.
+
+### What The Temporal Check Ran
+
+`tests/frameworks/temporal_check.py` has two parts. The first starts the development server that the SDK's own `WorkflowEnvironment.start_local()` downloads and runs, then runs a real worker and a real workflow with four activities. One is allowed, one is refused, one returns text with a planted instruction so the gate withholds it, and one raises an error. The check confirms the refused activity never ran, the workflow saw the non-retryable failure, the gate saw the refused activity once, and every receipt verifies with the repository's verifier as a library call and through `vtr_verify.py`. The second part needs no server. It calls the interceptor through the SDK's interceptor interface inside the SDK's `ActivityEnvironment` with the next interceptor stubbed, and each check name there says so. Set `TRP_TEMPORAL_NO_SERVER=1` to run only the second part where the server binary cannot be downloaded.
+
+A production Temporal cluster and Temporal Cloud were not run, and no check used the sandboxed workflow runner.
 
 ## Install As A Package
 
@@ -65,6 +97,7 @@ A plain install pulls in no other package, since the evaluator, the gate and the
 | `google-adk` | google-adk | `google_adk_trp` |
 | `crewai` | crewai | `crewai_trp` |
 | `ag2` | ag2 | `ag2_trp` |
+| `temporal` | temporalio | `temporal_trp` |
 | `a2a` | a2a-sdk with its HTTP server extra, httpx, cryptography, typing-extensions, protobuf | `trust_requirements_profile.a2a` |
 
 The repository folders install as these modules.
@@ -112,6 +145,7 @@ The package itself is Apache License 2.0, read from `LICENSE`. The build backend
 | google-adk | 2.13.0 | Apache-2.0 | PyPI metadata, license classifier |
 | crewai | 1.15.34 | MIT | `LICENSE` file in github.com/crewAIInc/crewAI, main branch |
 | ag2 | 1.2.2 | Apache-2.0 | PyPI metadata, license expression |
+| temporalio | 1.36.0 | MIT | `LICENSE` file inside the installed 1.36.0 distribution and its metadata license expression |
 | a2a-sdk | 1.3.0 | Apache-2.0 | PyPI metadata, license expression |
 | httpx | 0.28.1 | BSD-3-Clause | PyPI metadata, license field |
 | typing-extensions | 4.16.0 | PSF-2.0 | PyPI metadata, license expression |

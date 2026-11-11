@@ -17,6 +17,8 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
   unchanged from the source tree.
 - `TRP_INSTALLED_PACKAGE=1` makes the framework checks read the adapters from
   the installed package.
+- `adapters/frameworks/temporal_trp.py` gates each Temporal activity before it
+  runs and records a receipt after it. The `temporal` extra installs temporalio.
 
 ## [0.6.0] - 2026-11-11
 

@@ -30,6 +30,7 @@ openai-agents = ["openai-agents>=0.24.0"]
 google-adk = ["google-adk>=2.13.0"]
 crewai = ["crewai>=1.15.34"]
 ag2 = ["ag2>=1.2.2"]
+temporal = ["temporalio>=1.36.0"]
 a2a = ["a2a-sdk[http-server]>=1.3.0", "httpx", "cryptography>=42", "typing-extensions", "protobuf"]
 
 [project.urls]
