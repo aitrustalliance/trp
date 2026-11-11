@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-if __package__:  # installed as trust_requirements_profile
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from ..gate.trp_gate import Decision, DecisionLog, Gate, Policy, ReceiptIssuer, Session, verify_log  # noqa: F401
 else:  # run from the source tree
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gate"))
