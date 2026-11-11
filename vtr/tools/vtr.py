@@ -27,7 +27,7 @@ import time
 from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 
-if __package__:  # installed as trust_requirements_profile
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from ..tools import evaluate as trp
 else:  # run from the source tree
     ROOT = Path(__file__).resolve().parents[2]

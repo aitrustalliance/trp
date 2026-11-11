@@ -47,7 +47,7 @@ from pathlib import Path
 from urllib.parse import unquote_plus, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-if __package__:  # installed as trust_requirements_profile
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from ..tools import evaluate as trp
 else:  # run from the source tree
     sys.path.insert(0, str(ROOT / "tools"))
@@ -353,7 +353,7 @@ class ReceiptIssuer:
     """
 
     def __init__(self, key_path, iss, out, subject=None, mode="enforced"):
-        if __package__:  # installed as trust_requirements_profile
+        if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
             from ..vtr import vtr
         else:  # run from the source tree
             sys.path.insert(0, str(ROOT / "vtr" / "tools"))

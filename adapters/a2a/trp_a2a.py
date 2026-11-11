@@ -69,7 +69,7 @@ from a2a.types import (
 from google.protobuf.json_format import MessageToDict
 from typing_extensions import Self
 
-if __package__:  # installed as trust_requirements_profile
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from ..gate.trp_gate import (
         Decision,
         DecisionLog,

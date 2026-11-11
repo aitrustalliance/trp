@@ -19,7 +19,7 @@ way. The tool never runs on a refused call.
 """
 from __future__ import annotations
 
-if __package__:  # installed as trust_requirements_profile
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from ._common import make_gate, texts_of  # noqa: F401  make_gate is part of this module's interface
 else:  # run from the source tree
     from _common import make_gate, texts_of  # noqa: F401  make_gate is part of this module's interface

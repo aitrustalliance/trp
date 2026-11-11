@@ -15,6 +15,9 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 - Adapter modules import their neighbours as package members when installed
   and as before when run from the source tree. Every existing check passes
   unchanged from the source tree.
+- Adapter modules take the installed-package imports only when imported inside
+  trust_requirements_profile, so a checkout with `adapters` on the path still
+  imports. `tests/import_guard_check.py` covers it.
 - `TRP_INSTALLED_PACKAGE=1` makes the framework checks read the adapters from
   the installed package.
 - `adapters/frameworks/temporal_trp.py` gates each Temporal activity before it

@@ -32,6 +32,9 @@ jobs:
       - name: Check release archives carry no build output or local paths
         run: python tests/release_hygiene_check.py
 
+      - name: Check that the adapters import from a source checkout with adapters on the path
+        run: python tests/import_guard_check.py
+
       - name: Check the TRP checkpoint for MCP
         run: python tests/mcp_checkpoint_check.py
 

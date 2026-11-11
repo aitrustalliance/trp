@@ -71,6 +71,12 @@ worker = Worker(client, task_queue="orders", workflows=[...], activities=[...], 
 
 Positional activity arguments take the names the function declares, so `path_args` and `url_args` in the policy work on them. A dataclass argument becomes a plain dictionary. With `receipts` and `receipt_key` on the gate, each decision also writes a signed Verifiable Trust Receipt, and each receipt verifies with `vtr/tools/vtr_verify.py`.
 
+### Limits
+
+The gate's check runs on the worker's event loop. It takes a file lock and writes the decision log, the session file and the receipt file, so it blocks that loop for the length of each check. No throughput figure has been measured.
+
+One gate has one session and one subject, so every activity on a worker is judged under the same subject.
+
 ### What The Temporal Check Ran
 
 `tests/frameworks/temporal_check.py` has two parts. The first starts the development server that the SDK's own `WorkflowEnvironment.start_local()` downloads and runs, then runs a real worker and a real workflow with four activities. One is allowed, one is refused, one returns text with a planted instruction so the gate withholds it, and one raises an error. The check confirms the refused activity never ran, the workflow saw the non-retryable failure, the gate saw the refused activity once, and every receipt verifies with the repository's verifier as a library call and through `vtr_verify.py`. The second part needs no server. It calls the interceptor through the SDK's interceptor interface inside the SDK's `ActivityEnvironment` with the next interceptor stubbed, and each check name there says so. Set `TRP_TEMPORAL_NO_SERVER=1` to run only the second part where the server binary cannot be downloaded.
