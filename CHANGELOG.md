@@ -19,6 +19,10 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
   the installed package.
 - `adapters/frameworks/temporal_trp.py` gates each Temporal activity before it
   runs and records a receipt after it. The `temporal` extra installs temporalio.
+- `integrations/n8n-node` holds a community node for n8n that asks a gate for a
+  verdict before an item moves on, routes a refused item to a second output and
+  stores the receipt on the item. The gate interface it needs is proposed in the
+  node's README and no gate serves it yet. The node is not published.
 
 ## [0.6.0] - 2026-11-11
 
