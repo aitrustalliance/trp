@@ -6,7 +6,7 @@ An n8n community node that asks a Trust Requirements Profile (TRP) gate for a ve
 
 | Item | State |
 |---|---|
-| Unit tests against a constructed stub gate | 25 pass |
+| Unit tests against a constructed stub gate | 27 pass |
 | A running n8n | Not run |
 | A real gate behind the proposed interface | Not run, and the open repository has no such interface yet |
 | Publication to npm or to n8n's community node list | Not done. `package.json` sets `private` so `npm publish` refuses |
@@ -55,7 +55,7 @@ The proposed interface defines no authentication, no path convention beyond the 
 
 ## Result On The Item
 
-Each output item keeps its original `json` data and gains one field.
+Each output item keeps every member it arrived with, including binary data, and its `json` data gains one field. Each item stores its result under the field name set for that item.
 
 ```json
 {
@@ -70,6 +70,12 @@ Each output item keeps its original `json` data and gains one field.
   }
 }
 ```
+
+## Limits
+
+- The node does not verify the receipt signature. It stores the text the gate returned.
+- The whole item `json` object is sent to the Gate Address as `arguments`.
+- The request carries no authentication.
 
 ## Fail Closed
 

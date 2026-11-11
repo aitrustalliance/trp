@@ -66,7 +66,7 @@ export class TrustGate implements NodeType {
     const post: Post = (url, body, timeoutMs) =>
       this.helpers.httpRequest({ method: 'POST', url, body, json: true, timeout: timeoutMs });
     const results = [];
-    let field = 'trp';
+    const fields: string[] = [];
     for (let i = 0; i < items.length; i++) {
       const item = items[i] as NodeItem;
       const settings: GateSettings = {
@@ -76,9 +76,9 @@ export class TrustGate implements NodeType {
         requireReceipt: this.getNodeParameter('requireReceipt', i) !== false,
         timeoutMs: TIMEOUT_MS,
       };
-      field = text(this.getNodeParameter('resultField', i), 'trp');
+      fields.push(text(this.getNodeParameter('resultField', i), 'trp'));
       results.push(await judgeItem(post, settings, item, `${this.getExecutionId()}/${this.getNode().name}/${i}`));
     }
-    return route(items, results, field);
+    return route(items, results, fields);
   }
 }

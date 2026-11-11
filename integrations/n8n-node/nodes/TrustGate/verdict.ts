@@ -93,14 +93,19 @@ export async function judgeItem(post: Post, settings: GateSettings, item: NodeIt
   }
 }
 
-/** Splits items into the allowed output and the refused output. Each item keeps its data and gains the result. */
-export function route(items: NodeItem[], results: StoredResult[], field: string): [NodeItem[], NodeItem[]] {
+/**
+ * Splits items into the allowed output and the refused output. Each item keeps every member it arrived with,
+ * including binary data, and gains its result under its own field name.
+ */
+export function route(items: NodeItem[], results: StoredResult[], fields: string[]): [NodeItem[], NodeItem[]] {
   const allowed: NodeItem[] = [];
   const refused: NodeItem[] = [];
   items.forEach((item, index) => {
     const result = results[index];
     if (result === undefined) throw new Error('Every item needs a result.');
-    const out: NodeItem = { json: { ...item.json, [field]: result }, pairedItem: { item: index } };
+    const field = fields[index];
+    if (field === undefined) throw new Error('Every item needs a field name.');
+    const out: NodeItem = { ...item, json: { ...item.json, [field]: result }, pairedItem: { item: index } };
     (result.action === 'allow' ? allowed : refused).push(out);
   });
   return [allowed, refused];

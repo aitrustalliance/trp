@@ -47,7 +47,7 @@ interface Parameters {
   subject?: string | ((i: number) => string);
   stepName?: string;
   requireReceipt?: boolean;
-  resultField?: string;
+  resultField?: string | ((i: number) => string);
 }
 
 function context(items: NodeItem[], parameters: Parameters, nodeName = 'Approve Payment'): ExecuteContext {
@@ -140,6 +140,29 @@ describe('stub gate, verdict routing', () => {
     const [allowed] = await run([{ json: { amount: 1, trp: earlier } }], { resultField: 'secondCheck' });
     assert.deepEqual(allowed?.[0]?.json.trp, earlier);
     assert.equal((allowed?.[0]?.json.secondCheck as Record<string, unknown>).receipt, 'stub-receipt-1');
+  });
+
+  it('stores each item result under its own field name', async () => {
+    const [allowed, refused] = await run([{ json: { amount: 1 } }, { json: { amount: 9000 } }], {
+      resultField: (i) => (i === 0 ? 'firstCheck' : 'secondCheck'),
+    });
+    assert.equal((allowed?.[0]?.json.firstCheck as Record<string, unknown>).action, 'allow');
+    assert.equal(allowed?.[0]?.json.secondCheck, undefined);
+    assert.equal((refused?.[0]?.json.secondCheck as Record<string, unknown>).action, 'refuse');
+    assert.equal(refused?.[0]?.json.firstCheck, undefined);
+    assert.equal(allowed?.[0]?.json.trp, undefined);
+  });
+
+  it('keeps binary data and every other member of an item on both outputs', async () => {
+    const binary = { file: { data: 'aGVsbG8=', mimeType: 'text/plain', fileName: 'note.txt' } };
+    const [allowed, refused] = await run([
+      { json: { amount: 1 }, binary, custom: { kept: true } },
+      { json: { amount: 9000 }, binary, custom: { kept: true } },
+    ]);
+    assert.deepEqual(allowed?.[0]?.binary, binary);
+    assert.deepEqual(refused?.[0]?.binary, binary);
+    assert.deepEqual(allowed?.[0]?.custom, { kept: true });
+    assert.deepEqual(refused?.[0]?.custom, { kept: true });
   });
 
   it('returns two empty outputs for no input', async () => {

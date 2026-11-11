@@ -9,7 +9,10 @@ export type JsonObject = Record<string, unknown>;
 
 export interface NodeItem {
   json: JsonObject;
+  binary?: Record<string, unknown>;
   pairedItem?: number | { item: number };
+  /** Any other member of an item passes through the node untouched. */
+  [member: string]: unknown;
 }
 
 export interface HttpRequestOptions {
