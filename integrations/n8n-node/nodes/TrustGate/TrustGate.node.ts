@@ -1,5 +1,5 @@
 import type { ExecuteContext, NodeItem, NodeType } from './interface';
-import { type GateSettings, type Post, judgeItem, route } from './verdict';
+import { type GateSettings, judgeItem, makePost, route } from './verdict';
 
 const TIMEOUT_MS = 10_000;
 
@@ -45,6 +45,21 @@ export class TrustGate implements NodeType {
         description: 'The name the gate sees for this step. Empty uses the name of this node.',
       },
       {
+        displayName: 'Credential Header',
+        name: 'credentialHeader',
+        type: 'string',
+        default: 'Authorization',
+        description: 'The name of the request header that carries the credential. The gate states which header it reads.',
+      },
+      {
+        displayName: 'Credential',
+        name: 'credential',
+        type: 'string',
+        typeOptions: { password: true },
+        default: '',
+        description: 'Sent in the header named above when it is not empty',
+      },
+      {
         displayName: 'Require Receipt',
         name: 'requireReceipt',
         type: 'boolean',
@@ -63,8 +78,7 @@ export class TrustGate implements NodeType {
 
   async execute(this: ExecuteContext): Promise<NodeItem[][]> {
     const items = this.getInputData();
-    const post: Post = (url, body, timeoutMs) =>
-      this.helpers.httpRequest({ method: 'POST', url, body, json: true, timeout: timeoutMs });
+    const post = makePost((options) => this.helpers.httpRequest(options));
     const results = [];
     const fields: string[] = [];
     for (let i = 0; i < items.length; i++) {
@@ -75,6 +89,8 @@ export class TrustGate implements NodeType {
         tool: text(this.getNodeParameter('stepName', i), this.getNode().name),
         requireReceipt: this.getNodeParameter('requireReceipt', i) !== false,
         timeoutMs: TIMEOUT_MS,
+        credentialHeader: text(this.getNodeParameter('credentialHeader', i), ''),
+        credential: text(this.getNodeParameter('credential', i), ''),
       };
       fields.push(text(this.getNodeParameter('resultField', i), 'trp'));
       results.push(await judgeItem(post, settings, item, `${this.getExecutionId()}/${this.getNode().name}/${i}`));

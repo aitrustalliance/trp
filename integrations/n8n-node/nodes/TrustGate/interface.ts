@@ -21,6 +21,9 @@ export interface HttpRequestOptions {
   body: JsonObject;
   json: true;
   timeout: number;
+  headers?: Record<string, string>;
+  returnFullResponse?: boolean;
+  ignoreHttpStatusErrors?: boolean;
 }
 
 export interface NodeProperty {
@@ -31,6 +34,7 @@ export interface NodeProperty {
   required?: boolean;
   description?: string;
   placeholder?: string;
+  typeOptions?: { password?: boolean };
 }
 
 export interface NodeDescription {

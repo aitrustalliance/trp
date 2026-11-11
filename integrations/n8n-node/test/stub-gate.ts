@@ -11,10 +11,11 @@ export interface RecordedRequest {
   method: string | undefined;
   url: string | undefined;
   contentType: string | undefined;
+  headers: Record<string, string | string[] | undefined>;
   body: Record<string, unknown>;
 }
 
-export type Mode = 'normal' | 'error500' | 'garbage' | 'wrong-action' | 'allow-without-receipt' | 'hang' | 'array';
+export type Mode = 'normal' | 'error500' | 'garbage' | 'wrong-action' | 'allow-without-receipt' | 'hang' | 'array' | 'null-reason' | 'error401' | 'error401-echo' | 'error400' | 'error404';
 
 export interface StubGate {
   url: string;
@@ -60,13 +61,18 @@ export async function startStubGate(): Promise<StubGate> {
     } catch {
       body = {};
     }
-    requests.push({ method: request.method, url: request.url, contentType: request.headers['content-type'], body });
+    requests.push({ method: request.method, url: request.url, contentType: request.headers['content-type'], headers: request.headers, body });
     const send = (status: number, payload: string): void => {
       response.writeHead(status, { 'content-type': 'application/json' });
       response.end(payload);
     };
     if (mode === 'hang') return;
     if (mode === 'error500') return send(500, JSON.stringify({ error: 'stub failure' }));
+    if (mode === 'error401') return send(401, JSON.stringify({ error: 'subject is not the agent the token names' }));
+    if (mode === 'error401-echo') return send(401, JSON.stringify({ error: `bad credential ${String(request.headers['x-test-credential'])} ${'x'.repeat(400)}` }));
+    if (mode === 'error400') return send(400, JSON.stringify({ error: 'malformed request body' }));
+    if (mode === 'error404') return send(404, 'not json');
+    if (mode === 'null-reason') return send(200, JSON.stringify({ action: 'allow', reason: null, rules: [], receipt: 'stub-receipt-null' }));
     if (mode === 'garbage') return send(200, 'not json at all');
     if (mode === 'array') return send(200, JSON.stringify(['allow']));
     if (mode === 'wrong-action') return send(200, JSON.stringify({ action: 'maybe', reason: 'unclear', rules: [], receipt: 'stub-receipt' }));

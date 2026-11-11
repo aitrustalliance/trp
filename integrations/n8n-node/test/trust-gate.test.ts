@@ -4,8 +4,8 @@ import { createServer } from 'node:net';
 
 import { TrustGate } from '../nodes/TrustGate/TrustGate.node';
 import type { ExecuteContext, HttpRequestOptions, NodeItem } from '../nodes/TrustGate/interface';
-import { judgeItem, parseVerdict } from '../nodes/TrustGate/verdict';
-import { type StubGate, startStubGate } from './stub-gate';
+import { GATE_ERROR_CAP, judgeItem, parseVerdict } from '../nodes/TrustGate/verdict';
+import { type Mode, type StubGate, startStubGate } from './stub-gate';
 
 /**
  * Unit tests for the Trust Gate node against a constructed stub gate (see stub-gate.ts). The node runs against a
@@ -25,21 +25,28 @@ beforeEach(() => {
   stub.reset();
 });
 
-/** The stand-in for n8n's httpRequest helper. It posts JSON, returns the parsed body and throws on a non-2xx status. */
+/**
+ * The stand-in for n8n's httpRequest helper. It posts JSON with the given headers and parses the body. With
+ * returnFullResponse it returns the status and the body, and it throws on a non-2xx status only when
+ * ignoreHttpStatusErrors is not set. The option names come from the n8n-workflow type declarations. How a running
+ * n8n answers was not observed.
+ */
 async function httpRequest(options: HttpRequestOptions): Promise<unknown> {
   const response = await fetch(options.url, {
     method: options.method,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(options.headers ?? {}) },
     body: JSON.stringify(options.body),
     signal: AbortSignal.timeout(options.timeout),
   });
-  if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+  if (!response.ok && options.ignoreHttpStatusErrors !== true) throw new Error(`Request failed with status ${response.status}`);
   const text = await response.text();
+  let body: unknown = text;
   try {
-    return JSON.parse(text);
+    body = JSON.parse(text);
   } catch {
-    return text;
+    body = text;
   }
+  return options.returnFullResponse === true ? { statusCode: response.status, body } : body;
 }
 
 interface Parameters {
@@ -48,6 +55,8 @@ interface Parameters {
   stepName?: string;
   requireReceipt?: boolean;
   resultField?: string | ((i: number) => string);
+  credentialHeader?: string;
+  credential?: string;
 }
 
 function context(items: NodeItem[], parameters: Parameters, nodeName = 'Approve Payment'): ExecuteContext {
@@ -57,6 +66,8 @@ function context(items: NodeItem[], parameters: Parameters, nodeName = 'Approve 
     stepName: parameters.stepName ?? '',
     requireReceipt: parameters.requireReceipt ?? true,
     resultField: parameters.resultField ?? 'trp',
+    credentialHeader: parameters.credentialHeader ?? 'Authorization',
+    credential: parameters.credential ?? '',
   };
   return {
     getInputData: () => items,
@@ -79,6 +90,17 @@ describe('node description', () => {
     assert.deepEqual(description.inputs, ['main']);
     assert.deepEqual(description.outputs, ['main', 'main']);
     assert.deepEqual(description.outputNames, ['Allowed', 'Refused']);
+  });
+  it('has a Credential Header text parameter that defaults to Authorization and a masked Credential that defaults to empty', () => {
+    const header = description.properties.find((p) => p.name === 'credentialHeader');
+    const credential = description.properties.find((p) => p.name === 'credential');
+    assert.equal(header?.displayName, 'Credential Header');
+    assert.equal(header?.type, 'string');
+    assert.equal(header?.default, 'Authorization');
+    assert.equal(credential?.displayName, 'Credential');
+    assert.equal(credential?.type, 'string');
+    assert.equal(credential?.default, '');
+    assert.equal(credential?.typeOptions?.password, true);
   });
   it('takes a gate address and a subject identifier', () => {
     const names = description.properties.map((p) => p.name);
@@ -265,15 +287,147 @@ describe('stub gate, a gate that fails closed', () => {
   });
   it('refuses the item when the gate does not answer within the timeout', async () => {
     stub.setMode('hang');
-    const settings = { url: stub.url, subject: 's', tool: 't', requireReceipt: true, timeoutMs: 150 };
+    const settings = { url: stub.url, subject: 's', tool: 't', requireReceipt: true, timeoutMs: 150, credentialHeader: 'Authorization', credential: '' };
     const result = await judgeItem(
-      (url, body, timeoutMs) => httpRequest({ method: 'POST', url, body, json: true, timeout: timeoutMs }),
+      (url, body, timeoutMs, headers) => httpRequest({ method: 'POST', url, body, json: true, timeout: timeoutMs, headers }),
       settings,
       { json: {} },
       'call-1',
     );
     assert.equal(result.action, 'refuse');
     assert.equal(result.unavailable, true);
+  });
+});
+
+describe('credential', () => {
+  const MARKER = 'MARKER-7f3a91-credential';
+  const header = (name: string): string | undefined => {
+    const value = stub.requests[0]?.headers[name.toLowerCase()];
+    return Array.isArray(value) ? value.join(',') : value;
+  };
+  const everything = (value: unknown): string => JSON.stringify(value);
+
+  it('sends the credential in the header the operator names', async () => {
+    await run([{ json: { amount: 1 } }], { credentialHeader: 'X-Test-Credential', credential: MARKER });
+    assert.equal(header('x-test-credential'), MARKER);
+    assert.equal(header('authorization'), undefined);
+  });
+  it('sends it in Authorization by default', async () => {
+    await run([{ json: { amount: 1 } }], { credential: MARKER });
+    assert.equal(header('authorization'), MARKER);
+  });
+  it('sends no credential header when the credential is empty', async () => {
+    await run([{ json: { amount: 1 } }], { credentialHeader: 'X-Test-Credential', credential: '' });
+    assert.equal(header('x-test-credential'), undefined);
+    assert.equal(header('authorization'), undefined);
+  });
+  it('sends the credential with every item in a batch', async () => {
+    await run([{ json: { n: 0 } }, { json: { n: 1 } }], { credentialHeader: 'X-Test-Credential', credential: MARKER });
+    assert.deepEqual(stub.requests.map((r) => r.headers['x-test-credential']), [MARKER, MARKER]);
+  });
+  it('puts the credential in no output item, allowed or refused', async () => {
+    const outputs = await run([{ json: { amount: 1 } }, { json: { amount: 9000 } }], { credentialHeader: 'X-Test-Credential', credential: MARKER });
+    assert.equal(everything(outputs).includes(MARKER), false);
+    assert.equal((outputs[0]?.length ?? 0) + (outputs[1]?.length ?? 0), 2);
+  });
+  it('puts the credential in no refusal text even when the gate echoes it back', async () => {
+    stub.setMode('error401-echo');
+    const outputs = await run([{ json: { amount: 1 } }], { credentialHeader: 'X-Test-Credential', credential: MARKER });
+    const trp = outputs[1]?.[0]?.json.trp as Record<string, unknown>;
+    assert.equal(trp.unavailable, true);
+    assert.equal(everything(outputs).includes(MARKER), false);
+    assert.match(String(trp.reason), /\[removed\]/);
+  });
+  it('puts the credential in no refusal text when the helper throws an error that contains it', async () => {
+    const result = await judgeItem(
+      async () => {
+        throw new Error(`connect failed with header ${MARKER}`);
+      },
+      { url: stub.url, subject: 's', tool: 't', requireReceipt: true, timeoutMs: 100, credentialHeader: 'X-Test-Credential', credential: MARKER },
+      { json: {} },
+      'call-1',
+    );
+    assert.equal(result.unavailable, true);
+    assert.equal(everything(result).includes(MARKER), false);
+  });
+  it('refuses the item with unavailable set when a credential is set and the header name is empty', async () => {
+    const [allowed, refused] = await run([{ json: { amount: 1 } }], { credentialHeader: '', credential: MARKER });
+    assert.equal(allowed?.length, 0);
+    const trp = refused?.[0]?.json.trp as Record<string, unknown>;
+    assert.equal(trp.unavailable, true);
+    assert.equal(trp.action, 'refuse');
+    assert.match(String(trp.reason), /credential header name is empty or not a valid header name/);
+    assert.equal(stub.requests.length, 0);
+    assert.equal(everything(refused).includes(MARKER), false);
+  });
+  it('refuses a header name with characters a header cannot carry', async () => {
+    for (const credentialHeader of ['X Bad', 'X-Bad\r\nInjected: 1', 'X:Bad']) {
+      const [allowed] = await run([{ json: { amount: 1 } }], { credentialHeader, credential: MARKER });
+      assert.equal(allowed?.length, 0);
+    }
+    assert.equal(stub.requests.length, 0);
+  });
+  it('accepts an empty header name when no credential is set', async () => {
+    const [allowed] = await run([{ json: { amount: 1 } }], { credentialHeader: '', credential: '' });
+    assert.equal(allowed?.length, 1);
+  });
+});
+
+describe('error status and reason', () => {
+  async function refusal(mode: Mode): Promise<Record<string, unknown>> {
+    stub.setMode(mode);
+    const [allowed, refused] = await run([{ json: { amount: 1 } }]);
+    assert.equal(allowed?.length, 0);
+    const trp = refused?.[0]?.json.trp as Record<string, unknown>;
+    assert.equal(trp.unavailable, true);
+    assert.equal(trp.receipt, null);
+    return trp;
+  }
+
+  it('puts the status and the gate error text in the reason on a 401', async () => {
+    const trp = await refusal('error401');
+    assert.match(String(trp.reason), /status 401\. subject is not the agent the token names$/);
+  });
+  it('does the same on a 400', async () => {
+    const trp = await refusal('error400');
+    assert.match(String(trp.reason), /status 400\. malformed request body$/);
+  });
+  it('gives only the status on a 404 whose body is not JSON', async () => {
+    const trp = await refusal('error404');
+    assert.match(String(trp.reason), /status 404\.$/);
+  });
+  it('gives the status and no gate text on a 500 with a body of unknown shape', async () => {
+    const trp = await refusal('error500');
+    assert.match(String(trp.reason), /status 500\. stub failure$/);
+  });
+  it('caps the gate error text at the limit', async () => {
+    stub.setMode('error401-echo');
+    const [, refused] = await run([{ json: { amount: 1 } }]);
+    const reason = String((refused?.[0]?.json.trp as Record<string, unknown>).reason);
+    const prefix = 'The gate gave no usable verdict. The gate answered with status 401. ';
+    assert.ok(reason.startsWith(prefix));
+    assert.equal(reason.length - prefix.length, GATE_ERROR_CAP);
+  });
+  it('does not refuse a 200 answer whose reason is null, and stores an empty reason', async () => {
+    stub.setMode('null-reason');
+    const [allowed, refused] = await run([{ json: { amount: 1 } }]);
+    assert.equal(refused?.length, 0);
+    const trp = allowed?.[0]?.json.trp as Record<string, unknown>;
+    assert.equal(trp.action, 'allow');
+    assert.equal(trp.reason, '');
+    assert.equal(trp.unavailable, false);
+  });
+  it('still refuses a reason that is a number', () => {
+    assert.throws(() => parseVerdict({ action: 'allow', reason: 5, receipt: 'r' }, true), /reason/);
+  });
+  it('reads a helper answer with no status as the body', async () => {
+    const result = await judgeItem(
+      (url, body, timeoutMs, headers) => httpRequest({ method: 'POST', url, body, json: true, timeout: timeoutMs, headers }),
+      { url: stub.url, subject: 's', tool: 't', requireReceipt: true, timeoutMs: 1000, credentialHeader: 'Authorization', credential: '' },
+      { json: { amount: 1 } },
+      'call-1',
+    );
+    assert.equal(result.action, 'allow');
   });
 });
 
@@ -284,6 +438,9 @@ describe('verdict parsing', () => {
   it('rejects rules that are not text and a receipt that is not text', () => {
     assert.throws(() => parseVerdict({ action: 'allow', rules: [1], receipt: 'r' }, true), /rules/);
     assert.throws(() => parseVerdict({ action: 'allow', receipt: 5 }, true), /receipt/);
+  });
+  it('treats a null reason as an empty reason', () => {
+    assert.deepEqual(parseVerdict({ action: 'refuse', reason: null }, true), { action: 'refuse', reason: '', rules: [], receipt: null });
   });
   it('treats an empty receipt as no receipt', () => {
     assert.throws(() => parseVerdict({ action: 'allow', receipt: '' }, true), /no receipt/);
