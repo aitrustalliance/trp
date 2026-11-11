@@ -13,7 +13,10 @@ google-adk 2.13.0, google/adk/agents/llm_agent.py).
 """
 from __future__ import annotations
 
-from _common import make_gate, texts_of  # noqa: F401
+if __package__:  # installed as trust_requirements_profile
+    from ._common import make_gate, texts_of  # noqa: F401
+else:  # run from the source tree
+    from _common import make_gate, texts_of  # noqa: F401
 
 
 def trp_callbacks(gate):

@@ -19,7 +19,10 @@ way. The tool never runs on a refused call.
 """
 from __future__ import annotations
 
-from _common import make_gate, texts_of  # noqa: F401  make_gate is part of this module's interface
+if __package__:  # installed as trust_requirements_profile
+    from ._common import make_gate, texts_of  # noqa: F401  make_gate is part of this module's interface
+else:  # run from the source tree
+    from _common import make_gate, texts_of  # noqa: F401  make_gate is part of this module's interface
 
 
 def trp_wrap_tool_call(gate):

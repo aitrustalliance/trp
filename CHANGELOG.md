@@ -4,6 +4,20 @@ All notable changes to the TRP specification and tooling are documented here.
 This project follows [Semantic Versioning](https://semver.org/) for the
 specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
+## [Unreleased]
+
+### Added
+- `pyproject.toml` builds the evaluator, the Verifiable Trust Receipt library,
+  the gate, the framework adapters, the MCP checkpoint and the A2A adapter
+  into one wheel named `trust-requirements-profile`. Each framework is an
+  optional extra, so a plain install has no dependencies. See
+  `adapters/frameworks/README.md`. The package is not published.
+- Adapter modules import their neighbours as package members when installed
+  and as before when run from the source tree. Every existing check passes
+  unchanged from the source tree.
+- `TRP_INSTALLED_PACKAGE=1` makes the framework checks read the adapters from
+  the installed package.
+
 ## [0.6.0] - 2026-11-11
 
 TRP 0.6.0 widens the subject of a profile from agents to any endpoint or step

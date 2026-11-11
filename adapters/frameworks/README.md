@@ -44,3 +44,77 @@ pip install "ag2==1.2.2" && PYTHONPATH=adapters/frameworks python tests/framewor
 ```
 
 The `agent-frameworks` job in `.github/workflows/ci.yml` runs all five on every push.
+
+## Install As A Package
+
+`pyproject.toml` at the repository root builds the adapters into one Python package under the proposed distribution name `trust-requirements-profile`. The import name is `trust_requirements_profile`. The package is not published to any package index. Build it from a checkout.
+
+```bash
+pip install build
+python -m build --wheel
+pip install "dist/trust_requirements_profile-0.6.0-py3-none-any.whl[ag2]"
+```
+
+A plain install pulls in no other package, since the evaluator, the gate and the MCP checkpoint use the Python standard library only. Each extra adds the framework one adapter wraps. The version floor in each extra is the version this README lists as verified.
+
+| Extra | Adds | Needed For |
+|---|---|---|
+| `receipts` | cryptography | Signing and verifying Verifiable Trust Receipts |
+| `langchain` | langchain, langgraph | `langchain_trp` |
+| `openai-agents` | openai-agents | `openai_agents_trp` |
+| `google-adk` | google-adk | `google_adk_trp` |
+| `crewai` | crewai | `crewai_trp` |
+| `ag2` | ag2 | `ag2_trp` |
+| `a2a` | a2a-sdk with its HTTP server extra, httpx, cryptography, typing-extensions, protobuf | `trust_requirements_profile.a2a` |
+
+The repository folders install as these modules.
+
+| Repository Folder | Installed Module |
+|---|---|
+| `tools/evaluate.py` | `trust_requirements_profile.tools.evaluate` |
+| `vtr/tools/vtr.py` | `trust_requirements_profile.vtr.vtr` |
+| `adapters/gate` | `trust_requirements_profile.gate` |
+| `adapters/frameworks` | `trust_requirements_profile.frameworks` |
+| `adapters/mcp` | `trust_requirements_profile.mcp` |
+| `adapters/a2a` | `trust_requirements_profile.a2a` |
+
+The default profiles ship inside the package, so `make_gate` finds `adapters/mcp/profiles/mcp-tool-checkpoint.trp.json` after an install. The package leaves out the OpenTelemetry export and the OSCAL (Open Security Controls Assessment Language) tool, which read folders of the source tree, and it leaves out the command line scripts under `vtr/tools`.
+
+```python
+from trust_requirements_profile.frameworks._common import make_gate
+from trust_requirements_profile.frameworks.ag2_trp import trp_middleware
+```
+
+Each adapter module chooses its imports from `__package__`. Installed, it imports its neighbours as package members. Run from the source tree with `adapters/frameworks` on the path, it imports them as before, so the existing checks run unchanged.
+
+### Package Checks
+
+The framework checks read the adapter from the source tree by default. Set `TRP_INSTALLED_PACKAGE=1` and they read it from the installed package.
+
+```bash
+python -m venv /tmp/fresh && /tmp/fresh/bin/pip install "dist/trust_requirements_profile-0.6.0-py3-none-any.whl[ag2]"
+cd /tmp && TRP_INSTALLED_PACKAGE=1 /tmp/fresh/bin/python <checkout>/tests/frameworks/ag2_check.py
+```
+
+The `package` job in `.github/workflows/ci.yml` does this on every push.
+
+### Licenses Of Dependencies
+
+The package itself is Apache License 2.0, read from `LICENSE`. The build backend and each extra's packages are listed with the license each package's own metadata states on the Python Package Index (PyPI) page for the version named. The `crewai` release states no license in its metadata, so its license was read from the `LICENSE` file in its GitHub repository.
+
+| Package | Version Read | License | Where Read |
+|---|---|---|---|
+| setuptools (build backend) | 84.2.1 | MIT | PyPI metadata, license expression |
+| cryptography | 50.0.2 | Apache-2.0 OR BSD-3-Clause | PyPI metadata, license expression |
+| langchain | 1.4.8 | MIT | PyPI metadata, license field |
+| langgraph | 1.2.19 | MIT | PyPI metadata, license expression |
+| openai-agents | 0.24.0 | MIT | PyPI metadata, license expression |
+| google-adk | 2.13.0 | Apache-2.0 | PyPI metadata, license classifier |
+| crewai | 1.15.34 | MIT | `LICENSE` file in github.com/crewAIInc/crewAI, main branch |
+| ag2 | 1.2.2 | Apache-2.0 | PyPI metadata, license expression |
+| a2a-sdk | 1.3.0 | Apache-2.0 | PyPI metadata, license expression |
+| httpx | 0.28.1 | BSD-3-Clause | PyPI metadata, license field |
+| typing-extensions | 4.16.0 | PSF-2.0 | PyPI metadata, license expression |
+| protobuf | 7.36.2 | BSD-3-Clause | PyPI metadata, license field |
+
+Each of these licenses is permissive. The packages are installed by the person who chooses the extra and are not copied into this repository or into the wheel.

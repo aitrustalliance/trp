@@ -27,9 +27,12 @@ import time
 from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
-import evaluate as trp  # noqa: E402  the reference evaluator in tools/evaluate.py
+if __package__:  # installed as trust_requirements_profile
+    from ..tools import evaluate as trp
+else:  # run from the source tree
+    ROOT = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(ROOT / "tools"))
+    import evaluate as trp  # noqa: E402  the reference evaluator in tools/evaluate.py
 
 VTR_VERSION = "0.6"  # the version of every receipt this library signs
 VERSIONS = ("0.5", "0.6")  # the versions a verifier accepts

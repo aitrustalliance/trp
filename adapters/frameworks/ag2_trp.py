@@ -10,7 +10,10 @@ with id, name and JSON arguments, and the result is a ToolResultEvent
 """
 from __future__ import annotations
 
-from _common import make_gate, parse_args, texts_of  # noqa: F401
+if __package__:  # installed as trust_requirements_profile
+    from ._common import make_gate, parse_args, texts_of  # noqa: F401
+else:  # run from the source tree
+    from _common import make_gate, parse_args, texts_of  # noqa: F401
 
 
 def trp_middleware(gate):

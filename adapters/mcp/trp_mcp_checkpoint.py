@@ -53,10 +53,13 @@ import sys
 import threading
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gate"))
-from trp_gate import (  # noqa: E402  the shared gate every framework adapter uses
-    DecisionLog, Gate, Policy, ReceiptIssuer, Session, canonical, result_texts, verify_log,
-)
+if __package__:  # installed as trust_requirements_profile
+    from ..gate.trp_gate import DecisionLog, Gate, Policy, ReceiptIssuer, Session, canonical, result_texts, verify_log
+else:  # run from the source tree
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "gate"))
+    from trp_gate import (  # noqa: E402  the shared gate every framework adapter uses
+        DecisionLog, Gate, Policy, ReceiptIssuer, Session, canonical, result_texts, verify_log,
+    )
 
 VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
 TAGGED_FROM = "2026-07-28"  # protocol revisions from this date on require resultType on every result

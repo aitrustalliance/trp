@@ -15,7 +15,10 @@ openai-agents 0.24.0, agents/tool_guardrails.py and agents/tool.py).
 """
 from __future__ import annotations
 
-from _common import make_gate, parse_args, texts_of  # noqa: F401
+if __package__:  # installed as trust_requirements_profile
+    from ._common import make_gate, parse_args, texts_of  # noqa: F401
+else:  # run from the source tree
+    from _common import make_gate, parse_args, texts_of  # noqa: F401
 
 
 def trp_tool_guardrails(gate):

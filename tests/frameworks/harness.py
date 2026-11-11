@@ -1,12 +1,25 @@
 """Shared setup for the framework adapter checks: a workspace, a gate and a list of tools that really ran."""
+import importlib
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "adapters" / "frameworks"))
-from _common import make_gate, verify_log  # noqa: E402
+# With TRP_INSTALLED_PACKAGE=1 the checks import the adapters from the installed trust_requirements_profile
+# package. Without it they import them from adapters/frameworks in the source tree.
+INSTALLED = os.environ.get("TRP_INSTALLED_PACKAGE") == "1"
+if INSTALLED:
+    from trust_requirements_profile.frameworks._common import make_gate, verify_log
+else:
+    sys.path.insert(0, str(ROOT / "adapters" / "frameworks"))
+    from _common import make_gate, verify_log  # noqa: E402
+
+
+def adapter(name):
+    """The adapter module called name, such as ag2_trp, from the installed package or the source tree."""
+    return importlib.import_module(f"trust_requirements_profile.frameworks.{name}" if INSTALLED else name)
 
 POLICY = {
     "approved_tools": ["read_text_file", "write_file", "http_post", "fetch"],
