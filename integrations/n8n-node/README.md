@@ -7,7 +7,7 @@ An n8n community node that asks a Trust Requirements Profile (TRP) gate for a ve
 | Item | State |
 |---|---|
 | Unit tests against a constructed stub gate | 47 pass |
-| A running n8n | Not run |
+| A running n8n | Not run. A local `npm install n8n` into an empty folder used all of the 3.8 GB of free disk space on the build machine and the install failed with no space left on the device, so the node was never loaded. The next attempt needs a machine with well over 4 GB free for the install, and the node itself is unchanged by this attempt |
 | A real gate behind the proposed interface | Not run from this package. The open repository has no such interface yet |
 | n8n credential type | Not declared. The node takes the credential as two parameters, see Credential below |
 | Publication to npm or to n8n's community node list | Not done. `package.json` sets `private` so `npm publish` refuses |
