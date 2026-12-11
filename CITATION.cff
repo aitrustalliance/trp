@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use TRP, please cite it with the concept DOI, which always resolves to the latest release."
+title: "Trust Requirements Profile (TRP)"
+type: software
+authors:
+  - family-names: Worley
+    given-names: Jared
+    affiliation: AI Trust Alliance
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.22099403
+    description: Concept DOI for every release
+repository-code: "https://github.com/aitrustalliance/trp"
+license: Apache-2.0
+version: 0.6.0
+date-released: 2026-11-18
+keywords:
+  - Trust Requirements Profile
+  - Verifiable Trust Receipt
+  - AI governance
