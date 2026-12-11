@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/drafts/wag-trp-ref-claim.schema.json",
+  "title": "Draft. The trp_ref claim of a workload authorization grant",
+  "description": "Draft. Not part of TRP 0.6 and not published. The optional claim an issuer of a workload authorization grant MAY add to name the TRP its workload is bound to. The member shape matches trp_ref in a Verifiable Trust Receipt, so one digest function serves both. digest is the RFC 8785 canonical JSON of the profile document, hashed with SHA-256 and encoded as base64url without padding.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "version", "digest"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "The trp_id of the profile.",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version of the profile, MAJOR.MINOR.PATCH.",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "digest": {
+      "$ref": "#/$defs/digest"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "description": "43 base64url characters without padding, the encoding of 32 bytes.",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "grant_claims_subset": {
+      "title": "Draft. The members of a grant payload this module reads",
+      "description": "A grant MAY carry further claims, so this subset sets no additionalProperties limit. tenant, workspace, agent_id and platform carry meaning only under the issuer's registration. nickname is display text and the module never reads it as identity.",
+      "type": "object",
+      "required": ["iss", "sub", "aud", "iat", "exp", "jti"],
+      "properties": {
+        "iss": { "type": "string", "minLength": 1 },
+        "sub": { "type": "string", "minLength": 1 },
+        "aud": { "type": "string", "minLength": 1 },
+        "iat": { "type": "integer" },
+        "exp": { "type": "integer" },
+        "jti": { "type": "string", "minLength": 1 },
+        "tenant": { "type": "string", "minLength": 1 },
+        "workspace": { "type": "string", "minLength": 1 },
+        "agent_id": { "type": "string", "minLength": 1 },
+        "platform": { "type": "string", "minLength": 1 },
+        "trp_ref": { "$ref": "https://aitrustalliance.com/schema/drafts/wag-trp-ref-claim.schema.json" }
+      }
+    }
+  }
+}

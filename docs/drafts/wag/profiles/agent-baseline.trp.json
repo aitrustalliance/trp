@@ -1,0 +1,47 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "x_test_description": "Draft. A small agent profile used by the WAG binding test vectors. Illustrative thresholds, not certified limits.",
+  "trp_id": "wag-agent-baseline",
+  "spec_version": "0.6",
+  "version": "1.0.0",
+  "name": "Agent baseline for token issuance",
+  "description": "Draft. The standing an authorization server asks of an agent before it issues an access token.",
+  "authority": "example.org",
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Gate access token issuance for a software agent that presents a workload authorization grant.",
+    "out_of_scope": ["Permissions of the token", "Actions the agent takes after issuance"]
+  },
+  "scored_signals": [
+    {
+      "signal": "tool_denied_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio",
+      "on_missing": "incomplete"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "no-unreviewed-credential-use",
+      "field": "unreviewed_credential_use",
+      "condition": "is_true",
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    { "band": "good", "severity": 0 },
+    { "band": "review", "severity": 1 },
+    { "band": "failing", "severity": 2 }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      { "band": "good", "response": "full" },
+      { "band": "review", "response": "restricted" },
+      { "band": "failing", "response": "suspended" }
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "draft": true,
+  "name": "deny-store-corrupt",
+  "description": "The stored document no longer matches the digest it is filed under.",
+  "now": 1796990400,
+  "registry": {
+    "https://wag-issuer.example/issuers/iss-a": {
+      "subject_mode": "issuer-scoped",
+      "sub_template": "wimse://td.example/tenants/{tenant}/agents/{agent_id}",
+      "required_claims": [
+        "tenant",
+        "agent_id",
+        "platform"
+      ],
+      "trusts_trp_ref": false,
+      "max_receipt_age_seconds": 300,
+      "bindings": [
+        {
+          "match": {
+            "tenant": "t-100"
+          },
+          "trp": {
+            "id": "wag-agent-baseline",
+            "version": "1.0.0",
+            "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+          }
+        }
+      ]
+    }
+  },
+  "profiles": [
+    "profiles/agent-baseline.trp.json"
+  ],
+  "receipts": [
+    {
+      "vtr_version": "0.6",
+      "iss": "https://receipts.example/",
+      "iat": 1796990340,
+      "sub": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8",
+      "kind": "evaluation",
+      "mode": "enforced",
+      "trp_ref": {
+        "id": "wag-agent-baseline",
+        "version": "1.0.0",
+        "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+      },
+      "standing": {
+        "result": "meets",
+        "band": "good",
+        "response": "full"
+      },
+      "coverage": 1.0,
+      "results": [
+        {
+          "clause": "rule:no-unreviewed-credential-use",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:tool_denied_rate",
+          "outcome": "satisfied"
+        }
+      ],
+      "evidence_digest": "_XW4A8tlDKhzcY7uOY_EGZcGdmZzHbmNaBecxOHqFy4",
+      "result_digest": "WIScqEszbkoudP2SPho79PFewrXwiIJ0tTJvrBuJXp0",
+      "evaluator": {
+        "implementation": "trp-reference-python",
+        "version": "0.6.0",
+        "spec_version": "0.6"
+      }
+    }
+  ],
+  "grant": {
+    "iss": "https://wag-issuer.example/issuers/iss-a",
+    "sub": "wimse://td.example/tenants/t-100/agents/agent-7",
+    "aud": "https://as.example/",
+    "iat": 1796990395,
+    "nbf": 1796990395,
+    "exp": 1796990440,
+    "jti": "jti-0001",
+    "tenant": "t-100",
+    "workspace": "ws-1",
+    "agent_id": "agent-7",
+    "platform": "managed_agents",
+    "nickname": "Invoice helper"
+  },
+  "expect": {
+    "decision": "deny",
+    "reason": "store_corrupt",
+    "subject": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8"
+  },
+  "store_override": {
+    "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA": {
+      "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+      "x_test_description": "Draft. A small agent profile used by the WAG binding test vectors. Illustrative thresholds, not certified limits.",
+      "trp_id": "wag-agent-baseline",
+      "spec_version": "0.6",
+      "version": "1.0.0",
+      "name": "Agent baseline for token issuance",
+      "description": "Edited after the digest was recorded.",
+      "authority": "example.org",
+      "scope": {
+        "subject_type": "agent",
+        "intended_use": "Gate access token issuance for a software agent that presents a workload authorization grant.",
+        "out_of_scope": [
+          "Permissions of the token",
+          "Actions the agent takes after issuance"
+        ]
+      },
+      "scored_signals": [
+        {
+          "signal": "tool_denied_rate",
+          "weight": 1,
+          "direction": "higher_is_unsafe",
+          "warning_threshold": 0.05,
+          "critical_threshold": 0.2,
+          "unit": "ratio",
+          "on_missing": "incomplete"
+        }
+      ],
+      "hard_rules": [
+        {
+          "rule": "no-unreviewed-credential-use",
+          "field": "unreviewed_credential_use",
+          "condition": "is_true",
+          "action": "halt"
+        }
+      ],
+      "standing_bands": [
+        {
+          "band": "good",
+          "severity": 0
+        },
+        {
+          "band": "review",
+          "severity": 1
+        },
+        {
+          "band": "failing",
+          "severity": 2
+        }
+      ],
+      "required_standing": {
+        "minimum_acceptable_band": "review",
+        "response_bands": [
+          {
+            "band": "good",
+            "response": "full"
+          },
+          {
+            "band": "review",
+            "response": "restricted"
+          },
+          {
+            "band": "failing",
+            "response": "suspended"
+          }
+        ]
+      }
+    }
+  }
+}

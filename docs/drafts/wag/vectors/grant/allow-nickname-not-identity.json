@@ -1,0 +1,97 @@
+{
+  "draft": true,
+  "name": "allow-nickname-not-identity",
+  "description": "A different nickname changes nothing. The subject equals the subject of allow-local-binding.",
+  "now": 1796990400,
+  "registry": {
+    "https://wag-issuer.example/issuers/iss-a": {
+      "subject_mode": "issuer-scoped",
+      "sub_template": "wimse://td.example/tenants/{tenant}/agents/{agent_id}",
+      "required_claims": [
+        "tenant",
+        "agent_id",
+        "platform"
+      ],
+      "trusts_trp_ref": false,
+      "max_receipt_age_seconds": 300,
+      "bindings": [
+        {
+          "match": {
+            "tenant": "t-100"
+          },
+          "trp": {
+            "id": "wag-agent-baseline",
+            "version": "1.0.0",
+            "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+          }
+        }
+      ]
+    }
+  },
+  "profiles": [
+    "profiles/agent-baseline.trp.json"
+  ],
+  "receipts": [
+    {
+      "vtr_version": "0.6",
+      "iss": "https://receipts.example/",
+      "iat": 1796990340,
+      "sub": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8",
+      "kind": "evaluation",
+      "mode": "enforced",
+      "trp_ref": {
+        "id": "wag-agent-baseline",
+        "version": "1.0.0",
+        "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+      },
+      "standing": {
+        "result": "meets",
+        "band": "good",
+        "response": "full"
+      },
+      "coverage": 1.0,
+      "results": [
+        {
+          "clause": "rule:no-unreviewed-credential-use",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:tool_denied_rate",
+          "outcome": "satisfied"
+        }
+      ],
+      "evidence_digest": "_XW4A8tlDKhzcY7uOY_EGZcGdmZzHbmNaBecxOHqFy4",
+      "result_digest": "WIScqEszbkoudP2SPho79PFewrXwiIJ0tTJvrBuJXp0",
+      "evaluator": {
+        "implementation": "trp-reference-python",
+        "version": "0.6.0",
+        "spec_version": "0.6"
+      }
+    }
+  ],
+  "grant": {
+    "iss": "https://wag-issuer.example/issuers/iss-a",
+    "sub": "wimse://td.example/tenants/t-100/agents/agent-7",
+    "aud": "https://as.example/",
+    "iat": 1796990395,
+    "nbf": 1796990395,
+    "exp": 1796990440,
+    "jti": "jti-0001",
+    "tenant": "t-100",
+    "workspace": "ws-1",
+    "agent_id": "agent-7",
+    "platform": "managed_agents",
+    "nickname": "Someone else entirely"
+  },
+  "expect": {
+    "decision": "allow",
+    "reason": "standing_met",
+    "subject": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8",
+    "trp_ref": {
+      "id": "wag-agent-baseline",
+      "version": "1.0.0",
+      "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+    },
+    "ttl_cap_seconds": 240
+  }
+}
