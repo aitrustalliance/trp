@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import Check, scratch  # noqa: E402
+from harness import Check, adapter, scratch  # noqa: E402
 
 from agents import Agent, Runner, function_tool, set_tracing_disabled  # noqa: E402
 from agents.items import ModelResponse  # noqa: E402
@@ -13,7 +13,7 @@ from agents.models.interface import Model  # noqa: E402
 from agents.usage import Usage  # noqa: E402
 from openai.types.responses import ResponseFunctionToolCall, ResponseOutputMessage, ResponseOutputText  # noqa: E402
 
-import openai_agents_trp  # noqa: E402
+openai_agents_trp = adapter("openai_agents_trp")
 
 
 class ScriptedModel(Model):

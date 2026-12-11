@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trust-requirements-profile"
+version = "0.6.0"
+description = "Reference gate adapters for the Trust Requirements Profile (TRP), an open standard for stating and verifying the trust requirements of AI and autonomous systems."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Striv AI" }]
+keywords = ["trust", "ai-agents", "governance", "verifiable-receipts", "trp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+# A plain install has no dependencies. The evaluator, the gate and the MCP checkpoint use the standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+# Signs and verifies Verifiable Trust Receipts (ES256 and Ed25519).
+receipts = ["cryptography>=42"]
+# Versions are the ones each adapter was verified against in adapters/frameworks/README.md.
+langchain = ["langchain>=1.4.8", "langgraph>=1.2.19"]
+openai-agents = ["openai-agents>=0.24.0"]
+google-adk = ["google-adk>=2.13.0"]
+crewai = ["crewai>=1.15.34"]
+ag2 = ["ag2>=1.2.2"]
+temporal = ["temporalio>=1.36.0"]
+a2a = ["a2a-sdk[http-server]>=1.3.0", "httpx", "cryptography>=42", "typing-extensions", "protobuf"]
+
+[project.urls]
+Homepage = "https://github.com/aitrustalliance/trp"
+
+[tool.setuptools]
+packages = [
+    "trust_requirements_profile",
+    "trust_requirements_profile.tools",
+    "trust_requirements_profile.vtr",
+    "trust_requirements_profile.gate",
+    "trust_requirements_profile.frameworks",
+    "trust_requirements_profile.mcp",
+    "trust_requirements_profile.mcp.policies",
+    "trust_requirements_profile.mcp.profiles",
+    "trust_requirements_profile.a2a",
+    "trust_requirements_profile.a2a.profiles",
+]
+
+# The repository folders map to subpackages. The tools and vtr/tools folders carry no __init__.py because the
+# repository's type check puts them on its module path, so they install as namespace subpackages.
+[tool.setuptools.package-dir]
+trust_requirements_profile = "packaging/trust_requirements_profile"
+"trust_requirements_profile.tools" = "tools"
+"trust_requirements_profile.vtr" = "vtr/tools"
+"trust_requirements_profile.gate" = "adapters/gate"
+"trust_requirements_profile.frameworks" = "adapters/frameworks"
+"trust_requirements_profile.mcp" = "adapters/mcp"
+"trust_requirements_profile.mcp.policies" = "adapters/mcp/policies"
+"trust_requirements_profile.mcp.profiles" = "adapters/mcp/profiles"
+"trust_requirements_profile.a2a" = "adapters/a2a"
+"trust_requirements_profile.a2a.profiles" = "adapters/a2a/profiles"
+
+[tool.setuptools.package-data]
+"trust_requirements_profile.mcp" = ["policy.example.json"]
+"trust_requirements_profile.mcp.policies" = ["*.json"]
+"trust_requirements_profile.mcp.profiles" = ["*.json"]
+"trust_requirements_profile.a2a" = ["policy.example.json", "receipt-trust.example.json"]
+"trust_requirements_profile.a2a.profiles" = ["*.json"]

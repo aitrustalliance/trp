@@ -18,6 +18,21 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
   `adapters/openshell/fixtures/live-run`, where TRP agreed with OpenShell 0.1.8
   on 18 of 18 decisions. `.github/workflows/record-openshell.yml` records a new
   live run on GitHub's servers.
+- `pyproject.toml` builds the evaluator, the Verifiable Trust Receipt library,
+  the gate, the framework adapters, the MCP checkpoint and the A2A adapter
+  into one wheel named `trust-requirements-profile`. Each framework is an
+  optional extra, so a plain install has no dependencies. See
+  `adapters/frameworks/README.md`. The package is not published.
+- Adapter modules import their neighbours as package members when installed
+  and as before when run from the source tree. Every existing check passes
+  unchanged from the source tree.
+- Adapter modules take the installed-package imports only when imported inside
+  trust_requirements_profile, so a checkout with `adapters` on the path still
+  imports. `tests/import_guard_check.py` covers it.
+- `TRP_INSTALLED_PACKAGE=1` makes the framework checks read the adapters from
+  the installed package.
+- `adapters/frameworks/temporal_trp.py` gates each Temporal activity before it
+  runs and records a receipt after it. The `temporal` extra installs temporalio.
 
 ## [0.6.0] - 2026-11-11
 

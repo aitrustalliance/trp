@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import Check, scratch  # noqa: E402
+from harness import Check, adapter, scratch  # noqa: E402
 
 from langchain.agents import create_agent  # noqa: E402
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel  # noqa: E402
@@ -12,7 +12,7 @@ from langchain_core.tools import tool  # noqa: E402
 from langgraph.graph import END, START, MessagesState, StateGraph  # noqa: E402
 from langgraph.prebuilt import ToolNode  # noqa: E402
 
-import langchain_trp  # noqa: E402
+langchain_trp = adapter("langchain_trp")
 
 
 class ScriptedModel(FakeMessagesListChatModel):
