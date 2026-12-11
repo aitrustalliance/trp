@@ -1,0 +1,50 @@
+{
+  "upload_type": "software",
+  "description": "<p>The Trust Requirements Profile (TRP) is an open specification for declaring the trust requirements an automated system must meet, with a JSON Schema, two reference evaluators in Python and Node.js that give the same result for the same input, conformance tests and the Verifiable Trust Receipt (VTR) format. Each release on GitHub lists its changes in CHANGELOG.md and in the release notes.</p>",
+  "creators": [
+    {
+      "name": "Worley, Jared",
+      "affiliation": "AI Trust Alliance"
+    }
+  ],
+  "license": "Apache-2.0",
+  "access_right": "open",
+  "keywords": [
+    "Trust Requirements Profile",
+    "Verifiable Trust Receipt",
+    "AI governance",
+    "agent trust",
+    "conformance",
+    "JSON Schema",
+    "SCITT"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/aitrustalliance/trp",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Schockman, Andrew",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Gao, Shanlingyun",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Koksal, C. Emre",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Huang, Tingkai",
+      "type": "ProjectMember"
+    },
+    {
+      "name": "Panse, Sawan",
+      "type": "ProjectMember"
+    }
+  ]
+}
