@@ -278,7 +278,7 @@ Governance of the core: The stable core and the promotion decision are governed 
 
 ## 13. Versioning And Change Policy
 
-The specification and each profile use semantic versioning. Within 0.x, MINOR versions may introduce breaking changes. From 1.0, breaking changes increment the MAJOR version. A profile's MAJOR version is in its version and, where used, its `$id` so that a consumer can reject incompatible profiles. Non-breaking additions increment MINOR and remain compatible with consumers that ignore unknown fields.
+The specification and each profile use semantic versioning. Within 0.x, MINOR versions may introduce breaking changes. From 1.0, breaking changes increment the MAJOR version. A profile's MAJOR version is in its version and, where used, its `$id` so that a consumer can reject incompatible profiles. Non-breaking additions increment MINOR and remain compatible with consumers that ignore unknown fields. The repository file `docs/VERSIONING.md` sets out which changes count as breaking, the deprecation rules and the support window.
 
 ## 14. License
 

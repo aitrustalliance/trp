@@ -33,7 +33,9 @@ reasonable time to notify affected parties.
 
 | Version | Supported |
 |---------|-----------|
-| 0.5.x   | Yes       |
+| 0.6.x   | Yes       |
+| < 0.6   | No        |
 
 As a pre-1.0 specification, all reported issues will be addressed in the next
-draft revision.
+draft revision. The support window from 1.0 onward is set out in
+[docs/VERSIONING.md](docs/VERSIONING.md).
