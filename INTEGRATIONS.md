@@ -47,6 +47,7 @@ The adapters in `adapters/` put a TRP profile in the path of a running AI agent 
 | Google ADK (Agent Development Kit) | Before and after tool callbacks | `adapters/frameworks/google_adk_trp.py` | google-adk 2.13.0 with a scripted model |
 | CrewAI | Before and after tool call hooks | `adapters/frameworks/crewai_trp.py` | crewai 1.15.34 with a scripted model |
 | AG2 | Tool execution middleware | `adapters/frameworks/ag2_trp.py` | ag2 1.2.2 with a scripted model |
+| Temporal | Activity inbound interceptor | `adapters/frameworks/temporal_trp.py` | temporalio 1.36.0 with the SDK's development server |
 | Any A2A (Agent2Agent protocol) agent | A delegate tool that judges each message before it is sent and each answer before it is used, and an `AgentExecutor` wrapper that judges each inbound task | `adapters/a2a/trp_a2a.py` | a2a-sdk 1.3.0 and A2A protocol 1.0, with in-process a2a-sdk agents |
 | Any agent in an NVIDIA OpenShell sandbox | A sandbox policy written from the profile, and the sandbox supervisor's OCSF (Open Cybersecurity Schema Framework) records read back as evidence | `adapters/openshell/trp_openshell.py` | NVIDIA's OpenShell documentation examples, and a live run on OpenShell 0.1.8 where TRP agreed with the sandbox on 18 of 18 decisions, kept in `adapters/openshell/fixtures/live-run` |
 
@@ -55,6 +56,28 @@ The reference profile `adapters/mcp/profiles/mcp-tool-checkpoint.trp.json` cover
 The A2A adapter uses the same gate for delegation between agents. It judges each delegation as an outbound call to an approved agent. It judges each returned task or message as a tool result. Its profile `adapters/a2a/profiles/a2a-delegation.trp.json` keeps every rule above and adds two. One withholds an answer whose receipts fail verification, and one refuses an inbound task that carries no authenticated identity. `adapters/a2a/vtr_verifier.py` verifies those receipts with the VTR reference library and the keys the deployment trusts. The policy sets each one. By default an answer whose receipts fail is withheld, and a task with no authenticated identity runs with the absence recorded in its evidence.
 
 Every adapter writes to the same decision log, one line of canonical JSON per decision, each line carrying the SHA-256 of the line before it. One session file can span several MCP servers and several frameworks, so content read through one cannot leave through another, and A2A delegations share the same session file. `adapters/mcp/README.md`, `adapters/frameworks/README.md` and `adapters/a2a/README.md` give the setup for each.
+
+
+## Evidence Adapters
+
+An evidence adapter reads the records another governance or testing system already writes and turns them into TRP evidence. Both reference evaluators and the Verifiable Trust Receipt (VTR) emitter then judge the subject against a profile. An evidence adapter sits outside the agent's tool path.
+
+| System | Records Read | Adapter | Checked With | Status |
+|---|---|---|---|---|
+| Microsoft Agent Governance Toolkit (AGT) flight recorder | `audit_log` rows with their policy verdicts and their chain and content hashes | `adapters/msagt/msagt_trp.py` | Every row `FlightRecorder` wrote in one run of toolkit 5.0.0 at commit 6b2e03f. The adapter verifies the chain hash and the content hash of each row | Proven |
+| Microsoft Agent Governance Toolkit (AGT) audit and trust records | Agent OS and Agent Mesh audit entries with their policy decisions and hash chain, Studio trust score items | `adapters/msagt/msagt_trp.py` | Toolkit 5.0.0 documentation at commit 6b2e03f, samples copied verbatim | Built |
+| garak, NVIDIA's open source model scanner | `init`, `start_run setup`, `eval` and `completion` entries of a garak report | `adapters/garak/garak_trp.py` | A report garak 0.17.1 wrote for three probes against its `test.Repeat` generator | Proven |
+| Cloud Security Alliance (CSA) Agent Registry | An agent record and the CSA Trust Profile the registry keeps for it, with the certification and what it found about each capability | `adapters/csa/csa_trp.py` | The Section 2 agent record example of the CSA Agent Registry Specification (draft of 2026-03-27) and a CSA Trust Profile built from the Section 3 field names | Built |
+| Drata | Controls, frameworks, monitoring tests and evidence items from the Drata API (Application Programming Interface) V2, read for the framework mapping status of the controls that cover an agent | `adapters/drata/drata_trp.py` | The 200 response samples of four operations in the Drata API (V2) reference, read on 2026-11-04 | Built |
+| Autonomous Action Runtime Management (AARM) | Signed receipts, normalized actions, decision records and decision telemetry events, with the five AARM decisions | `adapters/aarm/aarm_trp.py` | The JSON examples of the `aarm-dev/docs` repository at commit 8eff208, copied byte for byte, and copies signed by the documented method | Built |
+
+Built means the adapter converts the documented formats and passes its checks on samples copied from the documentation. Proven means it passes on records captured from a running system. `adapters/msagt/README.md` lists what the toolkit documentation does not show yet, kill switch records among them. `adapters/garak/README.md` gives the garak signals and the example profile.
+
+A CSA Trust Profile is the registry's certification record for one agent, and the CSA adapter reads it as evidence. A TRP profile states the requirements that evidence is judged against, so the two are different documents with different authors. `adapters/csa/README.md` lists what the CSA specification leaves undefined, the members of a capability assessment among them, and the starter TRP profile `adapters/csa/profiles/csa-registered-agent.trp.json`.
+
+The AARM adapter also works the other way. It signs a VTR (Verifiable Trust Receipt) for each AARM record with the AARM decision as the action's outcome, and it writes a TRP evaluation as an AARM decision record. `docs/aarm-alignment.md` maps each AARM component onto TRP and VTR, and `adapters/aarm/README.md` lists what the AARM documentation leaves open.
+
+Drata documents no format for the records of its AI Agent Governance product, among them the agent inventory, the decisions of its MCP Proxy, the Trust Ladder stage of each policy, the trust score and the drift flags. The Drata adapter therefore reads the general API objects that carry framework mapping status. Its starter TRP profile `adapters/drata/profiles/drata-governed-agent.trp.json` requires the agent records as well, so a receipt built from public Drata records alone reports the assessment as incomplete or as not meeting the profile. `adapters/drata/README.md` lists the TRP fields that wait on a documented source.
 
 ## Telemetry Export
 

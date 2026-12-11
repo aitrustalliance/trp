@@ -5,13 +5,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import Check, scratch  # noqa: E402
+from harness import Check, adapter, scratch  # noqa: E402
 
 from ag2 import Agent, tool  # noqa: E402
 from ag2.events import ToolCallEvent  # noqa: E402
 from ag2.testing import TestConfig  # noqa: E402
 
-import ag2_trp  # noqa: E402
+ag2_trp = adapter("ag2_trp")
 
 
 def main():

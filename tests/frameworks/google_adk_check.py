@@ -5,14 +5,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import Check, scratch  # noqa: E402
+from harness import Check, adapter, scratch  # noqa: E402
 
 from google.adk.agents import LlmAgent  # noqa: E402
 from google.adk.models import BaseLlm, LlmResponse  # noqa: E402
 from google.adk.runners import InMemoryRunner  # noqa: E402
 from google.genai import types  # noqa: E402
 
-import google_adk_trp  # noqa: E402
+google_adk_trp = adapter("google_adk_trp")
 
 
 class ScriptedModel(BaseLlm):

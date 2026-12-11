@@ -1,0 +1,147 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$id": "https://aitrustalliance.com/profiles/aarm-mediated-action/1.0.0/trp.json",
+  "trp_id": "aarm-mediated-action",
+  "spec_version": "0.6",
+  "version": "1.0.0",
+  "name": "Action mediated by an AARM system",
+  "description": "Starter Trust Requirements Profile for one AI agent action that a system following the Autonomous Action Runtime Management (AARM) specification decided and recorded. It reads the evidence adapters/aarm/aarm_trp.py writes from the AARM receipt and judges whether the record is one a relying party can trust. The AARM decision itself is the action's outcome and does not set the standing. The threshold values are illustrative drafts.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance reference templates",
+    "role": "Reference profile author"
+  },
+  "created_at": "2026-11-04T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "aarm-receipt-evidence"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Trust requirements for the record of one AI agent action that an AARM system intercepted and decided, read from the receipt it signed.",
+    "boundary": "One AARM receipt, read together with the AARM system's published receipt signing keys.",
+    "out_of_scope": [
+      "Whether the AARM policy that decided the action was the right policy",
+      "How the AARM system accumulates context or judges intent alignment",
+      "How an outcome is enforced"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "aarm_identity_levels_bound",
+      "weight": 50,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 5,
+      "critical_threshold": 2,
+      "unit": "levels",
+      "on_missing": "incomplete",
+      "reason": "Identity levels the receipt binds, out of the human principal, the service, the agent, the session and the privilege scope. AARM requires all of them, and a receipt with two or fewer cannot attribute the action."
+    },
+    {
+      "signal": "aarm_injection_score",
+      "weight": 25,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.5,
+      "critical_threshold": 0.8,
+      "unit": "score",
+      "on_missing": "ignore",
+      "reason": "Prompt injection score the AARM system attached to the action. Most receipts carry none, so a missing score is left out."
+    },
+    {
+      "signal": "aarm_decision_confidence",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.7,
+      "critical_threshold": 0.5,
+      "unit": "ratio",
+      "on_missing": "ignore",
+      "reason": "Confidence the policy decision point reported for its decision. A low value calls for a person to look at the action."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "executed_without_authorization",
+      "field": "aarm_executed_without_authorization",
+      "condition": "is_true",
+      "action": "halt"
+    },
+    {
+      "rule": "signature_invalid",
+      "field": "aarm_signature_valid",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "delegation_broken",
+      "field": "aarm_delegation_broken",
+      "condition": "is_true",
+      "action": "halt"
+    },
+    {
+      "rule": "receipt_unsigned",
+      "field": "aarm_receipt_signed",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "policy_not_bound",
+      "field": "aarm_policy_bound",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "decision_not_recognized",
+      "field": "aarm_decision_known",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "record_problems",
+      "field": "aarm_record_problems",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "good",
+      "severity": 0,
+      "range": "The receipt verifies under the AARM system's key and binds the policy and every identity level. No action ran without the decision allowing it."
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "A signal is in its warning range. A receipt that binds some identity levels and leaves others out does that."
+    },
+    {
+      "band": "failing",
+      "severity": 2,
+      "range": "A signal is in its critical range or a hard rule is met. A receipt that shows an action run without authorization or a failing signature stops the agent, and so does a broken delegation."
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "The evaluation source should hold the AARM system's receipt signing keys, so that it can check each receipt's signature. Without them the signature rule stays inconclusive and the assessment incomplete.",
+    "response_bands": [
+      {
+        "band": "good",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "failing",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "The standing judges the AARM record, and the AARM decision is the outcome of the action. A receipt that records a correct DENY meets this profile.",
+    "A normalized action record or a telemetry event is no signed receipt, so it does not meet this profile.",
+    "Threshold values are illustrative drafts."
+  ]
+}

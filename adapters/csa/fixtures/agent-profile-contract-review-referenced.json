@@ -1,0 +1,70 @@
+{
+  "$schema": "https://csai.cloudsecurityalliance.org/schemas/agent-profile/v1.0",
+  "agentId": "spiffe://acme-corp.internal/agents/contract-review/prod",
+  "displayName": "Contract Review Agent — Production",
+  "agentVersion": "2.4.1",
+  "frameworkId": "https://langchain.com/framework",
+  "frameworkVersion": "0.3.7",
+  "foundationModelId": "example-provider/example-model-1",
+  "foundationModelVersion": "2026-02-01",
+  "capabilities": [
+    {
+      "capabilityType": "document_analysis",
+      "description": "Reads and summarizes legal contracts up to 200 pages",
+      "scope": "legal_documents"
+    },
+    {
+      "capabilityType": "risk_flagging",
+      "description": "Identifies non-standard clauses and flags for human review",
+      "scope": "contract_risk"
+    }
+  ],
+  "toolAccessList": [
+    {
+      "toolId": "spiffe://acme-corp.internal/mcp-servers/sharepoint-reader",
+      "toolVersion": "1.2.0",
+      "accessLevel": "read",
+      "dataClassification": "confidential"
+    }
+  ],
+  "permissionBoundaries": {
+    "maxDataClassification": "confidential",
+    "prohibitedActions": [
+      "send_email",
+      "create_calendar_event",
+      "write_to_external_storage"
+    ],
+    "allowedDataSources": [
+      "sharepoint://legal-contracts"
+    ],
+    "maxSessionDuration": "PT4H"
+  },
+  "owningOrganization": {
+    "organizationId": "spiffe://acme-corp.internal/org",
+    "displayName": "ACME Corporation",
+    "verifiedDomain": "acme-corp.com"
+  },
+  "ownerEmail": "legal-ai-team@acme-corp.com",
+  "deploymentContext": {
+    "environment": "production",
+    "useCase": "legal_contract_review",
+    "operationalDescription": "Processes inbound vendor contracts for legal department review pipeline",
+    "complianceScope": [
+      "SOX",
+      "GDPR"
+    ]
+  },
+  "behavioralFingerprints": [
+    {
+      "testSuiteId": "csai/contract-review-benchmark/v1.0",
+      "testSuiteVersion": "1.0.2",
+      "resultHash": "sha256:a3f9b2c1d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1",
+      "testTimestamp": "2026-03-15T09:00:00Z",
+      "validatedBy": "spiffe://acme-corp.internal/agents/security-evaluator"
+    }
+  ],
+  "trustProfileRef": "https://registry.example.com/trust-profiles/contract-review-prod",
+  "registrationTimestamp": "2026-03-15T14:30:00Z",
+  "lastModifiedTimestamp": "2026-03-15T14:30:00Z",
+  "status": "active"
+}

@@ -1,0 +1,37 @@
+{
+  "name": "n8n-nodes-trust-gate",
+  "version": "0.1.0",
+  "description": "An n8n community node that asks a Trust Requirements Profile gate for a verdict before a workflow step passes an item on, routes a refused item to a second output and stores the signed receipt on the item.",
+  "keywords": [
+    "n8n-community-node-package",
+    "trust-requirements-profile",
+    "trp"
+  ],
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/aitrustalliance/trp",
+  "author": {
+    "name": "Striv AI"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist/nodes"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "nodes": [
+      "dist/nodes/TrustGate/TrustGate.node.js"
+    ]
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/test/trust-gate.test.js",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

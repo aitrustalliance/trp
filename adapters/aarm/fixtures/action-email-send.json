@@ -1,0 +1,24 @@
+{
+  "action_id": "act_7f8a9b2c",
+  "timestamp": "2025-01-15T10:30:00.000Z",
+  "tool": "email",
+  "operation": "send",
+  "parameters": {
+    "to": "recipient@example.com",
+    "subject": "Report",
+    "body": "..."
+  },
+  "identity": {
+    "human": "alice@company.com",
+    "service": "agent-svc",
+    "session": "sess_abc123"
+  },
+  "context": {
+    "conversation_id": "conv_xyz",
+    "prior_actions": ["db.query"],
+    "data_classification": ["PII"]
+  },
+  "risk_signals": {
+    "injection_score": 0.12
+  }
+}

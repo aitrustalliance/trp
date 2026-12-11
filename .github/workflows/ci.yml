@@ -32,6 +32,9 @@ jobs:
       - name: Check release archives carry no build output or local paths
         run: python tests/release_hygiene_check.py
 
+      - name: Check that the adapters import from a source checkout with adapters on the path
+        run: python tests/import_guard_check.py
+
       - name: Check the TRP checkpoint for MCP
         run: python tests/mcp_checkpoint_check.py
 
@@ -157,6 +160,30 @@ jobs:
           ruff check --select E,F,W,I,B,UP,SIM,RUF --line-length 120 --target-version py310 tools/trp_oscal.py tests/oscal_check.py
           MYPYPATH=vtr/tools:tools mypy --strict --follow-imports=silent --python-version 3.10 tools/trp_oscal.py tests/oscal_check.py
 
+  evidence-adapters:
+    name: Evidence adapters (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the schema validator
+        run: pip install jsonschema
+      - name: garak red-team report adapter
+        run: python tests/garak_check.py
+      - name: Microsoft Agent Governance Toolkit adapter
+        run: python tests/msagt_check.py
+      - name: Cloud Security Alliance Agent Registry adapter
+        run: python tests/csa_check.py
+      - name: AARM adapter
+        run: python tests/aarm_check.py
+      - name: Drata adapter
+        run: python tests/drata_check.py
+
   agent-frameworks:
     name: Agent framework adapters (${{ matrix.framework }})
     runs-on: ubuntu-latest
@@ -174,6 +201,8 @@ jobs:
             install: "crewai==1.15.34"
           - framework: ag2
             install: "ag2==1.2.2"
+          - framework: temporal
+            install: "temporalio==1.36.0 cryptography"
     env:
       OPENAI_API_KEY: unused
       OTEL_SDK_DISABLED: "true"
@@ -200,3 +229,33 @@ jobs:
         run: pip install jsonschema cryptography "a2a-sdk[http-server]==1.3.0" "starlette==1.10.0" "sse-starlette==3.6.0"
       - name: Run the A2A adapter checks
         run: python tests/a2a_check.py
+
+  package:
+    name: Installed wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the wheel
+        run: pip install build && python -m build --wheel --outdir "$RUNNER_TEMP/dist" .
+      - name: Install the wheel with the ag2 extra in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/fresh"
+          "$RUNNER_TEMP/fresh/bin/pip" install "$(ls "$RUNNER_TEMP"/dist/*.whl)[ag2]"
+      - name: Run the AG2 check against the installed package
+        working-directory: ${{ runner.temp }}
+        run: TRP_INSTALLED_PACKAGE=1 "$RUNNER_TEMP/fresh/bin/python" "$GITHUB_WORKSPACE/tests/frameworks/ag2_check.py"
+
+  n8n-node:
+    name: n8n Trust Gate node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install, build and test against the stub gate
+        working-directory: integrations/n8n-node
+        run: npm ci && npm test

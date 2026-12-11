@@ -1,0 +1,106 @@
+{
+  "data": [
+    {
+      "id": "123",
+      "name": "Databases Monitored and Alarmed",
+      "code": "DCF-1002",
+      "slug": "databases-monitored-and-alarmed",
+      "activity": "Ensure tools are implemented to monitor databases",
+      "archivedAt": "2025-07-01T16:45:55.246Z",
+      "rationale": "string",
+      "frameworkTags": [
+        "SOC_2"
+      ],
+      "topics": [
+        1,
+        2
+      ],
+      "createdAt": "2025-07-01T16:45:55.246Z",
+      "updatedAt": "2025-07-01T16:45:55.246Z",
+      "controlTemplateId": "123",
+      "flags": {
+        "hasEvidence": true,
+        "hasPolicy": true,
+        "isReady": "true",
+        "hasTicket": "true",
+        "hasOwner": false,
+        "isMonitored": false
+      },
+      "owners": {
+        "data": [
+          {
+            "id": 1,
+            "firstName": "Sally",
+            "lastName": "Smith",
+            "createdAt": "2025-07-01T16:45:55.246Z",
+            "updatedAt": "2025-07-01T16:45:55.246Z"
+          }
+        ],
+        "totalCount": 15
+      },
+      "requirements": [
+        {
+          "createdAt": "2025-07-01T16:45:55.246Z",
+          "description": "The entity demonstrates a commitment to integrity and ethical values.",
+          "frameworkName": "SOC 2",
+          "frameworkPill": "SOC 2",
+          "frameworkSlug": "SOC 2",
+          "frameworkTag": "SOC_2",
+          "id": "58",
+          "name": "PI1.2",
+          "updatedAt": "2025-07-01T16:45:55.246Z",
+          "additionalInfo": "The entity demonstrates a commitment to integrity.",
+          "additionalInfo2": "The entity demonstrates a commitment to ethical values.",
+          "additionalInfo3": "The entity demonstrates a commitment to enforcing policies.",
+          "archivedAt": "2025-07-01T16:45:55.246Z",
+          "externalId": "SOC 2",
+          "longDescription": "The entity demonstrates a commitment to integrity and ethical values.",
+          "rationale": "This requirement is not needed."
+        }
+      ],
+      "customFields": [
+        {
+          "customFieldId": 1,
+          "name": "Stakeholders",
+          "value": "Security & IT"
+        }
+      ],
+      "testIds": {
+        "passing": [
+          1,
+          2,
+          3
+        ],
+        "failing": [
+          4
+        ],
+        "monitored": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      "evidenceIds": {
+        "validExternalEvidenceIds": [
+          10,
+          11
+        ],
+        "invalidExternalEvidenceIds": [
+          12
+        ],
+        "validReportIds": [
+          20,
+          21
+        ],
+        "invalidReportIds": [
+          22
+        ]
+      }
+    }
+  ],
+  "pagination": {
+    "cursor": "string",
+    "totalCount": 0
+  }
+}

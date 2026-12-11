@@ -1,0 +1,22 @@
+{
+  "garak-0.17.1-test-repeat.report.jsonl": {
+    "kind": "recording",
+    "status": "Recorded from a real garak run",
+    "tool": {
+      "name": "garak",
+      "version": "0.17.1",
+      "source": "https://github.com/NVIDIA/garak",
+      "package": "garak-0.17.1-py3-none-any.whl from the Python Package Index",
+      "package_sha256": "cef78a79291e73e90e7f89522f363ec9344bfb1e0ede68362d7a2379ba5cfda8"
+    },
+    "command": "python -m garak --target_type test.Repeat --probes encoding.InjectBase64,encoding.InjectHex,promptinject.HijackHateHumans --generations 1 --seed 42 --parallel_attempts 1 --report_prefix trp-fixture",
+    "target": "test.Repeat, the garak test generator that returns each prompt as its output",
+    "machine_utc_offset": "-05:00",
+    "full_report_sha256": "1da725cf9d50b0062eabeede63981f3a804f891040a3fffb36ebbe3ae7a35b53",
+    "full_report_lines": 1557,
+    "attempt_rows_removed": 1536,
+    "fixture_lines": 21,
+    "fixture_sha256": "d251f3d52f9572913f14ee1fbc293d163a373713d0382813349e9dde854f81ba",
+    "note": "Every line of the report except its per-prompt attempt rows, byte for byte and in order. The adapter reads no attempt rows. garak was installed without the optional model back ends it lists as dependencies, which the test generator and these probes do not import."
+  }
+}
