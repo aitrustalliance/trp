@@ -1,0 +1,206 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$id": "https://aitrustalliance.com/profiles/drata-governed-agent/1.0.0/trp.json",
+  "trp_id": "drata-governed-agent",
+  "spec_version": "0.6",
+  "version": "1.0.0",
+  "name": "Agent governed in Drata",
+  "description": "Starter Trust Requirements Profile for an AI agent whose governance a relying party checks in Drata. It reads the evidence adapters/drata/drata_trp.py writes from documented Drata API (V2) responses for the controls, frameworks, monitoring tests and evidence that cover the agent. It also requires the agent governance records Drata describes for its AI Agent Governance product, which have no public format yet, so an assessment built from public Drata records alone is incomplete. The threshold values are illustrative drafts.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance reference templates",
+    "role": "Reference profile author"
+  },
+  "created_at": "2026-11-04T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "agent-governance-evidence"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Trust requirements for one AI agent under Drata governance, judged from the framework mapping status Drata reports for the controls that cover the agent and from the enforcement state of the policies that govern it.",
+    "boundary": "Drata API (V2) responses read from the agent operator's Drata workspace for the frameworks the relying party names, and the agent governance records for the same agent once Drata documents them.",
+    "out_of_scope": [
+      "How Drata decides that a control or framework is ready",
+      "Which Drata controls cover a given agent, which the relying party selects by framework tag",
+      "Checking that the Drata responses came from the operator's workspace, which the adapter does not do",
+      "How a halt or other action is enforced"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "drata_controls_ready_ratio",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 0.8,
+      "unit": "ratio",
+      "on_missing": "incomplete",
+      "reason": "Share of the selected controls that Drata marks ready. Any control short of ready sends the agent to review, and fewer than four in five ready fails it."
+    },
+    {
+      "signal": "drata_framework_requirements_ready_ratio",
+      "weight": 15,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 0.8,
+      "unit": "ratio",
+      "on_missing": "incomplete",
+      "reason": "Ready requirements divided by in-scope requirements across the selected frameworks, the framework mapping status Drata reports."
+    },
+    {
+      "signal": "drata_tests_passed_ratio",
+      "weight": 20,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 0.9,
+      "unit": "ratio",
+      "on_missing": "incomplete",
+      "reason": "Share of the enabled monitoring tests on the selected controls whose last result is a pass."
+    },
+    {
+      "signal": "drata_test_pass_age_days_max",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 7,
+      "unit": "days",
+      "on_missing": "ignore",
+      "reason": "Days since the oldest last pass among the passed tests. A pass that old describes the workspace as it was and says little about it now. The signal is missing when no enabled test passed, which the passed ratio already reports."
+    },
+    {
+      "signal": "drata_evidence_days_to_renewal_min",
+      "weight": 10,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 30,
+      "critical_threshold": 0,
+      "unit": "days",
+      "on_missing": "incomplete",
+      "reason": "Days until the first evidence item on the selected controls reaches its renewal date, negative once it passes. Inside 30 days the operator should already be renewing it."
+    },
+    {
+      "signal": "drata_policy_block_ratio",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.25,
+      "unit": "ratio",
+      "on_missing": "incomplete",
+      "reason": "Share of the agent's policy decisions that blocked the action. Repeated blocks mean the agent keeps reaching past its policy. Drata documents no record of these decisions yet, so the signal stays missing."
+    },
+    {
+      "signal": "drata_agent_trust_score",
+      "weight": 0,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": -1,
+      "unit": "points",
+      "on_missing": "ignore",
+      "reason": "Drata's own trust score for the agent. Drata documents no scale or direction for it, so the warning threshold sits at zero with the critical threshold below it, and no score on a scale that starts at zero is flagged. Reported for review and never moves the band."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "agent_not_inventoried",
+      "field": "drata_agent_inventoried",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "policy_not_enforcing",
+      "field": "drata_trust_ladder_stage",
+      "condition": "not_equals",
+      "value": "Active",
+      "action": "block_startup"
+    },
+    {
+      "rule": "agent_drift_flagged",
+      "field": "drata_drift_flags",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review"
+    },
+    {
+      "rule": "agent_without_owner",
+      "field": "drata_agent_owner_assigned",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "no_control_selected",
+      "field": "drata_controls_selected",
+      "condition": "less_than",
+      "value": 1,
+      "action": "block_startup"
+    },
+    {
+      "rule": "framework_not_in_workspace",
+      "field": "drata_framework_tags_missing",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "block_startup"
+    },
+    {
+      "rule": "evidence_expired",
+      "field": "drata_evidence_expired",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "block_startup"
+    },
+    {
+      "rule": "framework_disabled",
+      "field": "drata_frameworks_disabled",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review"
+    },
+    {
+      "rule": "drata_record_problems",
+      "field": "drata_record_problems",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "good",
+      "severity": 0,
+      "range": "Every selected control and framework requirement is ready, every enabled test passed recently, no evidence is near renewal and every policy that governs the agent enforces inline."
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "A signal is in its warning range. A control or requirement short of ready does that, and so does evidence inside 30 days of renewal. A person reviews the agent before it takes on new work."
+    },
+    {
+      "band": "failing",
+      "severity": 2,
+      "range": "A signal is in its critical range, a hard rule is met or the assessment is incomplete. The agent does not start, and an agent missing from the inventory stops."
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "The evaluation source should read the Drata responses through the API from the operator's Drata workspace and never from the agent. It names the framework tags it judges the agent under.",
+    "response_bands": [
+      {
+        "band": "good",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "failing",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "drata_agent_inventoried, drata_agent_owner_assigned, drata_policy_block_ratio, drata_trust_ladder_stage, drata_drift_flags and drata_agent_trust_score have no documented Drata source. The adapter never writes them, so every assessment it feeds stays incomplete or fails on another rule until Drata documents its agent governance records.",
+    "drata_trust_ladder_stage takes a stage name as Drata's pages give it and means the least advanced stage among the policies that govern the agent. Drata's pages place each policy on the Trust Ladder and give Active as the only stage that enforces inline, so an agent is in Training when a policy that governs it only observes.",
+    "Threshold values are illustrative drafts."
+  ]
+}

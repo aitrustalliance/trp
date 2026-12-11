@@ -1,0 +1,203 @@
+{
+  "api": {
+    "name": "Drata API (V2)",
+    "reference": "https://developers.drata.com/openapi/reference/v2/overview/",
+    "landing": "https://developers.drata.com/api-docs/",
+    "versions": "The landing page offers V2 as recommended and V1 as legacy. The adapter reads V2 only.",
+    "base_urls": [
+      "https://public-api.drata.com",
+      "https://public-api.eu.drata.com",
+      "https://public-api.apac.drata.com"
+    ],
+    "path_prefix": "/public/v2, from the pagination example https://public-api.drata.com/public/v2/users?",
+    "retrieved": "2026-11-04",
+    "retrieval": "Read with a web fetch tool, which reports a page's content in its own words, quotes at most a short passage and does not copy a JSON sample verbatim. The network proxy of the build environment refused a direct download from developers.drata.com with HTTP 403, and the reference exposes no URL for its OpenAPI download to the fetch tool, so no copy of the reference or its OpenAPI document is kept here.",
+    "operations_used": [
+      "List Controls, with expand[] flags, frameworkTags, requirements, testIds and evidenceIds",
+      "List Frameworks",
+      "List Monitoring Tests, with expand[] controls",
+      "List Evidence Items, with expand[] controls"
+    ]
+  },
+  "pages": [
+    {
+      "url": "https://drata.com/blog/introducing-ai-agent-governance",
+      "retrieved": "2026-11-04",
+      "dated": "2026-06-10",
+      "found": "Announces AI Agent Governance in Early Access and describes the Drata Sensor, Mission Control, a Trust Ladder that moves each policy from Training up to Active, drift detection, the Chain of Custody log and framework mappings. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://drata.com/about/news/drata-extends-trust-management-platform-to-continuously-monitor-and-govern-ai-agents",
+      "retrieved": "2026-11-04",
+      "dated": "2026-08-04",
+      "found": "Announces Limited Availability for qualified enterprises on one AI platform, with native coverage of other platforms in development, and describes the Drata Sensor on managed devices, the MCP Proxy, a trust score for each agent and drift flags. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://drata.com/products/agent-governance",
+      "retrieved": "2026-11-04",
+      "found": "Product page. Each policy advances from Training to Recommendation to Active. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://drata.com/products/governance/agents",
+      "retrieved": "2026-11-04",
+      "found": "Product page. Each policy moves from Training to Recommendation to Active. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://drata.com/learn/agent-gov/ai-agent-governance-glossary",
+      "retrieved": "2026-11-04",
+      "dated": "2026-09-30",
+      "found": "Glossary. The Trust Ladder proves a policy against real traffic. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://drata.com/learn/agent-gov/governance-proof",
+      "retrieved": "2026-11-04",
+      "dated": "2026-06-11",
+      "found": "Article on audit proof. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://drata.com/updates/drata-mcp-managed-compliance-proxy",
+      "retrieved": "2026-11-04",
+      "dated": "2025-07-04",
+      "found": "Drata MCP, the Managed Compliance Proxy, in invite-only early access. It brings Drata compliance data into AI tools and is a different product from the MCP Proxy of AI Agent Governance. No API, export format, schema or field name."
+    },
+    {
+      "url": "https://developers.drata.com/api-docs/",
+      "retrieved": "2026-11-04",
+      "found": "Landing page of the API documentation with the base URLs and a limit of 500 requests a minute for each IP address."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/overview/",
+      "retrieved": "2026-11-04",
+      "found": "Reference overview with bearer and OAuth 2.0 authentication and cursor pagination. None of its 47 tags covers AI agents or AI agent governance."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Controls/",
+      "retrieved": "2026-11-04",
+      "found": "List Controls and Get Control with the control sample and the List Controls filters."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Frameworks/",
+      "retrieved": "2026-11-04",
+      "found": "List Frameworks with the framework sample and FrameworkTagEnum, which carries ISO420012023, NISTAI, AIUC_1, AIUC_1_26Q3 and AIUC_1_26Q4 and no tag for the EU AI Act."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Monitoring-Tests/",
+      "retrieved": "2026-11-04",
+      "found": "List Monitoring Tests and Get Monitoring Test with their sample. The filters of the list operation give the checkResultStatus and checkStatus values. The fetch tool read the first 100000 of 105119 characters."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Evidence/",
+      "retrieved": "2026-11-04",
+      "found": "List Evidence Items with the evidence sample, the evidenceStatuses[] filter values and the renewalScheduleType values."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Evidence-Library/",
+      "retrieved": "2026-11-04",
+      "found": "Evidence Library operations, marked legacy in favour of Evidence. The adapter does not read them."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Events/",
+      "retrieved": "2026-11-04",
+      "found": "List Events. The tool found no value in any event enumeration naming an AI agent, the MCP Proxy, the Drata Sensor, the Trust Ladder, drift, a trust score or the Chain of Custody. Its AGENT category and types refer to the Drata Agent for devices. The tool scanned the type enum by reading and advised checking it by program."
+    },
+    {
+      "url": "https://help.drata.com/en/articles/6695964-drata-public-api",
+      "retrieved": "2026-11-04",
+      "dated": "2026-08-05",
+      "found": "How to create an API key with custom or read scopes. No AI agent governance data."
+    },
+    {
+      "url": "https://help.drata.com/en/articles/5002305-installing-the-drata-agent-via-windows-os",
+      "retrieved": "2026-11-04",
+      "found": "Seen as a search result title only and not fetched. The title describes installing the Drata Agent on Windows."
+    },
+    {
+      "url": "https://help.drata.com/en/articles/4752916-ubuntu-linux-and-usage-of-the-drata-agent",
+      "retrieved": "2026-11-04",
+      "found": "Seen as a search result title only and not fetched. The title describes the Drata Agent on Ubuntu Linux."
+    }
+  ],
+  "not_read": [
+    {
+      "url": "https://developers.drata.com/developer-portal/v2/mcp-server/",
+      "reason": "The permission request for the fetch was not answered in time."
+    },
+    {
+      "url": "https://developers.drata.com/openapi/reference/v1/overview/",
+      "reason": "The permission request for the fetch was not answered in time."
+    },
+    {
+      "url": "https://tfm5idqp2axdd32z.public.blob.vercel-storage.com/AI%20Agent%20Governance%20-%20Why%20Drata.pdf",
+      "reason": "The AI Agent Governance data sheet that https://drata.com/resources/datasheets/ai-agent-governance-data-sheet links to. The permission request for the fetch was not answered in time."
+    },
+    {
+      "url": null,
+      "reason": "The OpenAPI document behind the Download link of the V2 reference. The reference exposes no URL for it to the fetch tool, and the egress proxy refuses a direct download from developers.drata.com."
+    }
+  ],
+  "fixtures": {
+    "controls-list.json": {
+      "operation": "List Controls, GET /workspaces/{workspaceId}/controls",
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Controls/",
+      "section": "200 response sample. The tool reported that data[0] carries the same keys and values as the Get Control 200 sample.",
+      "copy": "Rebuilt leaf by leaf from the values the fetch tool reported for the 200 response sample, in the order it reported them, with JSON types as it reported them. The whitespace and key order of the original are not confirmed.",
+      "confirmed": "A second fetch confirmed code, archivedAt, flags.isReady as the string \"true\", flags.hasOwner as false, owners.totalCount, requirements[0].frameworkTag, testIds.failing and evidenceIds.invalidReportIds.",
+      "omitted": {
+        "data[0].description": "A string of 186 characters that the tool reported only by its opening words",
+        "data[0].question": "A string of 141 characters that the tool reported only by its opening words",
+        "data[0].owners.data[0].email": "The page serves the address through an email protection script, and the tool saw only its placeholder"
+      },
+      "kind": "documentation sample",
+      "recorded_from_running_system": false,
+      "leaves": 60,
+      "sha256": "c07b1d8d28779ef0cfa59aefbd50bea72dded2cc2da50ae5a0dfcf596cccc03f",
+      "documented_leaves": 63
+    },
+    "frameworks-list.json": {
+      "operation": "List Frameworks, GET /workspaces/{workspaceId}/frameworks",
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Frameworks/",
+      "section": "200 response sample",
+      "copy": "Rebuilt leaf by leaf from the values the fetch tool reported for the 200 response sample, in the order it reported them, with JSON types as it reported them. The whitespace and key order of the original are not confirmed.",
+      "confirmed": "A second fetch confirmed tag, numInScopeRequirements, numReadyInScopeRequirements, isReady, isEnabled and updatedAt.",
+      "omitted": {},
+      "kind": "documentation sample",
+      "recorded_from_running_system": false,
+      "leaves": 19,
+      "sha256": "772b9060aa3418a336aed28eb382a1fd94f4d032a483a1cd4d6eb4e90c074524",
+      "documented_leaves": 19
+    },
+    "monitoring-tests-list.json": {
+      "operation": "List Monitoring Tests, GET /workspaces/{workspaceId}/monitoring-tests",
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Monitoring-Tests/",
+      "section": "200 response sample. The tool reported that data[0] carries the same keys and values as the Get Monitoring Test 200 sample.",
+      "copy": "Rebuilt leaf by leaf from the values the fetch tool reported for the 200 response sample, in the order it reported them, with JSON types as it reported them. The whitespace and key order of the original are not confirmed.",
+      "confirmed": "A second fetch confirmed checkResultStatus, checkStatus, lastPassedAt, failedSince, controls[0].code and monitorInstances[0].checkTypes, and reported the description as 43 characters long with the three full stops at its end part of the sample. Whether its apostrophe is U+0027 is not confirmed.",
+      "omitted": {
+        "data[0].disabledByUser.email": "The page serves the address through an email protection script, and the tool saw only its placeholder",
+        "data[0].controls[0].description": "A string of 186 characters that the tool reported only by its opening words"
+      },
+      "kind": "documentation sample",
+      "recorded_from_running_system": false,
+      "leaves": 32,
+      "sha256": "9314be800e37cde32da2f05c1a1a65bf7f19940909b1061d6af792538ffa49bb",
+      "documented_leaves": 34
+    },
+    "evidence-list.json": {
+      "operation": "List Evidence Items, GET /workspaces/{workspaceId}/evidence",
+      "url": "https://developers.drata.com/openapi/reference/v2/tag/Evidence/",
+      "section": "200 response sample",
+      "copy": "Rebuilt leaf by leaf from the values the fetch tool reported for the 200 response sample, in the order it reported them, with JSON types as it reported them. The whitespace and key order of the original are not confirmed.",
+      "confirmed": "A second fetch confirmed id, renewalDate, renewalScheduleType, status, evidenceTemplateCode, controls.data[0].code, owners.totalCount and a pagination object with cursor alone.",
+      "omitted": {
+        "data[0].implementationGuidance": "A string of 124 characters that the tool reported only by its opening words",
+        "data[0].owners.data[0].email": "The page serves the address through an email protection script, and the tool saw only its placeholder",
+        "data[0].controls.data[0].description": "A string of 185 characters that the tool reported only by its opening words"
+      },
+      "kind": "documentation sample",
+      "recorded_from_running_system": false,
+      "leaves": 35,
+      "sha256": "efbed217b110c69c682b07d0b988fc6c095b69801a29ccc0742e9f54e2a4675e",
+      "documented_leaves": 38
+    }
+  }
+}

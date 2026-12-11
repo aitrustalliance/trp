@@ -1,0 +1,92 @@
+{
+  "source": {
+    "name": "Autonomous Action Runtime Management (AARM)",
+    "repository": "https://github.com/aarm-dev/docs",
+    "commit": "8eff208b98786b2c9a578b26cb7eaca440ec4020",
+    "committed": "2026-05-25T21:11:33-07:00",
+    "site_name": "AARM/CSA Specification v1.0, the name docs.json gives the published site",
+    "csa": "index.mdx at the commit says AARM is now part of the Cloud Security Alliance Agentic Control Plane Initiative and links a Cloud Security Alliance blog post dated 2026-04-29. The build did not open that post, so the date and the party of the donation are not confirmed from a primary source here.",
+    "retrieved": "2026-11-04",
+    "retrieval": "Cloned with git from the public repository at the commit above.",
+    "pages_read": [
+      "components/receipts.mdx",
+      "patterns/receipt-signing.mdx",
+      "components/action-mediation.mdx",
+      "components/policy-engine.mdx",
+      "components/approval-service.mdx",
+      "components/deferral-service.mdx",
+      "components/telemetry.mdx",
+      "conformance/requirements.mdx",
+      "conformance/testing.mdx"
+    ]
+  },
+  "paper": {
+    "id": "arXiv:2602.09433v1",
+    "title": "Autonomous Action Runtime Management (AARM): A System Specification for Securing AI-Driven Actions at Runtime",
+    "author": "Herman Errico",
+    "dated": "2026-02-10",
+    "url": "https://arxiv.org/abs/2602.09433",
+    "use": "Read for the decision values and the receipt contents of requirement R5. The paper shows no receipt in JSON, so no fixture comes from it and no text of it is copied."
+  },
+  "license": {
+    "docs": {
+      "file": "LICENSE.txt",
+      "copy": "LICENSE-aarm-docs.txt",
+      "sha256": "25b2b8ffd5ed7a8d2b201f215a9ca64d14db709271070d7fb5efa30894655a35",
+      "finding": "LICENSE.txt is the MIT License with the notice Copyright (c) 2023 Mintlify, the notice of the documentation template the site is built on. README.md says the specification is published under the MIT License. The MIT License allows copies of the material when the copyright notice and the permission notice travel with them, so LICENSE-aarm-docs.txt sits beside the copied examples. The notice names Mintlify and no AARM author, so who owns the copyright in the AARM text is not settled by the repository."
+    },
+    "paper": {
+      "license": "CC BY 4.0",
+      "finding": "The arXiv HTML rendering of 2602.09433v1 states License CC BY 4.0, read through a web fetch tool on 2026-11-04. The arXiv abstract page was not reachable from the build environment. Nothing from the paper is copied."
+    },
+    "decision": "The JSON examples below are copied byte for byte under the MIT License with its notice. The adapter, its README, the starter profile and docs/aarm-alignment.md copy no AARM prose and use only published field names and decision values."
+  },
+  "fixtures": {
+    "receipt-database-query-allow.json": {
+      "kind": "published example",
+      "source": "components/receipts.mdx, the JSON block under Receipt Schema",
+      "lines": "22-78",
+      "source_blob": "7ec991275bf9c86d5934b7a9c989425995ec6cd6",
+      "sha256": "75e9a89aced69577a71c34346102db9745fa1b71eb6375d7177710b1b7f3cdfd",
+      "note": "The policy hash, the context hash, the output hash and the signature value are placeholders that end in three dots, so the signature cannot verify."
+    },
+    "receipt-email-send-deny.json": {
+      "kind": "published example",
+      "source": "patterns/receipt-signing.mdx, the JSON block under Receipt Schema",
+      "lines": "19-54",
+      "source_blob": "6cced731c50f9fa9e039b612f5d59eeaf89d73f9",
+      "sha256": "0853ae9efc244fea04f539730b4666ab0837dee94d14a1755746261d10ac3012",
+      "note": "The decision names a policy_id with no policy version or hash, which components/receipts.mdx lists as a MUST, and the signature value is a placeholder."
+    },
+    "action-email-send.json": {
+      "kind": "published example",
+      "source": "components/action-mediation.mdx, the JSON block under Action Schema",
+      "lines": "21-44",
+      "source_blob": "10e0892a3939df8af08cecb1c7ee92ba5884bd3e",
+      "sha256": "b172f46b39aad21a8aa9da5a98bed65bdb7150df66e02ab403586f0daaa92972"
+    },
+    "event-action-database-query-allow.json": {
+      "kind": "published example",
+      "source": "components/telemetry.mdx, the JSON block under Action Events",
+      "lines": "30-62",
+      "source_blob": "5d855d6e2bf281b3b474718621ec97f283ceef45",
+      "sha256": "f352adbbfd5d3ed55ea839c003fd2f05012a4e1ac935d8c89013b50737d5ac25"
+    },
+    "event-decision-email-send-deny.json": {
+      "kind": "published example",
+      "source": "components/telemetry.mdx, the JSON block under Policy Decision Events",
+      "lines": "69-93",
+      "source_blob": "5d855d6e2bf281b3b474718621ec97f283ceef45",
+      "sha256": "100cc51a3f963f963dab7a3de69bd5c537dff26173abf88648c765893fc9f41f"
+    },
+    "event-approval-database-delete.json": {
+      "kind": "published example",
+      "source": "components/telemetry.mdx, the JSON block under Approval Events",
+      "lines": "100-117",
+      "source_blob": "5d855d6e2bf281b3b474718621ec97f283ceef45",
+      "sha256": "cb033bdfeafa57e79b029916babfac886076214baf555908b7a098b6b176e576",
+      "note": "Carries no decision on an action, so the adapter counts it as a record it does not read."
+    }
+  },
+  "copy": "Each fixture is the text between the opening json fence and the closing fence of its block, with a final newline, so the blank lines with trailing spaces inside the published blocks are kept."
+}

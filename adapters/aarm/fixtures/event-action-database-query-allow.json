@@ -1,0 +1,33 @@
+{
+  "event_type": "aarm.action",
+  "timestamp": "2025-02-04T10:30:05.123Z",
+  "session_id": "sess_abc123",
+  
+  "action": {
+    "action_id": "act_001",
+    "tool": "database",
+    "operation": "query",
+    "parameters_hash": "sha256:abc123"
+  },
+  
+  "identity": {
+    "human": "alice@company.com",
+    "service": "agent-svc",
+    "agent": "sales-assistant-v2"
+  },
+  
+  "decision": {
+    "result": "ALLOW",
+    "classification": "context_dependent_allow",
+    "policy_id": "policy-123",
+    "context_signals": {
+      "semantic_distance": 0.15,
+      "scope_expansion": false
+    }
+  },
+  
+  "execution": {
+    "success": true,
+    "duration_ms": 45
+  }
+}

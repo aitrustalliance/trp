@@ -1,0 +1,33 @@
+{
+  "certificationStatus": "level2_iso42001",
+  "certificationDate": "2026-03-16",
+  "certificationExpiry": "2027-03-16",
+  "certifyingBody": "Example Accredited Auditor",
+  "evaluatedCapabilities": [
+    {
+      "capabilityType": "document_analysis",
+      "result": "verified"
+    },
+    {
+      "capabilityType": "risk_flagging",
+      "result": "verified"
+    }
+  ],
+  "knownLimitations": [
+    "Contracts longer than 200 pages were not evaluated",
+    "Clauses written in languages other than English were not evaluated"
+  ],
+  "certificationConditions": [
+    "foundationModelVersion stays 2026-02-01",
+    "Every entry of toolAccessList keeps accessLevel read"
+  ],
+  "recertificationTriggers": [
+    "model update",
+    "capability expansion",
+    "behavioral divergence",
+    "security incident",
+    "elapsed certification period"
+  ],
+  "iso42001CertRef": "https://certificates.example.com/iso42001/acme-contract-review",
+  "trustProfileVersion": "1.0.0"
+}

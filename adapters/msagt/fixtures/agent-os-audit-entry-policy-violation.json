@@ -1,0 +1,14 @@
+{
+  "timestamp": "2025-05-17T14:31:00.654321Z",
+  "event_type": "governance_decision",
+  "agent_id": "agent-beta-002",
+  "action": "execute_tool:file_write",
+  "decision": "deny",
+  "reason": "Tool file_write is blocked by policy 'restricted-tools'",
+  "latency_ms": 1.12,
+  "metadata": {
+    "policy_name": "restricted-tools",
+    "violation_category": "BLOCKED_TOOL",
+    "matched_rule": "deny_list:file_write"
+  }
+}

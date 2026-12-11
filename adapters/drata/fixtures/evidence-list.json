@@ -1,0 +1,61 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "Security Policy Document",
+      "description": "This document outlines our security policies and procedures.",
+      "evidenceTemplateCode": "REQ-12",
+      "createdAt": "2025-07-01T16:45:55.246Z",
+      "updatedAt": "2025-07-01T16:45:55.246Z",
+      "renewalDate": "2020-07-06",
+      "renewalScheduleType": "ONE_YEAR",
+      "status": "READY",
+      "safeBaseSyncStatus": "COMPLETE",
+      "owners": {
+        "data": [
+          {
+            "id": 1,
+            "firstName": "Sally",
+            "lastName": "Smith",
+            "createdAt": "2025-07-01T16:45:55.246Z",
+            "updatedAt": "2025-07-01T16:45:55.246Z"
+          }
+        ],
+        "totalCount": 15
+      },
+      "artifacts": {
+        "data": [
+          {
+            "id": 1,
+            "artifactName": "Q4-2024-Security-Audit.pdf",
+            "extension": "pdf",
+            "artifactVersion": 1,
+            "source": "https://example.com/evidence/document.pdf",
+            "artifactSafeBasesyncStatus": "COMPLETE",
+            "artifactType": "S3_FILE",
+            "filedAt": "2025-07-01T16:45:55.246Z",
+            "archivedAt": "2025-07-01T16:45:55.246Z",
+            "createdAt": "2025-07-01T16:45:55.246Z"
+          }
+        ],
+        "totalCount": 15
+      },
+      "controls": {
+        "data": [
+          {
+            "id": 1,
+            "code": "AC-1",
+            "name": "Access Control",
+            "isReady": true,
+            "createdAt": "2025-07-01T16:45:55.246Z",
+            "updatedAt": "2025-07-01T16:45:55.246Z"
+          }
+        ],
+        "totalCount": 15
+      }
+    }
+  ],
+  "pagination": {
+    "cursor": "string"
+  }
+}

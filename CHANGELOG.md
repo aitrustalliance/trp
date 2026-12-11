@@ -37,6 +37,107 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
   verdict before an item moves on, routes a refused item to a second output and
   stores the receipt on the item. The gate interface it needs is proposed in the
   node's README and no gate serves it yet. The node is not published.
+- `adapters/msagt/msagt_trp.py`, an evidence adapter that turns Microsoft
+  Agent Governance Toolkit flight recorder rows, audit entries, the policy
+  decisions inside them and Studio trust score items into TRP evidence. It
+  recomputes the flight recorder's chain and content hashes and the Agent Mesh
+  hash chain, and it reads the toolkit's trust score as one scored signal. The
+  example profile `adapters/msagt/profiles/msagt-governed-agent.trp.json` and
+  `tests/msagt_check.py` run it through both evaluators and both VTR verifiers
+  on every row the toolkit's own `FlightRecorder` wrote in one run at commit
+  6b2e03f and on samples copied verbatim from the toolkit's documentation at
+  the same commit. INTEGRATIONS.md lists the flight recorder format as Proven
+  and the documented formats as Built. Kill switch records are not read,
+  because the toolkit documentation shows no serialized form for them.
+- `adapters/garak/garak_trp.py`, an evidence adapter that turns a report
+  from garak, NVIDIA's open source scanner that probes a model for
+  weaknesses, into TRP evidence. It reads the highest attack success rate,
+  the rate for each probe family, the unscored share, the age of the scan and
+  whether it finished. The example profile
+  `adapters/garak/profiles/garak-red-team.trp.json` blocks startup when a
+  model follows injected instructions in more than 5 percent of promptinject
+  attempts and reports garak's upper confidence bound at weight 0.
+  `tests/garak_check.py` runs both evaluators and both VTR verifiers on a
+  report garak 0.17.1 wrote and on edited copies of it. INTEGRATIONS.md lists
+  the adapter as Proven.
+- `adapters/csa/csa_trp.py`, an evidence adapter that reads an agent record
+  from a registry following the Cloud Security Alliance (CSA) Agent Registry
+  Specification, draft dated 2026-03-27, with the CSA Trust Profile the
+  registry keeps for the agent. It writes the agent's registry status, its
+  certification level and expiry, the results of its capability assessments
+  and its known limitations as TRP evidence, and it matches the CSA Trust
+  Profile to the agent record's `trustProfileRef`.
+  - A CSA Trust Profile is the registry's certification record for one agent,
+    and a TRP profile states the requirements a relying party judges evidence
+    against. The adapter reads the first, and its documentation says so.
+  - The starter TRP profile `adapters/csa/profiles/csa-registered-agent.trp.json`
+    halts an agent the registry no longer lists as active and blocks startup on
+    a lapsed certification or a contradicted capability.
+  - The adapter reads only fields the specification names. The specification
+    names no member inside a capability assessment, so the adapter reads the
+    one documented result value among an entry's members.
+    `adapters/csa/README.md` lists every gap of that kind.
+  - `tests/csa_check.py` runs the adapter on the specification's own Section 2
+    example and on 24 more cases, among them an expired certification and a
+    malformed CSA Trust Profile, along with agent records that have missing or
+    malformed fields. Both evaluators
+    must agree and every receipt must verify in both verifiers (281 checks).
+    CI runs it in the `evidence-adapters` job. INTEGRATIONS.md lists the adapter as
+    Built, since no record from a running registry was available.
+- `adapters/aarm/aarm_trp.py`, an adapter for AARM, the Autonomous Action
+  Runtime Management specification, read from the `aarm-dev/docs` repository
+  at commit `8eff208` and from arXiv 2602.09433v1. `docs/aarm-alignment.md`
+  maps the AARM components onto TRP and VTR and names where TRP covers more.
+  It also lists what AARM has that TRP lacks as candidate additions.
+  - `evidence` reads AARM receipts, normalized actions, decision records and
+    `aarm.action` and `aarm.decision` telemetry events into TRP evidence. It
+    checks Ed25519 receipt signatures by the method the AARM documentation
+    shows and checks delegation chains against the action time. It copies no
+    parameter value, principal, approver or delegation party.
+  - `receipts` signs one VTR per AARM record. The AARM decision becomes the
+    VTR `outcome`, a decided `STEP_UP` becomes `escalation`, the receipts
+    chain through `prev`, and `mode` is `observed`.
+  - `decision` writes a TRP evaluation as an AARM decision record. A met halt
+    rule gives `DENY`, a met review rule or a restricted standing gives
+    `STEP_UP`, an incomplete assessment gives `DEFER` and a full response gives
+    `ALLOW`.
+  - The starter profile `adapters/aarm/profiles/aarm-mediated-action.trp.json`
+    halts the agent when a receipt shows an action that ran without
+    authorization or a signature that fails. A broken delegation halts it too.
+  - The AARM documentation is under the MIT License with a template's
+    copyright notice, and the arXiv paper is under CC BY 4.0. The fixtures are
+    the published JSON examples copied byte for byte with the license beside
+    them, and no AARM prose is copied. `adapters/aarm/fixtures/sources.json`
+    records the finding.
+  - `tests/aarm_check.py` runs the six published examples and 22 edited copies
+    through both evaluators and both receipt verifiers, and checks the export
+    and its reading back (404 checks). CI runs it in the `evidence-adapters` job.
+    INTEGRATIONS.md lists the adapter as Built, since no record from a running
+    AARM system was available.
+- `adapters/drata/drata_trp.py`, an evidence adapter that reads Drata API
+  (Application Programming Interface) V2 responses for the controls,
+  frameworks, monitoring tests and evidence items that cover an AI agent. It
+  writes the framework mapping status Drata reports for those controls, with
+  the state and age of their monitoring tests and evidence.
+  - Drata announced AI Agent Governance on 2026-06-10 and documents no API,
+    export format, schema or field name for it. The adapter reads only
+    objects the API reference documents with samples, and it writes no agent
+    inventory, policy decision, Trust Ladder stage, trust score or drift
+    flag. `fixtures/sources.json` records every page read with its retrieval
+    date.
+  - The starter TRP profile `adapters/drata/profiles/drata-governed-agent.trp.json`
+    requires those agent records as well. It blocks startup when a policy that
+    governs the agent sits below the Active stage of Drata's Trust Ladder, and
+    it reports the Drata trust score at weight 0. A receipt built from public
+    Drata records alone is incomplete or does not meet the profile.
+  - `tests/drata_check.py` runs the adapter on the 200 response samples of
+    four Drata API operations and on 51 cases in all. They cover stale
+    evidence and tests, malformed and missing fields, a trust score that never
+    moves the band and an agent whose policies are in Training. Both
+    evaluators must agree and every receipt must verify in both verifiers
+    (654 checks). CI runs it in the `evidence-adapters` job. INTEGRATIONS.md lists the
+    adapter as Built, since no response from a running Drata workspace was
+    available.
 
 ## [0.6.0] - 2026-11-11
 
