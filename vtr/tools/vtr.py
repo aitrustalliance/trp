@@ -148,10 +148,12 @@ def evaluator_output(profile_raw, evidence):
     """The reference evaluator's output with no drift history and without its `evaluation` member.
 
     The `evaluation` member carries the evaluation time, which differs from run to run, and the evaluator's name, which
-    differs between the Python and Node.js evaluators. Every other member is the same in both.
+    differs between the Python and Node.js evaluators. Every other member is the same in both. `governing_action`
+    came after VTR 0.6 fixed the members it digests, and the standing already reports a fired rule as does_not_meet, so
+    it is left out too and receipts issued before it stay verifiable.
     """
     r = trp.evaluate(trp.profile_from_dict(profile_raw), evidence)
-    return {k: v for k, v in r.items() if k != "evaluation"}
+    return {k: v for k, v in r.items() if k not in ("evaluation", "governing_action")}
 
 
 def standing_of(profile_raw, out):
@@ -301,6 +303,12 @@ def check_standing(s):
 
 # ---------------------------------------------------------------- keys and signatures
 
+# The order of the P-256 group. An ES256 signature (r, s) and its twin (r, n - s) both verify. The library signs only
+# the form whose s is in the lower half. A verifier still accepts both, since receipts issued before this rule carry
+# either form, and a receipt is identified by its claims digest, which the twin shares.
+P256_ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+
+
 class Key:
     """An ES256 (P-256) or Ed25519 signing key, or a public key from a JWK. `alg` is the identifier the key signs
     under, ES256 or the fully specified Ed25519 of RFC 9864."""
@@ -365,6 +373,7 @@ class Key:
         from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
         if self.alg == "ES256":
             r, s = decode_dss_signature(self.private.sign(data, ec.ECDSA(hashes.SHA256())))
+            s = min(s, P256_ORDER - s)  # the low-S form, the only one a verifier accepts
             return r.to_bytes(32, "big") + s.to_bytes(32, "big")  # RFC 7518 section 3.4, R then S
         return self.private.sign(data)
 
@@ -384,6 +393,18 @@ class Key:
             return True
         except InvalidSignature:
             return False
+
+
+def check_jwk(jwk, alg):
+    """Refuses a key whose own `alg`, `use` or `key_ops` member rules out verifying an ES256 or Ed25519 signature."""
+    allowed = ("ES256",) if alg == "ES256" else ("Ed25519", "EdDSA")
+    if "alg" in jwk and jwk["alg"] not in allowed:
+        raise VTRError("the key's alg does not match its key type")
+    if "use" in jwk and jwk["use"] != "sig":
+        raise VTRError("the key's use must be sig")
+    ops = jwk.get("key_ops")
+    if "key_ops" in jwk and not (isinstance(ops, list) and "verify" in ops):
+        raise VTRError("the key's key_ops must include verify")
 
 
 def thumbprint(jwk):
@@ -415,8 +436,8 @@ def _open(jws, jwks, typ, allow_eddsa):
     if len(parts) != 3:
         raise VTRError("not a compact JWS")
     try:
-        header = json.loads(unb64u(parts[0]), parse_constant=trp._reject_constant)
-        payload = json.loads(unb64u(parts[1]), parse_constant=trp._reject_constant)
+        header = trp.parse_json(unb64u(parts[0]).decode("utf-8"))  # strict UTF-8, no repeated member name
+        payload = trp.parse_json(unb64u(parts[1]).decode("utf-8"))
         sig = unb64u(parts[2])
     except VTRError:
         raise
@@ -438,6 +459,7 @@ def _open(jws, jwks, typ, allow_eddsa):
     if thumbprint(jwk) != header["kid"]:
         raise VTRError("kid is not the RFC 7638 thumbprint of its key")
     key = Key.from_jwk(jwk)
+    check_jwk(jwk, key.alg)
     if key.alg != ("Ed25519" if header["alg"] == "EdDSA" else header["alg"]):  # EdDSA on VTR 0.5 is an Ed25519 signature
         raise VTRError("alg does not match the key type")
     if not key.check((parts[0] + "." + parts[1]).encode("ascii"), sig):

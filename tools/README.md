@@ -57,7 +57,8 @@ node tools/evaluate.js examples/manufacturing-safety/trp.json sample.json
   "missing_signals": [],
   "standing": "good",
   "hard_override": false,
-  "response": "full"
+  "response": "full",
+  "governing_action": null
 }
 ```
 
@@ -74,6 +75,10 @@ node tools/evaluate.js examples/manufacturing-safety/trp.json sample.json
 | Weight 0 (Section 3.3) | The signal is informational. It is reported in `signal_results` or `missing_signals` and never moves the band, whatever its value or on_missing |
 | Standing bands with severity order | Bands sorted by severity and assigned from the worst active condition. A triggered hard rule comes first, then a critical condition, then an incomplete assessment, then a warning. A critical condition sets the worst band whatever other evidence is missing |
 | Required standing and response bands | Response action mapped from the assigned band |
+| Governing action (Section 3.4) | `governing_action` names the most restrictive action among the triggered hard rules, halt before block_startup before require_review, and is null when none triggered. A profile whose bands give a triggered rule no worse band still shows the rule's action here |
+| Validity window (Section 3.1) | `evaluation.in_force` reports whether the time of the run falls inside `valid_from` and `valid_to`. It sits in the `evaluation` member, so it never changes `result_hash` |
+| Repeated member names (Section 2) | A profile or evidence document in which any object repeats a member name is refused with exit code 2 |
+| Specification version (Section 3.1) | A profile whose `spec_version` is neither 0.5 nor 0.6 is refused with exit code 2 |
 | Drift over a window | Moving average tracked per signal across consecutive evaluations. The `drift_detected` field is a placeholder that both reference evaluators always report as `false`, because the specification leaves the method for judging drift to the evaluation source |
 
 ## Limitations

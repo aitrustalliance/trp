@@ -64,9 +64,10 @@ function thumbprint(jwk) {
 const round4 = (x) => trp.roundHalfEven(x, 4);  // half to even at four places on the exact value, as Python rounds
 
 // The Node.js evaluator's output with no drift history and without its `evaluation` member, which carries the
-// evaluation time and the evaluator's name. Every other member matches the Python evaluator's.
+// evaluation time and the evaluator's name, and without `governing_action`, which came after VTR 0.6 fixed the
+// members it digests. Every other member matches the Python evaluator's.
 function evaluatorOutput(profileRaw, evidence) {
-  const { evaluation, ...out } = trp.evaluate(trp.profileFromObject(profileRaw), evidence);
+  const { evaluation, governing_action, ...out } = trp.evaluate(trp.profileFromObject(profileRaw), evidence);
   return out;
 }
 
@@ -149,6 +150,14 @@ function checkClaims(c) {
   if (c.kind !== "evaluation" && !(c.details && typeof c.details === "object" && !Array.isArray(c.details))) fail(`kind ${c.kind} requires a details object`);
 }
 
+// Refuses a key whose own alg, use or key_ops member rules out verifying an ES256 or Ed25519 signature.
+function checkJwk(jwk, alg) {
+  const allowed = alg === "ES256" ? ["ES256"] : ["Ed25519", "EdDSA"];
+  if (Object.prototype.hasOwnProperty.call(jwk, "alg") && !allowed.includes(jwk.alg)) fail("the key's alg does not match its key type");
+  if (Object.prototype.hasOwnProperty.call(jwk, "use") && jwk.use !== "sig") fail("the key's use must be sig");
+  if (Object.prototype.hasOwnProperty.call(jwk, "key_ops") && !(Array.isArray(jwk.key_ops) && jwk.key_ops.includes("verify"))) fail("the key's key_ops must include verify");
+}
+
 function publicKey(jwk) {
   if (jwk.kty === "EC" && jwk.crv === "P-256") return { alg: "ES256", key: crypto.createPublicKey({ key: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, format: "jwk" }) };
   if (jwk.kty === "OKP" && jwk.crv === "Ed25519") return { alg: "Ed25519", key: crypto.createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: jwk.x }, format: "jwk" }) };
@@ -172,6 +181,7 @@ function open(jws, jwks, typ, allowEdDSA) {
   if (!jwk) fail("no key in the key set has this kid");
   if (thumbprint(jwk) !== header.kid) fail("kid is not the RFC 7638 thumbprint of its key");
   const pk = publicKey(jwk);
+  checkJwk(jwk, pk.alg);
   if (pk.alg !== (header.alg === "EdDSA" ? "Ed25519" : header.alg)) fail("alg does not match the key type");  // EdDSA on VTR 0.5 is an Ed25519 signature
   const data = Buffer.from(parts[0] + "." + parts[1], "ascii");
   const ok = pk.alg === "ES256"

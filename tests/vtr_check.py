@@ -470,10 +470,12 @@ def result_digest_checks():
     claims = vector_claims("valid/es256-healthy.json")
     p1, healthy = read("examples/manufacturing-safety/trp.json"), read("vtr/vectors/evidence/healthy.json")
     r = trp.evaluate(trp.profile_from_dict(p1), healthy)
-    out = {k: v for k, v in r.items() if k != "evaluation"}
-    check("result_digest is the digest of the evaluator output without its evaluation member", claims["result_digest"] == vtr.digest(out))
-    check("the evaluator's result_hash is the SHA-256 of the same canonical form, so it is result_digest in hexadecimal",
-          r["evaluation"]["result_hash"] == hashlib.sha256(vtr.canonical(out).encode()).hexdigest() == vtr.unb64u(claims["result_digest"]).hex())
+    out = {k: v for k, v in r.items() if k not in ("evaluation", "governing_action")}
+    check("result_digest is the digest of the evaluator output without its evaluation and governing_action members",
+          claims["result_digest"] == vtr.digest(out))
+    check("the evaluator's result_hash also covers governing_action, so it is the SHA-256 of the output with that member",
+          r["evaluation"]["result_hash"] == hashlib.sha256(vtr.canonical(dict(out, governing_action=r["governing_action"])).encode()).hexdigest()
+          and vtr.unb64u(claims["result_digest"]).hex() == hashlib.sha256(vtr.canonical(out).encode()).hexdigest())
     changed = dict(claims, coverage=0.5)
     check("result_digest does not cover the claims, so a changed coverage leaves it the same and the re-run catches the change",
           reason(vtr.check_against, changed, p1, healthy) == "coverage does not match a re-run of the evaluation")
@@ -661,6 +663,35 @@ def agreement_checks():
     js = node(NODE_BATCHED, {"receipts": bad, "jwks": jwks})
     check("both verifiers refuse a batched receipt whose leaf_index is negative or a boolean",
           py == js == ["the inclusion proof does not lead to the signed root"] * 2, (py, js))
+
+    # The library signs only the ES256 form whose S is in the lower half of the curve order. Verifiers accept both
+    # forms, since receipts issued before this rule carry either, and identify a receipt by its claims digest.
+    check("the receipt library signs every ES256 receipt with a low S",
+          all(int.from_bytes(vtr.unb64u(vtr.sign(claims(base, ev, sub=f"urn:example:s{i}"), key).split(".")[2])[32:], "big")
+              <= vtr.P256_ORDER // 2 for i in range(32)))
+    h, payload, sig = good.split(".")
+    raw = vtr.unb64u(sig)
+    twin = f"{h}.{payload}." + vtr.b64u(raw[:32] + (vtr.P256_ORDER - int.from_bytes(raw[32:], "big")).to_bytes(32, "big"))
+    py, js = both([good, twin])
+    check("both verifiers accept a signature and its high-S twin, which shares the receipt's claims digest",
+          py == js == ["valid", "valid"] and vtr.unb64u(twin.split(".")[1]) == vtr.unb64u(payload), (py, js))
+
+    # A key's own alg, use and key_ops members must allow it to verify the receipt.
+    answers = []
+    for change in ({"alg": "RS256"}, {"use": "enc"}, {"key_ops": ["sign"]}, {"key_ops": "verify"}, {"alg": "ES256", "use": "sig", "key_ops": ["verify"]}):
+        k = dict(key.jwk(), **change)
+        set_jwks = {"keys": [k]}
+        answers.append((vtr.verify(good, set_jwks)[1], node(NODE_VERIFY, {"receipts": [good], "jwks": set_jwks})[0]))
+    py, js = [a for a, _ in answers], [b for _, b in answers]
+    check("both verifiers refuse a key whose alg, use or key_ops rules out verifying, with the same reasons",
+          py == js == ["the key's alg does not match its key type", "the key's use must be sig", "the key's key_ops must include verify",
+                       "the key's key_ops must include verify", "valid"], (py, js))
+
+    # A repeated member name would let two parsers read two different receipts.
+    dup = text.replace('"sub":"urn:example:subject"', '"sub":"urn:example:subject","sub":"urn:example:other"')
+    py, js = both([sign_raw(dup)])
+    check("both verifiers refuse claims that repeat a member name, with the same reason",
+          py == js == ["malformed JWS (repeats a member name inside one object)"], (py, js))
 
 
 if __name__ == "__main__":

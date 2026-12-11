@@ -36,6 +36,12 @@ class InvalidEvidenceError extends Error {}
 // Raised when a file is not strict UTF-8 JSON.
 class InvalidJsonError extends Error {}
 
+// Raised when one JSON object repeats a member name. JSON parsers differ on
+// which duplicate they keep, so neither evaluator reads such a file.
+class DuplicateMemberError extends Error {
+  constructor() { super("repeats a member name inside one object"); }
+}
+
 // --- Strict JSON --------------------------------------------------------------
 
 // The largest integer magnitude a double holds exactly. JSON integers beyond it
@@ -52,8 +58,36 @@ class UnsafeInteger {
 // Parse JSON text, keeping integer literals beyond 2^53 as UnsafeInteger. The
 // reviver reads the literal's own source text, which JSON.parse passes in its
 // third argument on Node.js 21 and later.
+// A repeated member name is reported only after the whole text parses, so
+// text that is not JSON at all gets the same error in Python and in Node.js.
 function parseJson(text) {
-  if (!SOURCE_ACCESS) return parseJsonWithoutSourceAccess(text);
+  const value = SOURCE_ACCESS ? parseJsonWithSourceAccess(text) : parseJsonWithoutSourceAccess(text);
+  if (repeatsMember(text)) throw new DuplicateMemberError();
+  return value;
+}
+
+// Whether any object in valid JSON text repeats a member name. Names compare
+// after their escapes are read, so "a" and "\u0061" are the same name.
+function repeatsMember(text) {
+  if (!text.includes(":")) return false;
+  const tokens = text.match(JSON_TOKENS) || [];
+  const stack = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t === "{") stack.push(new Set());
+    else if (t === "[") stack.push(null);
+    else if (t === "}" || t === "]") stack.pop();
+    else if (t[0] === '"' && tokens[i + 1] === ":") {
+      const names = stack[stack.length - 1];
+      const name = JSON.parse(t);
+      if (names.has(name)) return true;
+      names.add(name);
+    }
+  }
+  return false;
+}
+
+function parseJsonWithSourceAccess(text) {
   return JSON.parse(text, function reviver(key, value, context) {
     if (typeof value === "number" && context && typeof context.source === "string" &&
         /^-?[0-9]+$/.test(context.source)) {
@@ -71,13 +105,16 @@ const SOURCE_ACCESS = (() => {
   return seen;
 })();
 
+// The tokens of valid JSON text: strings, numbers, punctuation and literals.
+const JSON_TOKENS = /"(?:[^"\\]|\\[\s\S])*"|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[{}\[\]:,]|true|false|null/g;
+
 const isUnsafeLiteral = (token) => /^-?[0-9]+$/.test(token) && (BigInt(token) > SAFE_INTEGER || BigInt(token) < -SAFE_INTEGER);
 
 // The same result on Node.js 18 and 20, which give a reviver no source text.
 // JSON.parse checks the text first, so the walk below only ever reads valid JSON.
 function parseJsonWithoutSourceAccess(text) {
   const plain = JSON.parse(text);
-  const tokens = text.match(/"(?:[^"\\]|\\[\s\S])*"|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[{}\[\]:,]|true|false|null/g);
+  const tokens = text.match(JSON_TOKENS);
   if (!tokens.some(isUnsafeLiteral)) return plain;
   let i = 0;
   const value = () => {
@@ -160,6 +197,7 @@ function loadJson(filePath) {
   try {
     value = parseJson(text);
   } catch (err) {
+    if (err instanceof DuplicateMemberError) throw new InvalidJsonError(`${filePath}: ${err.message}`);
     if (err instanceof SyntaxError) throw new InvalidJsonError(`${filePath}: not valid UTF-8 JSON`);
     throw err;
   }
@@ -196,7 +234,13 @@ function loadProfile(filePath) {
 const SIGNAL_DIRECTIONS = ["higher_is_unsafe", "lower_is_unsafe"];
 const ON_MISSING = ["ignore", "critical", "incomplete"];
 const CONDITIONS = ["is_true", "is_false", "equals", "not_equals", "less_than", "greater_than"];
-const ACTIONS = ["halt", "block_startup", "require_review"];
+const ACTIONS = ["halt", "block_startup", "require_review"];  // most restrictive first (Section 3.4)
+// The specification versions this evaluator reads. Section 3.1 requires a
+// consumer to reject a MAJOR version it does not support, and while the MAJOR
+// version is 0 a MINOR version may break compatibility (Section 13), so the
+// evaluator also refuses a MINOR version newer than it knows.
+const SPEC_VERSION = /^0\.(5|6)(\.[0-9]+)?$/;
+const SUPPORTED_SPEC_VERSIONS = "0.5 and 0.6";
 const RESPONSES = ["full", "restricted", "suspended", "revoked"];
 const REQUIRED_MEMBERS = ["trp_id", "spec_version", "version", "authority", "scope", "standing_bands"];
 const TRP_ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -257,6 +301,15 @@ function instant(text) {
     seconds -= sign * (Number(zone.slice(1, 3)) * 3600 + Number(zone.slice(4, 6)) * 60);
   }
   return [seconds, (m[7] || ".").slice(1).replace(/0+$/, "")];
+}
+
+// -1, 0 or 1 as instant a is before, at or after instant b.
+function compareInstants(a, b) {
+  if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+  const width = Math.max(a[1].length, b[1].length);
+  const fa = a[1].padEnd(width, "0");
+  const fb = b[1].padEnd(width, "0");
+  return fa < fb ? -1 : fa > fb ? 1 : 0;
 }
 
 function hasType(v, kind) {
@@ -485,12 +538,7 @@ function checkProfile(raw) {
   for (const [name, value] of [["valid_from", start], ["valid_to", end]]) {
     if (has(raw, name) && value === null) problems.push(`${name} must be an RFC 3339 date-time`);
   }
-  if (start !== null && end !== null) {
-    const width = Math.max(start[1].length, end[1].length);
-    const a = start[1].padEnd(width, "0");
-    const b = end[1].padEnd(width, "0");
-    if (end[0] < start[0] || (end[0] === start[0] && b < a)) problems.push("valid_to must be at or after valid_from");
-  }
+  if (start !== null && end !== null && compareInstants(end, start) < 0) problems.push("valid_to must be at or after valid_from");
   problems.push(...shapeProblems(raw));
   return problems;
 }
@@ -507,6 +555,13 @@ function profileFromObject(raw, filePath = "profile") {
   const problems = checkProfile(raw);
   if (problems.length > 0) {
     throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+  }
+  if (!SPEC_VERSION.test(raw.spec_version)) {
+    throw new UnsupportedProfileError(
+      `${filePath}: profile targets specification version ${raw.spec_version}, ` +
+      `and this reference evaluator reads versions ${SUPPORTED_SPEC_VERSIONS}. ` +
+      "Section 3.1 requires rejecting a version the consumer does not support."
+    );
   }
 
   const scoredSignals = (raw.scored_signals || []).map((s) => ({
@@ -554,6 +609,8 @@ function profileFromObject(raw, filePath = "profile") {
     driftWindow: drift.window || 0,
     driftSignals: drift.signals || [],
     responseBands,
+    validFrom: instant(member(raw, "valid_from")),
+    validTo: instant(member(raw, "valid_to")),
   };
 }
 
@@ -878,6 +935,11 @@ function evaluate(profile, signals, driftDetector) {
   result.standing = assignedBand;
   result.hard_override = hardOverride;
   result.response = profile.responseBands.has(assignedBand) ? profile.responseBands.get(assignedBand) : "unknown";
+  // Section 3.4: the most restrictive action among the rules that fired
+  // governs. It is reported apart from the response, which follows the band,
+  // because a profile with one band gives a fired rule no worse band.
+  const fired = new Set(triggeredRules.map((r) => r.action));
+  result.governing_action = ACTIONS.find((a) => fired.has(a)) || null;
 
   // 5. Drift evidence
   if (driftDetector) {
@@ -897,16 +959,26 @@ function evaluate(profile, signals, driftDetector) {
   // the SHA-256 of the RFC 8785 canonical form of everything above, the same
   // bytes the Python evaluator hashes.
   const resultPayload = canonicalJson(result);
+  const now = Math.floor(Date.now() / 1000);
   result.evaluation = {
     profile_id: profile.trpId,
     profile_version: profile.version,
     spec_version: profile.specVersion,
     evaluator: "trp-reference-nodejs",
-    evaluated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    evaluated_at: new Date(now * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+    in_force: inForce(profile, now),
     result_hash: crypto.createHash("sha256").update(resultPayload, "utf8").digest("hex"),
   };
 
   return result;
+}
+
+// Whether the profile is in force at now, whole seconds since the epoch
+// (Section 3.1). A profile with no window is always in force.
+function inForce(profile, now) {
+  if (profile.validFrom !== null && compareInstants([now, ""], profile.validFrom) < 0) return false;
+  if (profile.validTo !== null && compareInstants([now, ""], profile.validTo) > 0) return false;
+  return true;
 }
 
 // --- Sample generation ------------------------------------------------------
@@ -1037,5 +1109,5 @@ if (require.main === module) main();
 
 module.exports = {
   loadProfile, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
-  parseJson, loadJson, hasLoneSurrogate, UnsafeInteger, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
+  parseJson, loadJson, hasLoneSurrogate, UnsafeInteger, DuplicateMemberError, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
 };

@@ -247,6 +247,24 @@ def test_evaluator_determinism(results: Results, verbose: bool):
             )
             continue
 
+        # Check the governing action, the most restrictive action among the
+        # rules that fired, or null when none fired (Section 3.4)
+        if "_expected_governing_action" in data:
+            expected_action = data["_expected_governing_action"]
+        elif not result.get("hard_rules_triggered"):
+            expected_action = None
+        else:
+            expected_action = result.get("governing_action")
+        if "governing_action" not in result or \
+                result["governing_action"] != expected_action:
+            results.fail(
+                test_name,
+                f"governing_action: expected {expected_action}, "
+                f"got {result.get('governing_action')}",
+                verbose,
+            )
+            continue
+
         # Check inconclusive hard rules (Section 3.4)
         got_inconclusive = sorted(
             r["rule"] for r in result.get("hard_rules_inconclusive", [])
@@ -389,6 +407,7 @@ def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
         "byte-order-mark": b'\xef\xbb\xbf{"error_rate": 0.1}',
         "trailing-comma": b'{"error_rate": 0.1,}',
         "lone-surrogate": b'{"error_rate": 0.1, "note": "\\ud800"}',
+        "duplicate-member": b'{"error_rate": 0.1, "error_rate": 0.9}',
     }
     with tempfile.TemporaryDirectory() as tmp:
         for label, data in bad_evidence.items():
@@ -405,6 +424,49 @@ def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
                 results.fail(name, f"messages differ: {messages}", verbose)
             else:
                 results.ok(name, verbose)
+
+
+def test_validity_window(results: Results, verbose: bool):
+    """Section 3.1: a profile is not in force before valid_from or after
+    valid_to. Both evaluators report this as in_force in their evaluation
+    member, which result_hash does not cover, so the window never changes the
+    result or its hash."""
+    base = json.loads((PROJECT_ROOT / "tests" / "profiles" / "valid" / "minimal.json").read_text())
+    windows = {
+        "no-window": ({}, True),
+        "open-window": ({"valid_from": "2000-01-01T00:00:00Z", "valid_to": "2999-12-31T23:59:59Z"}, True),
+        "expired": ({"valid_to": "2001-01-01T00:00:00.5+01:00"}, False),
+        "not-yet": ({"valid_from": "2999-01-01T00:00:00Z"}, False),
+    }
+    commands = {
+        "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
+        "node": ["node", str(PROJECT_ROOT / "tools" / "evaluate.js")],
+    }
+    hashes = set()
+    with tempfile.TemporaryDirectory() as tmp:
+        evidence = Path(tmp) / "evidence.json"
+        evidence.write_text(json.dumps({"error_rate": 0.01}))
+        for label, (window, expected) in windows.items():
+            path = Path(tmp) / f"{label}.json"
+            path.write_text(json.dumps(dict(base, **window)))
+            name = f"validity-window/{label}"
+            got = {}
+            for lang, cmd in commands.items():
+                run = subprocess.run(cmd + [str(path), str(evidence)], capture_output=True, text=True)
+                if run.returncode != 0:
+                    got[lang] = f"exit {run.returncode}"
+                    continue
+                out = json.loads(run.stdout)
+                got[lang] = out["evaluation"]["in_force"]
+                hashes.add(out["evaluation"]["result_hash"])
+            if got != {"python": expected, "node": expected}:
+                results.fail(name, f"in_force {got}, expected {expected} from both", verbose)
+            else:
+                results.ok(name, verbose)
+    if len(hashes) == 1:
+        results.ok("validity-window/result-hash-unchanged", verbose)
+    else:
+        results.fail("validity-window/result-hash-unchanged", f"{len(hashes)} different result hashes", verbose)
 
 
 def test_extension_registry(results: Results, verbose: bool):
@@ -480,6 +542,9 @@ def main():
 
     print("\n8. Evidence files name profiles inside the repository")
     test_case_profile_paths(results, args.verbose)
+
+    print("\n9. Validity window (in_force reported, result unchanged)")
+    test_validity_window(results, args.verbose)
 
     # Summary
     print("\n" + "=" * 50)

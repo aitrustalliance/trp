@@ -116,7 +116,7 @@ A scored signal with weight 0 is informational under TRP Section 3.3. Its outcom
 
 A verifier MUST NOT read `incomplete` as `meets` or as `does_not_meet`, and a relying party applies its own policy to an incomplete result. Standing does not depend on coverage.
 
-**Evaluator Output** The evaluator output is the object the TRP reference evaluator returns, with its `evaluation` member removed. The `evaluation` member describes the run itself, and its values change from one run to the next and from one implementation to another. A conforming evaluator MUST produce every other member exactly as the reference evaluators do for the same profile and evidence.
+**Evaluator Output** The evaluator output is the object the TRP reference evaluator returns, with its `evaluation` and `governing_action` members removed. The `evaluation` member describes the run itself, and its values change from one run to the next and from one implementation to another. The reference evaluators added `governing_action` after version 0.6 was published, and leaving it out keeps the digest of every receipt issued before then unchanged. A conforming evaluator MUST produce every other member exactly as the reference evaluators do for the same profile and evidence.
 
 | Member | Meaning |
 |---|---|
@@ -131,7 +131,7 @@ A verifier MUST NOT read `incomplete` as `meets` or as `does_not_meet`, and a re
 
 The evaluator runs with no drift history, so the output carries no `drift` member. `tools/README.md` shows an example.
 
-**Result Digest** `result_digest` is the digest of the evaluator output. A verifier that has the profile and the evidence runs either reference evaluator again and compares one digest, so a receipt cannot be detached from the evaluation it describes. A verifier without the evidence cannot recompute `result_digest`, and the issuer's signature binds it to the other claims. The evaluator's own `result_hash` is the SHA-256 of the same canonical form written in hexadecimal, so for an evaluation with no drift history it is the same hash as `result_digest` in another encoding. `result_hash` is not part of the receipt.
+**Result Digest** `result_digest` is the digest of the evaluator output. A verifier that has the profile and the evidence runs either reference evaluator again and compares one digest, so a receipt cannot be detached from the evaluation it describes. A verifier without the evidence cannot recompute `result_digest`, and the issuer's signature binds it to the other claims. The evaluator's own `result_hash` is the SHA-256 of the canonical form of its output without the `evaluation` member, written in hexadecimal. That form keeps `governing_action`, so `result_hash` and `result_digest` are different hashes. `result_hash` is not part of the receipt.
 
 ## Canonical Form And Digests
 
@@ -149,8 +149,11 @@ A single receipt is a JSON Web Signature (JWS) under RFC 7515 in compact seriali
 - `EdDSA` is the polymorphic identifier of RFC 8037, which RFC 9864 deprecates. An issuer MUST NOT sign a version 0.6 receipt with `EdDSA`. A verifier MUST refuse `EdDSA` on any receipt whose `vtr_version` is not `"0.5"`, and on a version 0.5 receipt it treats `EdDSA` as it treats `Ed25519`.
 - `kid` MUST be the RFC 7638 thumbprint of the signing key's public JSON Web Key.
 - The payload MUST be the canonical form of the claims.
-- An ES256 signature is the 64 bytes of R followed by S, each 32 bytes, as RFC 7518 section 3.4 requires.
+- An ES256 signature is the 64 bytes of R followed by S, each 32 bytes, as RFC 7518 section 3.4 requires. For any valid signature, the pair R and n minus S, where n is the order of the P-256 group, is a second valid signature over the same payload. An issuer MUST sign with S no greater than n divided by 2. A verifier accepts either form in version 0.6, because receipts issued before this requirement may carry the other one.
+- A relying party MUST identify a receipt by the digest of its claims, which `prev` and the batch leaves already use, and MUST NOT identify it by its JWS text, which a third party can change without the key by replacing S.
 - An Ed25519 key is the same JSON Web Key under `Ed25519` and under `EdDSA`. When the key carries `alg`, its value is `Ed25519`, as RFC 9864 Section 5 describes.
+- A verifier MUST refuse a key that carries an `alg` other than `ES256` on a P-256 key or other than `Ed25519` or `EdDSA` on an Ed25519 key, a key whose `use` is present with a value other than `sig`, or whose `key_ops` is present and is not an array that includes `verify`.
+- A verifier MUST refuse a header or payload in which any object repeats a member name.
 
 A JWS receipt in any other serialization, or with a header or payload that is not in canonical form, is invalid. An informative profile later in this document registers the same claims with a supply chain transparency service. Selective Disclosure JSON Web Tokens are reserved for a later credential profile.
 

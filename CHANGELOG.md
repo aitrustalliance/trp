@@ -20,6 +20,27 @@ change during major version zero increments MINOR.
   mismatch in evidence and malformed as a rule's value. Both evaluators and
   both receipt verifiers read these integers exactly, on Node.js 18 and
   later, and neither receipt library gives one a canonical form.
+- Both evaluators and both receipt verifiers refuse JSON in which an object
+  repeats a member name. Parsers keep different values for a repeated name,
+  so one document could read one way to an author and another way to an
+  evaluator. Section 2 of the TRP specification and the VTR specification now
+  require the refusal.
+- The receipt libraries now sign ES256 with S in the lower half of the
+  group order, and the VTR specification now requires it of issuers. A
+  receipt's JWS text can be changed without the key by replacing S, so the
+  VTR specification now requires relying parties to identify a receipt by the
+  digest of its claims. Both verifiers still accept either form, so receipts
+  issued earlier keep verifying.
+- Both receipt verifiers refuse a JSON Web Key whose `alg` does not match its
+  key type, whose `use` is not `sig` or whose `key_ops` does not include
+  `verify`.
+- Section 3.4 now says an evaluation source SHOULD report the governing
+  action apart from the standing. With one band, a triggered halt rule
+  reported the response full and nothing else.
+- Section 3.4 now says string conditions compare exact code points with no
+  Unicode normalization, that an author who blocks a value SHOULD allow the
+  one permitted value with not_equals, and that an evaluation source SHOULD
+  emit NFC.
 - Both evaluators check a profile before they evaluate it and exit with code
   2 when it breaks a rule of Sections 3 and 4. Before this change a typo in an
   enum value or a repeated signal name with weight 0 could evaluate to a
@@ -69,9 +90,20 @@ change during major version zero increments MINOR.
 
 ### Changed Output
 - A profile that breaks one of these rules now exits with code 2 where 0.6.0
-  evaluated it. Every profile in `examples/` and `adapters/` gives the same
-  output and the same result_hash as under 0.6.0 for every evidence sample in
-  `tests/evidence/`.
+  evaluated it. Apart from the new `governing_action` member, every profile
+  in `examples/` and `adapters/` gives the same output as under 0.6.0 for
+  every evidence sample in `tests/evidence/`.
+- Every output gains `governing_action`, the most restrictive action among
+  the triggered hard rules, or null when none triggered. It is part of the
+  determination, so `result_hash` changes for every evaluation. The receipt
+  claim `result_digest` leaves it out, so every receipt issued under 0.6.0
+  still verifies.
+- The `evaluation` member gains `in_force`, which reports whether the time of
+  the run falls inside the profile's `valid_from` and `valid_to`. The
+  `evaluation` member stays outside `result_hash`.
+- A profile or evidence document in which an object repeats a member name,
+  and a profile whose `spec_version` is neither 0.5 nor 0.6, now exit with
+  code 2.
 - Three profiles in `tests/profiles/valid/`, `minimal.json` among them, each
   gained a scored signal to meet Section 3.3, so their outputs changed. Ten profiles in `tests/profiles/invalid/` gained the
   same signal so that each fails for the one reason its description names.
@@ -85,11 +117,15 @@ change during major version zero increments MINOR.
   number counts as 1.
 
 ### Added
-- `tests/profiles/refused/` holds ten profiles the schema accepts and the
+- `tests/profiles/refused/` has twelve profiles the schema accepts and the
   specification forbids. Section 7 of `tests/run_conformance.py` requires
   both evaluators to refuse every profile in `tests/profiles/invalid/` and
-  `tests/profiles/refused/`, and seven kinds of unreadable evidence, with exit
+  `tests/profiles/refused/`, and eight kinds of unreadable evidence, with exit
   code 2 and identical messages. Section 8 checks the `_profile` path rule.
+  Section 9 checks `in_force` across four validity windows.
+- `tests/profiles/valid/single-band.json` with the evidence sample
+  `single-band-halt.json` covers a triggered halt rule in a profile with one
+  band.
 - `tests/profiles/valid/prototype-names.json` and
   `tests/profiles/valid/wide-thresholds.json`, with four evidence samples,
   cover names that match JavaScript object members and thresholds whose

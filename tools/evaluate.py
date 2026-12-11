@@ -49,6 +49,14 @@ class InvalidEvidenceError(ValueError):
     """Raised when the evidence is not a JSON object of named values."""
 
 
+class DuplicateMemberError(ValueError):
+    """Raised when one JSON object repeats a member name. JSON parsers differ
+    on which duplicate they keep, so neither evaluator reads such a file."""
+
+    def __init__(self) -> None:
+        super().__init__("repeats a member name inside one object")
+
+
 class InvalidJsonError(ValueError):
     """Raised when a file is not strict UTF-8 JSON."""
 
@@ -99,9 +107,28 @@ def has_lone_surrogate(value: Any) -> bool:
     return False
 
 
+def parse_json(text: str | bytes) -> Any:
+    """Parse JSON text, refusing NaN, Infinity and a repeated member name.
+    A repeated name is reported only after the whole text parses, so text that
+    is not JSON at all gets the same error in Python and in Node.js."""
+    repeated = False
+
+    def members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        nonlocal repeated
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            repeated = True
+        return obj
+
+    value = json.loads(text, parse_constant=_reject_constant, object_pairs_hook=members)
+    if repeated:
+        raise DuplicateMemberError()
+    return value
+
+
 def load_json(path: Path) -> Any:
-    """Parse a JSON file as strict UTF-8 JSON, refusing NaN, Infinity, lone
-    surrogates and nesting deeper than MAX_DEPTH."""
+    """Parse a JSON file as strict UTF-8 JSON, refusing NaN, Infinity, a
+    repeated member name, lone surrogates and nesting deeper than MAX_DEPTH."""
     try:
         with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
@@ -110,7 +137,9 @@ def load_json(path: Path) -> Any:
     if json_depth(text) > MAX_DEPTH:
         raise InvalidJsonError(f"{path}: nested deeper than {MAX_DEPTH} levels")
     try:
-        value = json.loads(text, parse_constant=_reject_constant)
+        value = parse_json(text)
+    except DuplicateMemberError as exc:
+        raise InvalidJsonError(f"{path}: {exc}") from exc
     except ValueError as exc:  # invalid JSON, NaN or Infinity
         raise InvalidJsonError(f"{path}: not valid UTF-8 JSON") from exc
     if has_lone_surrogate(value):
@@ -312,6 +341,17 @@ class Profile:
     drift_window: int = 0
     drift_signals: tuple[str, ...] = ()
     response_bands: dict[str, str] = field(default_factory=dict)
+    valid_from: tuple[int, str] | None = None
+    valid_to: tuple[int, str] | None = None
+
+    def in_force(self, now: int) -> bool:
+        """Whether the profile is in force at `now`, whole seconds since the
+        epoch (Section 3.1). A profile with no window is always in force."""
+        if self.valid_from is not None and _compare_instants((now, ""), self.valid_from) < 0:
+            return False
+        if self.valid_to is not None and _compare_instants((now, ""), self.valid_to) > 0:
+            return False
+        return True
 
 
 def load_profile(path: Path) -> Profile:
@@ -325,7 +365,13 @@ def load_profile(path: Path) -> Profile:
 SIGNAL_DIRECTIONS = ("higher_is_unsafe", "lower_is_unsafe")
 ON_MISSING = ("ignore", "critical", "incomplete")
 CONDITIONS = ("is_true", "is_false", "equals", "not_equals", "less_than", "greater_than")
-ACTIONS = ("halt", "block_startup", "require_review")
+ACTIONS = ("halt", "block_startup", "require_review")  # most restrictive first (Section 3.4)
+# The specification versions this evaluator reads. Section 3.1 requires a
+# consumer to reject a MAJOR version it does not support, and while the MAJOR
+# version is 0 a MINOR version may break compatibility (Section 13), so the
+# evaluator also refuses a MINOR version newer than it knows.
+SPEC_VERSION = re.compile(r"0\.(5|6)(\.[0-9]+)?")
+SUPPORTED_SPEC_VERSIONS = "0.5 and 0.6"
 RESPONSES = ("full", "restricted", "suspended", "revoked")
 REQUIRED_MEMBERS = ("trp_id", "spec_version", "version", "authority", "scope",
                     "standing_bands")
@@ -406,6 +452,15 @@ def _instant(text: Any) -> tuple[int, str] | None:
         sign = 1 if zone[0] == "+" else -1
         seconds -= sign * (int(zone[1:3]) * 3600 + int(zone[4:6]) * 60)
     return seconds, (m.group(7) or ".")[1:].rstrip("0")
+
+
+def _compare_instants(a: tuple[int, str], b: tuple[int, str]) -> int:
+    """-1, 0 or 1 as instant a is before, at or after instant b."""
+    if a[0] != b[0]:
+        return -1 if a[0] < b[0] else 1
+    width = max(len(a[1]), len(b[1]))
+    fa, fb = a[1].ljust(width, "0"), b[1].ljust(width, "0")
+    return (fa > fb) - (fa < fb)
 
 
 def _has_type(v: Any, kind: str) -> bool:
@@ -634,8 +689,7 @@ def check_profile(raw: Any) -> list[str]:
     for name, instant in (("valid_from", start), ("valid_to", end)):
         if name in raw and instant is None:
             problems.append(f"{name} must be an RFC 3339 date-time")
-    if start is not None and end is not None and \
-            (end[0], end[1].ljust(len(start[1]), "0")) < (start[0], start[1].ljust(len(end[1]), "0")):
+    if start is not None and end is not None and _compare_instants(end, start) < 0:
         problems.append("valid_to must be at or after valid_from")
     problems += _shape_problems(raw)
     return problems
@@ -653,6 +707,12 @@ def profile_from_dict(raw: dict, source: Any = "profile") -> Profile:
     problems = check_profile(raw)
     if problems:
         raise InvalidProfileError(f"{path}: invalid profile: " + "; ".join(problems))
+    if not SPEC_VERSION.fullmatch(raw["spec_version"]):
+        raise UnsupportedProfileError(
+            f"{path}: profile targets specification version {raw['spec_version']}, "
+            f"and this reference evaluator reads versions {SUPPORTED_SPEC_VERSIONS}. "
+            "Section 3.1 requires rejecting a version the consumer does not support."
+        )
 
     signals = tuple(
         ScoredSignal(
@@ -705,6 +765,8 @@ def profile_from_dict(raw: dict, source: Any = "profile") -> Profile:
         drift_window=int(drift.get("window", 0)),
         drift_signals=tuple(drift.get("signals", [])),
         response_bands=resp,
+        valid_from=_instant(raw.get("valid_from")),
+        valid_to=_instant(raw.get("valid_to")),
     )
 
 
@@ -866,6 +928,11 @@ def evaluate(profile: Profile, signals: dict[str, Any],
     result["standing"] = assigned_band
     result["hard_override"] = hard_override
     result["response"] = profile.response_bands.get(assigned_band, "unknown")
+    # Section 3.4: the most restrictive action among the rules that fired
+    # governs. It is reported apart from the response, which follows the band,
+    # because a profile with one band gives a fired rule no worse band.
+    fired = {r["action"] for r in triggered_rules}
+    result["governing_action"] = next((a for a in ACTIONS if a in fired), None)
 
     # 5. Drift evidence
     if drift_detector:
@@ -882,12 +949,14 @@ def evaluate(profile: Profile, signals: dict[str, Any],
     # is the SHA-256 of the RFC 8785 canonical form of everything above, the
     # same bytes the Node.js evaluator hashes.
     result_payload = canonical_json(result)
+    now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
     result["evaluation"] = {
         "profile_id": profile.trp_id,
         "profile_version": profile.version,
         "spec_version": profile.spec_version,
         "evaluator": "trp-reference-python",
-        "evaluated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "evaluated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "in_force": profile.in_force(int(now.timestamp())),
         "result_hash": hashlib.sha256(result_payload.encode("utf-8")).hexdigest(),
     }
 
