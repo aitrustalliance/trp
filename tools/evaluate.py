@@ -75,9 +75,33 @@ def json_depth(text: str) -> int:
     return deepest
 
 
+_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def has_lone_surrogate(value: Any) -> bool:
+    """Whether any string or member name in a JSON value holds a lone
+    surrogate. A JSON escape such as \\ud800 can name one, and it has no UTF-8
+    form, so Section 2 rules it out. json.loads joins a valid surrogate pair
+    into one character, so every surrogate left over is a lone one."""
+    stack = [value]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, str):
+            if _SURROGATE.search(v):
+                return True
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                if isinstance(k, str) and _SURROGATE.search(k):
+                    return True
+                stack.append(x)
+        elif isinstance(v, list):
+            stack.extend(v)
+    return False
+
+
 def load_json(path: Path) -> Any:
-    """Parse a JSON file as strict UTF-8 JSON, refusing NaN, Infinity and
-    nesting deeper than MAX_DEPTH."""
+    """Parse a JSON file as strict UTF-8 JSON, refusing NaN, Infinity, lone
+    surrogates and nesting deeper than MAX_DEPTH."""
     try:
         with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
@@ -86,9 +110,12 @@ def load_json(path: Path) -> Any:
     if json_depth(text) > MAX_DEPTH:
         raise InvalidJsonError(f"{path}: nested deeper than {MAX_DEPTH} levels")
     try:
-        return json.loads(text, parse_constant=_reject_constant)
+        value = json.loads(text, parse_constant=_reject_constant)
     except ValueError as exc:  # invalid JSON, NaN or Infinity
         raise InvalidJsonError(f"{path}: not valid UTF-8 JSON") from exc
+    if has_lone_surrogate(value):
+        raise InvalidJsonError(f"{path}: holds a lone surrogate, which UTF-8 cannot carry")
+    return value
 
 
 # ---------------------------------------------------------------------------
@@ -192,18 +219,23 @@ class ScoredSignal:
         return self.direction == "lower_is_unsafe"
 
     def severity(self, value: float) -> float:
+        # Unsafe distance over the width of the warning range, from 0 at the
+        # warning threshold to 1 at the critical threshold. When thresholds or
+        # values lie so far apart that a difference overflows to infinity,
+        # the same ratio is taken over halves, which gives the same result
+        # wherever no difference overflows.
+        w, c = self.warning_threshold, self.critical_threshold
         if self.low_is_bad:
-            denom = self.warning_threshold - self.critical_threshold
-            if denom == 0:
-                raw = 0.0 if value >= self.warning_threshold else 1.0
-            else:
-                raw = (self.warning_threshold - value) / denom
-        else:
-            denom = self.critical_threshold - self.warning_threshold
-            if denom == 0:
-                raw = 0.0 if value <= self.warning_threshold else 1.0
-            else:
-                raw = (value - self.warning_threshold) / denom
+            w, c, value = -w, -c, -value
+        denom = c - w
+        if denom == 0:
+            return 0.0 if value <= w else 1.0
+        num = value - w
+        if not (math.isfinite(num) and math.isfinite(denom)):
+            num, denom = value / 2 - w / 2, c / 2 - w / 2
+        raw = num / denom
+        if math.isnan(raw):
+            return 1.0
         return max(0.0, min(1.0, raw))
 
 
@@ -444,6 +476,8 @@ def check_profile(raw: Any) -> list[str]:
     """
     if not _is_object(raw):
         return ["profile must be a JSON object"]
+    if has_lone_surrogate(raw):
+        return ["profile holds a lone surrogate, which UTF-8 cannot carry"]
     problems: list[str] = []
     for name in REQUIRED_MEMBERS:
         if name not in raw:
@@ -707,6 +741,8 @@ def evaluate(profile: Profile, signals: dict[str, Any],
              drift_detector: DriftDetector | None = None) -> dict[str, Any]:
     if not isinstance(signals, dict):
         raise InvalidEvidenceError("evidence must be a JSON object of named values")
+    if has_lone_surrogate(signals):
+        raise InvalidEvidenceError("evidence holds a lone surrogate, which UTF-8 cannot carry")
     result: dict[str, Any] = {
         "trp_id": profile.trp_id,
         "trp_version": profile.version,
@@ -782,7 +818,7 @@ def evaluate(profile: Profile, signals: dict[str, Any],
         })
 
         # Update drift detector
-        if drift_detector and ss.signal in drift_detector.signals:
+        if drift_detector and ss.signal in drift_detector.history:
             drift_detector.update(ss.signal, value)
 
     # 3. Aggregate penalty (internal, not exposed in output)

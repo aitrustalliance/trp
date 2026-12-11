@@ -28,6 +28,8 @@ Files in `profiles/valid/` must pass JSON Schema validation against
 | `subject-type-uri.json` | A `scope.subject_type` given as an `https://` URI under a namespace its owner controls. |
 | `subject-type-urn.json` | A `scope.subject_type` given as a `urn:` URN. |
 | `tenant-allowlist.json` | A hard rule whose value is exactly 2^53, the largest integer both evaluators hold exactly. |
+| `prototype-names.json` | Band, signal and drift names `constructor` and `__proto__`, which match JavaScript object members. |
+| `wide-thresholds.json` | Thresholds of -1e308 and 1e308, whose difference overflows a double. |
 
 ### 2. Schema Rejection (Invalid Profiles)
 
@@ -92,6 +94,14 @@ hard-override flag. The suite verifies that:
   identifier one past 2^53 and expects the allowlist rule inconclusive, and
   `integer-at-2-53.json` sends 2^53 itself and expects `good`. Both run
   against `profiles/valid/tenant-allowlist.json`.
+- Names that match JavaScript object members are ordinary names.
+  `prototype-names-warning.json` expects the middle band `constructor` and
+  `prototype-names-critical.json` the worst band `__proto__`, each with its
+  declared response.
+- Severity stays correct when a difference between thresholds or values
+  overflows a double. `wide-thresholds-warning.json` sends 1e307, 55 percent
+  of the way to the critical threshold, and expects `review`, and
+  `wide-thresholds-critical.json` sends 1e308 and expects `failing`.
 - The same input always produces the same output (determinism check).
 
 ### 5. Unsupported Extends
@@ -123,10 +133,19 @@ exit with code 2 and write the same message for every profile in
 | `undeclared-drift-signal.json` | Drift names a signal that is never declared (Section 4). |
 | `critical-on-safe-side.json` | A critical threshold on the safe side of its warning threshold (Section 3.3). |
 | `rule-value-beyond-2-53.json` | A hard rule value that is an integer beyond 2^53 (Section 3.4). |
+| `lone-surrogate.json` | A unit that holds a lone surrogate, half of a UTF-16 character pair with no partner, which has no UTF-8 form (Section 2). |
 
-The same group sends six kinds of unreadable evidence, an array, NaN,
-Infinity, invalid UTF-8, a byte order mark and a trailing comma, and requires
-exit code 2 and the same message from both evaluators.
+The same group sends seven kinds of unreadable evidence, an array, NaN,
+Infinity, invalid UTF-8, a byte order mark, a trailing comma and a lone
+surrogate, and requires exit code 2 and the same message from both
+evaluators.
+
+### 8. Evidence Files Name Profiles Inside The Repository
+
+An evidence file's `_profile` is a bare file name in `profiles/valid/` or a
+path from the repository root. The harness refuses an absolute path or one
+that climbs out of its directory with `../`, so it never reads a file outside
+the repository.
 
 ## Scored Signal Value Types Outside JSON
 

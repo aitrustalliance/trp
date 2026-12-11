@@ -53,7 +53,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 |---|---|---|---|
 | `vtr_version` | string | Yes | `"0.6"`, or `"0.5"` on a receipt a version 0.5 issuer signed, as Versions describes |
 | `iss` | string | Yes | The issuer, resolvable to a key set |
-| `iat` | integer | Yes | Issue time in Unix seconds |
+| `iat` | integer | Yes | Issue time in Unix seconds, with a magnitude below 2^53 |
 | `sub` | string | Yes | The entity evaluated, as a URI |
 | `kind` | string | Yes | `evaluation`, `conformance`, `drill` or `variance` |
 | `mode` | string | Yes | `enforced`, `test`, `shadow` or `observed` |
@@ -67,7 +67,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 | `window` | object | When time-based | `{start, end}` in RFC 3339, REQUIRED when any requirement was evaluated over a time window |
 | `nonce` | string | No | A value a challenger supplied, echoed for freshness |
 | `prev` | string | No | The digest of the issuer's previous claims for the same `sub` |
-| `risk` | object | No | Reserved. It MUST be empty in versions 0.5 and 0.6 |
+| `risk` | object | No | Reserved. It MUST be null or an empty object in versions 0.5 and 0.6 |
 | `evaluators` | array | No | `{name, version, decision}` for each detector or evaluator that contributed |
 | `build` | string | No | The digest of the evaluator's build image |
 | `fallback` | object | No | `{from, to, trp_clause}` when the system fell back to a safer state |
@@ -135,7 +135,7 @@ The evaluator runs with no drift history, so the output carries no `drift` membe
 
 ## Canonical Form And Digests
 
-Every digest in this specification is computed over the RFC 8785 JSON Canonicalization Scheme form of a JSON value, encoded as UTF-8, hashed with SHA-256 and encoded as base64url without padding (RFC 4648 section 5). A digest is therefore 43 characters long.
+Every digest in this specification is computed over the RFC 8785 JSON Canonicalization Scheme form of a JSON value, encoded as UTF-8, hashed with SHA-256 and encoded as base64url without padding (RFC 4648 section 5). A digest is therefore 43 characters long. A string that holds a lone surrogate has no UTF-8 form, so a verifier MUST refuse a receipt whose claims hold one. Every base64url value in a receipt MUST be the one text form its bytes encode to, and a verifier MUST refuse text with characters outside the base64url alphabet or with unused bits set.
 
 The profile digest in `trp_ref` is computed over the profile document exactly as published. A relying party that has the profile recomputes the digest and compares it with `trp_ref.digest`.
 
@@ -176,7 +176,7 @@ An issuer MAY sign many receipts with one signature by signing the root of a Mer
 - The leaves are the digests of each receipt's claims, in the order the issuer chooses.
 - A leaf hash is SHA-256 of the byte 0x00 followed by the 32 bytes of the receipt digest. A node hash is SHA-256 of the byte 0x01 followed by its left child hash and its right child hash. A tree of n leaves splits at the largest power of two smaller than n. This is the Merkle tree hash of RFC 9162 section 2.1.1.
 - The batch statement is a compact JWS with `typ` `vtr-batch+jwt` over the canonical form of `{vtr_version, iss, iat, tree_size, root}`, with `root` encoded as base64url without padding. It follows the same header and algorithm rules as a single receipt, and its `vtr_version` MUST equal the `vtr_version` of every receipt in the batch.
-- Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
+- Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `leaf_index` is a non-negative integer below `tree_size`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
 
 A verifier recomputes the root from the claims and the proof with the algorithm of RFC 9162 section 2.1.3.2 and compares it with the signed root. The prefixes 0x00 and 0x01 keep an interior node from verifying as a leaf. The batch statement's `iss` MUST equal the receipt's `iss`, and the proof's `tree_size` MUST equal the signed `tree_size`.
 

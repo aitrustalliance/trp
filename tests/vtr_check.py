@@ -148,6 +148,7 @@ def main():
     rounding_checks()
     gate_receipts()
     schema_check()
+    agreement_checks()
     print(f"VTR: {passed} checks passed" + (f", {len(failed)} failed" if failed else ""))
     return 1 if failed else 0
 
@@ -580,6 +581,86 @@ def schema_check():
     check("the JSON Schema rejects a standing given as a band name", not v.is_valid(dict(base, standing="good")))
     check("the JSON Schema rejects an incomplete standing that names a band",
           not v.is_valid(dict(base, standing={"result": "incomplete", "band": "failing", "response": None})))
+
+
+def agreement_checks():
+    """Receipts on which the two verifiers once disagreed now get the same answer from both."""
+    key = vtr.Key.load(ROOT / "vtr/vectors/keys/issuer-es256.pem")
+    jwks = read("vtr/vectors/keys/jwks.json")
+    base = read("tests/profiles/valid/minimal.json")
+    ev = {"error_rate": 0.01}
+
+    def sign_raw(payload_text):
+        """Signs exact payload text with the test key, as an issuer that skips the library's checks would."""
+        header = {"alg": key.alg, "kid": key.jwk()["kid"], "typ": vtr.TYP}
+        signing_input = vtr.b64u(vtr.canonical(header).encode()) + "." + vtr.b64u(payload_text.encode("utf-8"))
+        return signing_input + "." + vtr.b64u(key.sign(signing_input.encode("ascii")))
+
+    def both(receipts, profile=None, evidence=None):
+        py = [vtr.verify(r, jwks, profile=profile, evidence=evidence)[1] for r in receipts]
+        js = node(NODE_VERIFY, {"receipts": receipts, "jwks": jwks, "profile": profile, "evidence": evidence})
+        return py, js
+
+    def claims(profile, evidence, sub="urn:example:subject"):
+        return vtr.claims_for(profile, evidence, iss="https://issuer.example", sub=sub, iat=1793700000)
+
+    # Results sort by UTF-16 code units, so a name beyond the Basic Multilingual Plane sorts before U+FF41.
+    wide = dict(base, scored_signals=[dict(base["scored_signals"][0], signal=n, on_missing="ignore") for n in ("\uff41", "\U0001d41a")])
+    wide_ev = {"\uff41": 0.01, "\U0001d41a": 0.01}
+    c = claims(wide, wide_ev)
+    check("results sort by UTF-16 code units in the receipt library",
+          [x["clause"] for x in c["results"]] == ["signal:\U0001d41a", "signal:\uff41"], c["results"])
+    py, js = both([vtr.sign(c, key)], wide, wide_ev)
+    check("both verifiers accept a receipt whose signal names lie beyond the Basic Multilingual Plane", py == js == ["valid"], (py, js))
+
+    # A signal named after an Object.prototype member is found only when it was scored.
+    proto = dict(base, scored_signals=base["scored_signals"] + [
+        {"signal": "constructor", "weight": 1, "direction": "higher_is_unsafe", "warning_threshold": 1,
+         "critical_threshold": 2, "on_missing": "ignore"}])
+    honest = claims(proto, ev)
+    forged = json.loads(json.dumps(honest))
+    for x in forged["results"]:
+        if x["clause"] == "signal:constructor":
+            x["outcome"] = "satisfied"
+    forged["coverage"] = 1.0
+    py, js = both([vtr.sign(honest, key), sign_raw(vtr.canonical(forged))], proto, ev)
+    check("both verifiers accept the honest receipt and refuse a forged outcome for a signal named constructor",
+          py == js == ["valid", "results do not match a re-run of the evaluation"], (py, js))
+
+    # Each base64url value has exactly one text form.
+    good = vtr.sign(claims(base, ev), key)
+    h, payload, sig = good.split(".")
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    loose_bits = sig[:-1] + alphabet[alphabet.index(sig[-1]) | 1]  # the same bytes with an unused bit set
+    py, js = both([f"{h}.{payload}.{sig[:10]}!!!!{sig[10:]}", f"{h}.{payload}.{loose_bits}",
+                   f"{h}.{payload}.{sig.replace('-', '+').replace('_', '/')}" if "-" in sig or "_" in sig else f"{h}.{payload}.{loose_bits}"])
+    check("both verifiers refuse base64url with characters outside its alphabet or with unused bits set",
+          py == js == ["base64url text is not canonical"] * 3, (py, js))
+
+    # Claims either verifier once accepted alone.
+    text = vtr.canonical(claims(base, ev))
+    lone = text.replace('"sub":"urn:example:subject"', '"sub":"\\ud800"')
+    risk = vtr.canonical(dict(claims(base, ev), risk=[]))
+    py, js = both([sign_raw(text.replace('"iat":1793700000', '"iat":100000000000000000000')),
+                   sign_raw(text.replace('"iat":1793700000', '"iat":1e+21')),
+                   sign_raw(text.replace('"iat":1793700000', '"iat":9007199254740992')),
+                   sign_raw(risk), sign_raw(lone)])
+    check("both verifiers refuse an iat beyond 2^53, a risk array and a lone surrogate, with the same reasons",
+          py == js == ["integers beyond 2^53 cannot be canonicalized exactly", "iat must be integer Unix seconds",
+                       "iat must be integer Unix seconds", "risk must be empty in VTR v0.5 and v0.6",
+                       "a lone surrogate has no UTF-8 form"], (py, js))
+
+    # A leaf_index that is negative or a boolean proves nothing.
+    batch = vtr.sign_batch([claims(base, ev, sub=f"urn:example:{i}") for i in range(2)], key, iss="https://issuer.example", iat=1793700000)
+    bad = []
+    for index in (-1, True):
+        b = json.loads(json.dumps(batch[1]))
+        b["proof"]["leaf_index"] = index
+        bad.append(b)
+    py = [vtr.verify_batched(b, jwks)[1] for b in bad]
+    js = node(NODE_BATCHED, {"receipts": bad, "jwks": jwks})
+    check("both verifiers refuse a batched receipt whose leaf_index is negative or a boolean",
+          py == js == ["the inclusion proof does not lead to the signed root"] * 2, (py, js))
 
 
 if __name__ == "__main__":

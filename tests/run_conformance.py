@@ -203,11 +203,10 @@ def test_evaluator_determinism(results: Results, verbose: bool):
 
         case_profile = profile
         if "_profile" in data:
-            # A bare file name is a valid test profile. A path with a slash,
-            # such as examples/manufacturing-safety/trp.json, is relative to the
-            # repository root.
-            name = data["_profile"]
-            other = (PROJECT_ROOT / name) if "/" in name else (profiles_dir / name)
+            other = case_profile_path(data["_profile"], profiles_dir)
+            if other is None:
+                results.fail(f"evidence/{path.name}", f"_profile {data['_profile']} is outside its directory", verbose)
+                continue
             if not other.exists():
                 results.fail(f"evidence/{path.name}", f"_profile {data['_profile']} not found", verbose)
                 continue
@@ -313,6 +312,41 @@ def test_unsupported_extends(results: Results, verbose: bool):
             results.ok(name, verbose)
 
 
+def case_profile_path(name, profiles_dir: Path) -> Path | None:
+    """The profile an evidence file names in `_profile`, or None when the name
+    reaches outside its directory. A bare file name is a valid test profile. A
+    path with a slash, such as examples/manufacturing-safety/trp.json, is
+    relative to the repository root. An absolute path, or one that climbs out
+    with ../, never reads a file outside the repository."""
+    if not isinstance(name, str) or not name or Path(name).is_absolute():
+        return None
+    base = (PROJECT_ROOT if "/" in name else profiles_dir).resolve()
+    other = (base / name).resolve()
+    return other if other.is_relative_to(base) else None
+
+
+def test_case_profile_paths(results: Results, verbose: bool):
+    """An evidence file's `_profile` stays inside the repository."""
+    valid = PROJECT_ROOT / "tests" / "profiles" / "valid"
+    cases = {
+        "minimal.json": valid / "minimal.json",
+        "examples/manufacturing-safety/trp.json": PROJECT_ROOT / "examples" / "manufacturing-safety" / "trp.json",
+        "/etc/passwd": None,
+        "../../../README.md": None,
+        "examples/../../outside.json": None,
+        "..": None,
+        "": None,
+        7: None,
+    }
+    for name, expected in cases.items():
+        got = case_profile_path(name, valid)
+        label = f"case_profile_path/{name!r}"
+        if got != (expected.resolve() if expected else None):
+            results.fail(label, f"resolved to {got}, expected {expected}", verbose)
+        else:
+            results.ok(label, verbose)
+
+
 def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
     """Sections 3 and 4: a consumer MUST reject an invalid document. Both
     evaluators must exit with code 2 on every profile in
@@ -354,6 +388,7 @@ def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
         "invalid-utf8": b'{"error_rate": 0.1, "note": "\xff"}',
         "byte-order-mark": b'\xef\xbb\xbf{"error_rate": 0.1}',
         "trailing-comma": b'{"error_rate": 0.1,}',
+        "lone-surrogate": b'{"error_rate": 0.1, "note": "\\ud800"}',
     }
     with tempfile.TemporaryDirectory() as tmp:
         for label, data in bad_evidence.items():
@@ -442,6 +477,9 @@ def main():
 
     print("\n7. Invalid profiles (both evaluators must refuse them)")
     test_evaluators_refuse(schema, results, args.verbose)
+
+    print("\n8. Evidence files name profiles inside the repository")
+    test_case_profile_paths(results, args.verbose)
 
     # Summary
     print("\n" + "=" * 50)

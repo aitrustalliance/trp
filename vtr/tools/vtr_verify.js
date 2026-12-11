@@ -36,15 +36,22 @@ function canonical(v) {
   if (v === null || typeof v === "boolean") return JSON.stringify(v);
   if (v instanceof trp.UnsafeInteger) fail("integers beyond 2^53 cannot be canonicalized exactly");
   if (typeof v === "number") { if (!Number.isFinite(v)) fail("NaN and infinity have no JSON form"); return JSON.stringify(v); }
-  if (typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "string") { utf8(v); return JSON.stringify(v); }
   if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
-  if (typeof v === "object") return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+  if (typeof v === "object") return "{" + Object.keys(v).sort().map((k) => { utf8(k); return JSON.stringify(k) + ":" + canonical(v[k]); }).join(",") + "}";
   fail(`${typeof v} is not a JSON value`);
 }
+function utf8(text) {
+  if (trp.hasLoneSurrogate(text)) fail("a lone surrogate has no UTF-8 form");
+}
 const b64u = (buf) => Buffer.from(buf).toString("base64url");
+// Strict base64url without padding (RFC 4648 section 5), so each value has exactly one text form.
 function unb64u(text) {
-  if (typeof text !== "string" || text.includes("=") || !/^[A-Za-z0-9_-]*$/.test(text)) fail("base64url text must not carry padding");
-  return Buffer.from(text, "base64url");
+  if (typeof text !== "string" || text.includes("=")) fail("base64url text must not carry padding");
+  if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) fail("base64url text is not canonical");
+  const data = Buffer.from(text, "base64url");
+  if (b64u(data) !== text) fail("base64url text is not canonical");
+  return data;
 }
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest();
 const digest = (v) => b64u(sha(Buffer.from(canonical(v), "utf8")));
@@ -88,10 +95,11 @@ function standingOf(profileRaw, out) {
 function determination(profileRaw, evidence) {
   const out = evaluatorOutput(profileRaw, evidence);
   const results = [];
-  const bySignal = Object.fromEntries(out.signal_results.map((s) => [s.signal, s]));
+  // A Map, so a signal named after an Object.prototype member such as constructor is found only when it was scored.
+  const bySignal = new Map(out.signal_results.map((s) => [s.signal, s]));
   for (const s of profileRaw.scored_signals || []) {
     let outcome = "inconclusive";
-    if (bySignal[s.signal]) { const x = bySignal[s.signal]; outcome = x.in_critical ? "violated" : x.in_warning ? "warning" : "satisfied"; }
+    if (bySignal.has(s.signal)) { const x = bySignal.get(s.signal); outcome = x.in_critical ? "violated" : x.in_warning ? "warning" : "satisfied"; }
     results.push({ clause: `signal:${s.signal}`, outcome });
   }
   const triggered = new Set(out.hard_rules_triggered.map((x) => x.rule));
@@ -121,7 +129,7 @@ function checkClaims(c) {
   for (const k of REQUIRED) if (!(k in c)) fail(`missing required claim ${k}`);
   for (const k of Object.keys(c)) if (!REQUIRED.includes(k) && !OPTIONAL.includes(k)) fail(`unknown claim ${k}`);
   if (!VERSIONS.includes(c.vtr_version)) fail(`vtr_version must be ${VERSIONS.join(" or ")}`);
-  if (!Number.isInteger(c.iat)) fail("iat must be integer Unix seconds");
+  if (!Number.isSafeInteger(c.iat)) fail("iat must be integer Unix seconds");
   for (const k of ["iss", "sub", "evidence_digest", "result_digest"]) if (typeof c[k] !== "string" || !c[k]) fail(`${k} must be a non-empty string`);
   if (!KINDS.has(c.kind)) fail(`unknown kind ${c.kind}`);
   if (!MODES.has(c.mode)) fail(`unknown mode ${c.mode}`);
@@ -131,12 +139,13 @@ function checkClaims(c) {
   if (typeof c.coverage !== "number" || c.coverage < 0 || c.coverage > 1) fail("coverage must be a number from 0 to 1");
   if (!Array.isArray(c.results) || c.results.some((x) => !x || typeof x !== "object" || Object.keys(x).sort().join() !== "clause,outcome")) fail("each result must carry exactly clause and outcome");
   if (c.results.some((x) => !OUTCOMES.has(x.outcome))) fail("result outcome must be satisfied, warning, violated or inconclusive");
+  if (c.results.some((x) => typeof x.clause !== "string")) fail("each result clause must be a string");
   const clauses = c.results.map((x) => x.clause);
   if (clauses.join("\u0000") !== [...clauses].sort().join("\u0000")) fail("results must be sorted by clause");
   const ev = c.evaluator;
   if (!ev || typeof ev !== "object" || !["implementation", "version", "spec_version"].every((k) => k in ev)) fail("evaluator must carry implementation, version and spec_version");
   if ("outcome" in c && c.outcome !== null && !VERDICTS.has(c.outcome)) fail("outcome must be allow, stop or escalate");
-  if ("risk" in c && c.risk !== null && !(typeof c.risk === "object" && Object.keys(c.risk).length === 0)) fail("risk must be empty in VTR v0.5 and v0.6");
+  if ("risk" in c && c.risk !== null && !(typeof c.risk === "object" && !Array.isArray(c.risk) && Object.keys(c.risk).length === 0)) fail("risk must be empty in VTR v0.5 and v0.6");
   if (c.kind !== "evaluation" && !(c.details && typeof c.details === "object" && !Array.isArray(c.details))) fail(`kind ${c.kind} requires a details object`);
 }
 
@@ -150,7 +159,8 @@ function open(jws, jwks, typ, allowEdDSA) {
   const parts = typeof jws === "string" ? jws.split(".") : [];
   if (parts.length !== 3) fail("not a compact JWS");
   let header, payload, sig;
-  try { header = JSON.parse(unb64u(parts[0]).toString("utf8")); payload = JSON.parse(unb64u(parts[1]).toString("utf8")); sig = unb64u(parts[2]); }
+  const text = (seg) => new TextDecoder("utf-8", { fatal: true }).decode(unb64u(seg));  // invalid UTF-8 is malformed, as in Python
+  try { header = trp.parseJson(text(parts[0])); payload = trp.parseJson(text(parts[1])); sig = unb64u(parts[2]); }
   catch (err) { if (err instanceof VTRError) throw err; fail(`malformed JWS (${err.message})`); }
   if (!header || typeof header !== "object" || Object.keys(header).sort().join() !== "alg,kid,typ") fail("the protected header must carry exactly alg, kid and typ");
   if (header.typ !== typ) fail(`typ must be ${typ}`);
@@ -234,5 +244,5 @@ if (require.main === module) {
   const opts = { profile: read(opt("--profile")), evidence: read(opt("--evidence")), allowEdDSA: a.includes("--allow-eddsa") };
   const [ok, reason] = text.startsWith("{") ? verifyBatched(JSON.parse(text), read(opt("--jwks")), opts) : verify(text, read(opt("--jwks")), opts);
   console.log(reason);
-  process.exit(ok ? 0 : 1);
+  process.exitCode = ok ? 0 : 1;  // lets the output finish writing to a pipe
 }

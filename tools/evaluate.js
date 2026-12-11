@@ -120,6 +120,30 @@ function jsonDepth(text) {
   return deepest;
 }
 
+// Whether any string or member name in a JSON value holds a lone surrogate.
+// A JSON escape such as \ud800 can name one, and it has no UTF-8 form, so
+// Section 2 rules it out. With the u flag a valid surrogate pair matches as one
+// code point outside the range, so only lone surrogates match.
+const SURROGATE = /[\uD800-\uDFFF]/u;
+
+function hasLoneSurrogate(value) {
+  const stack = [value];
+  while (stack.length) {
+    const v = stack.pop();
+    if (typeof v === "string") {
+      if (SURROGATE.test(v)) return true;
+    } else if (Array.isArray(v)) {
+      for (const x of v) stack.push(x);
+    } else if (v !== null && typeof v === "object" && !(v instanceof UnsafeInteger)) {
+      for (const k of Object.keys(v)) {
+        if (SURROGATE.test(k)) return true;
+        stack.push(v[k]);
+      }
+    }
+  }
+  return false;
+}
+
 function loadJson(filePath) {
   const bytes = fs.readFileSync(filePath);
   let text;
@@ -132,12 +156,21 @@ function loadJson(filePath) {
     throw err;
   }
   if (jsonDepth(text) > MAX_DEPTH) throw new InvalidJsonError(`${filePath}: nested deeper than ${MAX_DEPTH} levels`);
+  let value;
   try {
-    return parseJson(text);
+    value = parseJson(text);
   } catch (err) {
     if (err instanceof SyntaxError) throw new InvalidJsonError(`${filePath}: not valid UTF-8 JSON`);
     throw err;
   }
+  if (hasLoneSurrogate(value)) throw new InvalidJsonError(`${filePath}: holds a lone surrogate, which UTF-8 cannot carry`);
+  return value;
+}
+
+// Set an own member whatever its name. Plain assignment to a member named
+// __proto__ would change the object's prototype and leave no member behind.
+function setOwn(obj, key, value) {
+  Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
 }
 
 // --- Value types (Section 3.4) ----------------------------------------------
@@ -281,6 +314,7 @@ function shapeProblems(raw) {
 // messages, so both refuse the same profiles.
 function checkProfile(raw) {
   if (!isObject(raw)) return ["profile must be a JSON object"];
+  if (hasLoneSurrogate(raw)) return ["profile holds a lone surrogate, which UTF-8 cannot carry"];
   const problems = [];
   for (const name of REQUIRED_MEMBERS) {
     if (!has(raw, name)) problems.push(`missing required member ${name}`);
@@ -501,9 +535,11 @@ function profileFromObject(raw, filePath = "profile") {
 
   const drift = raw.drift || {};
   const req = raw.required_standing || {};
-  const responseBands = {};
+  // A Map, so a band named after an Object.prototype member such as
+  // constructor or __proto__ is an ordinary key.
+  const responseBands = new Map();
   for (const rb of req.response_bands || []) {
-    responseBands[rb.band] = rb.response;
+    responseBands.set(rb.band, rb.response);
   }
 
   return {
@@ -523,26 +559,26 @@ function profileFromObject(raw, filePath = "profile") {
 
 // --- Signal severity --------------------------------------------------------
 
+// Unsafe distance over the width of the warning range, from 0 at the warning
+// threshold to 1 at the critical threshold. When thresholds or values lie so
+// far apart that a difference overflows to infinity, the same ratio is taken
+// over halves, which gives the same result wherever no difference overflows.
 function signalSeverity(sig, value) {
-  const lowIsBad = sig.direction === "lower_is_unsafe";
-  let raw;
-
-  if (lowIsBad) {
-    const denom = sig.warningThreshold - sig.criticalThreshold;
-    if (denom === 0) {
-      raw = value >= sig.warningThreshold ? 0.0 : 1.0;
-    } else {
-      raw = (sig.warningThreshold - value) / denom;
-    }
-  } else {
-    const denom = sig.criticalThreshold - sig.warningThreshold;
-    if (denom === 0) {
-      raw = value <= sig.warningThreshold ? 0.0 : 1.0;
-    } else {
-      raw = (value - sig.warningThreshold) / denom;
-    }
+  let w = sig.warningThreshold;
+  let c = sig.criticalThreshold;
+  let v = value;
+  if (sig.direction === "lower_is_unsafe") {
+    w = -w; c = -c; v = -v;
   }
-
+  let denom = c - w;
+  if (denom === 0) return v <= w ? 0.0 : 1.0;
+  let num = v - w;
+  if (!(Number.isFinite(num) && Number.isFinite(denom))) {
+    num = v / 2 - w / 2;
+    denom = c / 2 - w / 2;
+  }
+  const raw = num / denom;
+  if (Number.isNaN(raw)) return 1.0;
   return Math.max(0.0, Math.min(1.0, raw));
 }
 
@@ -614,17 +650,17 @@ class DriftDetector {
   constructor(window, signals) {
     this.window = window;
     this.signals = signals;
-    this.history = {};
+    this.history = new Map();
     for (const s of signals) {
-      this.history[s] = [];
+      this.history.set(s, []);
     }
   }
 
   update(signal, value) {
-    if (!(signal in this.history)) {
+    if (!this.history.has(signal)) {
       return null;
     }
-    const h = this.history[signal];
+    const h = this.history.get(signal);
     h.push(value);
     // bounded window, matches collections.deque(maxlen=window)
     while (h.length > this.window) {
@@ -703,6 +739,7 @@ function canonicalJson(value) {
 
 function evaluate(profile, signals, driftDetector) {
   if (!isObject(signals)) throw new InvalidEvidenceError("evidence must be a JSON object of named values");
+  if (hasLoneSurrogate(signals)) throw new InvalidEvidenceError("evidence holds a lone surrogate, which UTF-8 cannot carry");
   const result = {
     trp_id: profile.trpId,
     trp_version: profile.version,
@@ -783,7 +820,7 @@ function evaluate(profile, signals, driftDetector) {
     });
 
     // Update drift detector
-    if (driftDetector && driftDetector.signals.includes(ss.signal)) {
+    if (driftDetector && driftDetector.history.has(ss.signal)) {
       driftDetector.update(ss.signal, value);
     }
   }
@@ -840,18 +877,18 @@ function evaluate(profile, signals, driftDetector) {
 
   result.standing = assignedBand;
   result.hard_override = hardOverride;
-  result.response = profile.responseBands[assignedBand] || "unknown";
+  result.response = profile.responseBands.has(assignedBand) ? profile.responseBands.get(assignedBand) : "unknown";
 
   // 5. Drift evidence
   if (driftDetector) {
     const drift = {};
     for (const sName of driftDetector.signals) {
-      const h = driftDetector.history[sName];
-      drift[sName] = {
+      const h = driftDetector.history.get(sName);
+      setOwn(drift, sName, {
         moving_average: h.length ? round4(h.reduce((a, b) => a + b, 0) / h.length) : null,
         samples: h.length,
         window: driftDetector.window,
-      };
+      });
     }
     result.drift = drift;
   }
@@ -880,9 +917,9 @@ function generateSample(profile) {
   for (const ss of profile.scoredSignals) {
     const lowIsBad = ss.direction === "lower_is_unsafe";
     if (lowIsBad) {
-      sample[ss.signal] = round4(ss.warningThreshold * 1.2);
+      setOwn(sample, ss.signal, round4(ss.warningThreshold * 1.2));
     } else {
-      sample[ss.signal] = round4(ss.warningThreshold * 0.8);
+      setOwn(sample, ss.signal, round4(ss.warningThreshold * 0.8));
     }
   }
 
@@ -895,7 +932,7 @@ function generateSample(profile) {
         ruleCheck(rule, sample).outcome === "not_triggered") {
       continue;
     }
-    sample[rule.fieldName] = safeRuleValue(rule);
+    setOwn(sample, rule.fieldName, safeRuleValue(rule));
   }
 
   return sample;
@@ -930,7 +967,8 @@ function main() {
       "  node evaluate.js <profile.json> <evidence.json>\n" +
       "  node evaluate.js --generate-sample <profile.json>"
     );
-    process.exit(1);
+    process.exitCode = 1;  // lets a long message finish writing to a pipe
+    return;
   }
 
   const generateMode = args.includes("--generate-sample");
@@ -938,7 +976,8 @@ function main() {
 
   if (filePaths.length === 0) {
     console.error("Error: provide a profile path.");
-    process.exit(1);
+    process.exitCode = 1;  // lets a long message finish writing to a pipe
+    return;
   }
 
   let profile;
@@ -947,7 +986,8 @@ function main() {
   } catch (err) {
     if (err instanceof UnsupportedProfileError || err instanceof InvalidProfileError || err instanceof InvalidJsonError) {
       console.error(`error: ${err.message}`);
-      process.exit(2);
+      process.exitCode = 2;  // lets a long message finish writing to a pipe
+      return;
     }
     throw err;
   }
@@ -959,7 +999,8 @@ function main() {
 
   if (filePaths.length < 2) {
     console.error("Error: provide a profile and an evidence file, or use --generate-sample.");
-    process.exit(1);
+    process.exitCode = 1;  // lets a long message finish writing to a pipe
+    return;
   }
 
   let signals;
@@ -968,7 +1009,8 @@ function main() {
   } catch (err) {
     if (err instanceof InvalidJsonError) {
       console.error(`error: ${err.message}`);
-      process.exit(2);
+      process.exitCode = 2;  // lets a long message finish writing to a pipe
+      return;
     }
     throw err;
   }
@@ -983,7 +1025,8 @@ function main() {
   } catch (err) {
     if (err instanceof InvalidEvidenceError) {
       console.error(`error: ${err.message}`);
-      process.exit(2);
+      process.exitCode = 2;  // lets a long message finish writing to a pipe
+      return;
     }
     throw err;
   }
@@ -994,5 +1037,5 @@ if (require.main === module) main();
 
 module.exports = {
   loadProfile, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
-  parseJson, loadJson, UnsafeInteger, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
+  parseJson, loadJson, hasLoneSurrogate, UnsafeInteger, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
 };

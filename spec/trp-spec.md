@@ -67,7 +67,7 @@ This specification is a developing framework that defines a profile's structure.
 
 ## 2. Document Format
 
-A TRP is a JSON object (RFC 8259). UTF-8 is REQUIRED. A conforming document MUST set `additionalProperties` to false at each defined object level except within the extension namespace (Section 7).
+A TRP is a JSON object (RFC 8259). UTF-8 is REQUIRED. A string that holds a lone surrogate, half of a UTF-16 character pair with no partner, written as an escape such as `\ud800`, has no UTF-8 form, and a consumer MUST reject a profile or evidence that holds one. A conforming document MUST set `additionalProperties` to false at each defined object level except within the extension namespace (Section 7).
 
 A TRP has these parts: identification and metadata, scope, scored signals, hard rules, drift definition, standing bands, required standing, and optional assurance mapping, integrity, and extensions.
 
