@@ -1,8 +1,8 @@
 # Versioning And Compatibility Policy
 
-Status. Draft for TRP 1.0, published for comment. It expands Section 13 of the specification and changes none of its rules for the 0.x series.
+Status. Draft for Trust Requirements Profile (TRP) 1.0, published for comment. It expands Section 13 of the specification and changes none of its rules for the 0.x series.
 
-This policy tells an implementer what can change between two releases, what a consumer must do with a version it does not know, and how long a release keeps receiving fixes. It applies to every artifact in this repository that carries a version.
+This policy tells an implementer what can change between two releases and what a consumer must do with a version it does not know. It also sets how long a release keeps receiving fixes. It applies to every artifact in this repository that carries a version.
 
 ## Versioned Artifacts
 
@@ -20,7 +20,7 @@ Each artifact has its own version number, and each follows Semantic Versioning 2
 
 A repository release tag, such as `v0.6.0`, names one consistent set of all of them. The release notes and `CHANGELOG.md` list the version of each artifact that moved.
 
-## What Counts As A Breaking Change
+## Breaking Changes
 
 A change is breaking when a consumer that conforms to the earlier version would reject or misread a document or receipt that the later version produces or accepts.
 
@@ -37,13 +37,13 @@ A change is breaking when a consumer that conforms to the earlier version would 
 - Adding a conformance test that the earlier evaluators already pass.
 - Registering a new `x_` key in the extension registry.
 
-**Breaking for a receipt** A change that makes a verifier of the earlier VTR version refuse a receipt of the later version. VTR 0.6 is the worked example, since a VTR 0.5 verifier refuses the `Ed25519` algorithm identifier that RFC 9864 requires.
+**Breaking for a receipt** A change that makes a verifier of the earlier VTR version refuse a receipt of the later version. VTR 0.6 is the worked example, since a VTR 0.5 verifier refuses the `Ed25519` algorithm identifier that Request for Comments (RFC) 9864 requires.
 
 **Breaking for an evaluator** A change in `result_hash` for any valid profile and valid evidence pair in the conformance suite. A fix that corrects a wrong output is still listed under its own heading, Changed Output, in the changelog, so that anyone who stored an earlier hash knows to expect the difference.
 
 ## Rules During 0.x
 
-Semantic Versioning lets anything change while the major version is zero. TRP narrows that freedom so early adopters can plan.
+Semantic Versioning lets anything change while the major version is zero, and TRP narrows that freedom so early adopters can plan.
 
 - A breaking change increments MINOR, for example 0.6 to 0.7.
 - A change that is not breaking increments PATCH, unless it adds new public functionality, in which case it increments MINOR and the changelog says that it is compatible.
@@ -53,12 +53,12 @@ Semantic Versioning lets anything change while the major version is zero. TRP na
 ## Rules From 1.0
 
 - A breaking change to the specification, the schema or the VTR format increments MAJOR.
-- A new feature that is not breaking increments MINOR. A fix that is not breaking increments PATCH.
+- A new feature that is not breaking increments MINOR, and a fix that is not breaking increments PATCH.
 - The core in Sections 2 to 4 changes only in a MAJOR release, as Section 12 already states.
 - An extension promoted into the core keeps its extension key, which every earlier consumer already ignores, until the next MAJOR release adds it as a core field. A new core field in an object that sets `additionalProperties` to false is breaking by the definition above, so it never arrives in a MINOR release.
 - Two reference evaluators of the same MAJOR.MINOR give the same `result_hash` for the same valid input. A PATCH release of an evaluator changes a hash only to correct a defect, and the changelog lists every such change.
 
-## What A Consumer Does With A Version
+## Consumer Rules
 
 These rules restate the normative text in Sections 3.1 and 7 and add the cases that text leaves open.
 
@@ -92,4 +92,4 @@ A field or behavior to be removed is first marked deprecated in the specificatio
 2. Before a tag, the steward runs the conformance suite, the cross-evaluator check, the receipt checks and `tests/release_hygiene_check.py`, and all of them pass.
 3. The steward moves the Unreleased entries under the new version with its date, sets the version in every artifact that moved and tags `vX.Y.Z` on `main`.
 4. The GitHub release copies the changelog entry. The Zenodo record for the release is created from the tag, and `.zenodo.json` and `CITATION.cff` set its authors and contributors.
-5. A tag is never moved or reused. A defect in a release is corrected by a new PATCH release.
+5. A tag is never moved or reused, and a defect in a release is corrected by a new PATCH release.

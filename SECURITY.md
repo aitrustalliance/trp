@@ -1,9 +1,10 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Vulnerability Reports
 
-If you discover a security vulnerability in the TRP specification, schema, or
-reference tooling, please report it responsibly.
+If you discover a security vulnerability in the Trust Requirements Profile (TRP)
+specification and schema or in the reference tooling, please report it
+responsibly.
 
 **Email:** security@striv.ai
 
@@ -25,7 +26,7 @@ contributors.
 
 ## Disclosure
 
-We follow coordinated disclosure. We ask that you do not publicly disclose a
+We follow coordinated disclosure and ask that you do not publicly disclose a
 vulnerability until we have released a fix or mitigation and have had
 reasonable time to notify affected parties.
 
@@ -36,6 +37,6 @@ reasonable time to notify affected parties.
 | 0.7.x   | Yes       |
 | < 0.7   | No        |
 
-As a pre-1.0 specification, all reported issues will be addressed in the next
-draft revision. The support window from 1.0 onward is set out in
+Until 1.0, the next draft revision addresses all reported issues. The support
+window from 1.0 onward is set out in
 [docs/VERSIONING.md](docs/VERSIONING.md).

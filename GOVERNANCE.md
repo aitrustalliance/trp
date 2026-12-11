@@ -2,7 +2,7 @@
 
 ## Stewardship
 
-Striv AI authored the Trust Requirements Profile specification and stewards it during its formative stage. Stewardship transfers to the AI Trust Alliance, an independent nonprofit standards body, once the Alliance's governance is formalized. The Alliance is being established to develop and steward the trust requirements of the AI economy as a neutral, multi-stakeholder organization, so the standard belongs to the ecosystem and stays separate from any single vendor. The Ohio State University is a founding participant.
+Striv AI authored the Trust Requirements Profile (TRP) specification and stewards it during its formative stage. Stewardship transfers to the AI Trust Alliance, an independent nonprofit standards body, once the Alliance's governance is formalized. The Alliance is being established to develop and steward the trust requirements of the AI economy as a neutral, multi-stakeholder organization, so the standard belongs to the ecosystem and stays separate from any single vendor. The Ohio State University is a founding participant.
 
 During the formative stage the steward makes decisions in the open on GitHub, through the process below, so every change to the core is visible and attributable before and after the transfer.
 
@@ -27,6 +27,6 @@ Decisions about the TRP specification follow a transparent process.
 
 The transfer to the Alliance is designed so that, after it, no single company controls the standard, including its original author. Governance decisions will then require multi-stakeholder input. Formalizing the Alliance's governance will define membership tiers, decision rights, amendment processes, and long-term sustainability mechanisms, drawing on proven models such as the Cloud Security Alliance, the International Association of Privacy Professionals, and the Project Management Institute.
 
-## Current Status
+## Status
 
 Governance is in its formative stage, with Striv AI as steward. This document will be updated as the Alliance formalizes its structure and as stewardship transfers. Feedback on governance design is welcome as a GitHub issue.

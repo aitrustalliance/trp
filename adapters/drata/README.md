@@ -100,7 +100,7 @@ Built means the adapter reads the formats as the API reference documents them an
 | `drata_evidence_expired` | number | Selected items whose `status` is `EXPIRED` or whose `renewalDate` is at or before `--as-of` | Each item has a documented `status` and schedule, and each item with a schedule has a readable `renewalDate` |
 | `drata_evidence_days_to_renewal_min` | number | Days from `--as-of` to the earliest `renewalDate`, negative once it passes | Same, with at least one item on a renewal schedule |
 
-A field is left out only when the records carry nothing to compute it from. A TRP profile that declares it then reports the assessment incomplete, so a missing record never reads as a pass. `_source` identifies the adapter and the API reference it follows, the framework tags, the records read, the selected control codes and each problem by field name. It also lists the fields without a documented source. The evidence never copies an owner's name or email address or any other record value outside the fields above.
+A field is left out only when the records carry nothing to compute it from, and a TRP profile that declares it then reports the assessment incomplete. `_source` identifies the adapter and the API reference it follows, the framework tags, the records read, the selected control codes and each problem by field name. It also lists the fields without a documented source. The evidence never copies an owner's name or email address or any other record value outside the fields above.
 
 ## Fields Without A Documented Source
 
@@ -115,11 +115,11 @@ The starter profile states requirements for the agent records Drata describes. T
 | `drata_drift_flags` | number | Drift flags raised on the agent | Drift detection |
 | `drata_agent_trust_score` | number | Drata's trust score for the agent | Trust score |
 
-`tests/drata_check.py` sets these fields by hand in 46 of its 51 cases to show what the starter profile does once a documented record carries them, and marks each such evidence object with `_source.set_by_hand`. Those cases check the TRP profile. They say nothing about Drata's records.
+`tests/drata_check.py` sets these fields by hand in 46 of its 51 cases to show what the starter profile does once a documented record carries them, and marks each such evidence object with `_source.set_by_hand`. Those cases check the TRP profile and say nothing about Drata's records.
 
 ## Documentation Gaps
 
-- The API reference gives response samples and no response schema. The adapter takes types from the samples. It takes the allowed values of each status field from the filter parameters of the list operations, and those of `renewalScheduleType` from the request body the evidence operations document.
+- The API reference gives response samples and no response schema, so the adapter takes types from the samples. It takes the allowed values of each status field from the filter parameters of the list operations, and those of `renewalScheduleType` from the request body the evidence operations document.
 - The Get Control sample writes `flags.isReady` and `flags.hasTicket` as the string `"true"` and the other flags as JSON booleans. The adapter reads a flag from a boolean or from the strings `"true"` and `"false"`.
 - The control sample has `flags.hasOwner` false while `owners` lists an owner, and it carries an `archivedAt` time. The adapter reads the flag and treats any `archivedAt` time as archived, so the sample control alone is never selected.
 - The monitoring test sample has a `checkResultStatus` of `PASSED` and a `failedSince` time. The adapter reads neither `failedSince` nor `monitorInstances`.
@@ -142,7 +142,7 @@ The starter profile states requirements for the agent records Drata describes. T
 | `fixtures/evidence-list.json` | Documentation sample | 200 response sample of List Evidence Items |
 | `fixtures/sources.json` | Provenance | Where each fixture came from and how it was copied, with every page read or left unread |
 
-The web fetch tool that read the reference reports page content in its own words and does not copy a JSON sample verbatim, and the network proxy of the build environment refused a direct download from developers.drata.com. Each fixture rebuilds its sample leaf by leaf from the values the tool reported, and a second fetch confirmed the values `fixtures/sources.json` lists for it. Eight leaves are left out, each a string the tool reported only by its opening words or an email address the page hides behind a script. `fixtures/sources.json` names each one. The whitespace and key order of the originals are not confirmed.
+The web fetch tool that read the reference reports page content in its own words and does not copy a JSON sample verbatim, and the network proxy of the build environment refused a direct download from developers.drata.com. Each fixture rebuilds its sample leaf by leaf from the values the tool reported, and a second fetch confirmed the values `fixtures/sources.json` lists for it. Eight leaves are left out, each a string the tool reported only by its opening words or an email address the page hides behind a script, and `fixtures/sources.json` names each one. The whitespace and key order of the originals are not confirmed.
 
 ## Checks
 
@@ -150,4 +150,4 @@ The web fetch tool that read the reference reports page content in its own words
 pip install jsonschema cryptography && python tests/drata_check.py
 ```
 
-The check validates the starter TRP profile against the TRP schema and the fixtures against their recorded digests and leaf counts. It runs the adapter on 51 cases. Five use public records alone, among them the documentation samples together and under two framework tags. None of the five meets the profile. The other 46 set the agent fields by hand. They cover an agent whose policies are in Training judged against this enforcing profile, a trust score that never moves the band, stale data such as evidence on its renewal date or a test that last passed 10 days ago, and malformed or missing fields across all four record kinds. For each case both evaluators must write the same output and the receipt must verify in the Python and Node.js verifiers. The check also confirms that no case copies an owner's name into the evidence and that a receipt stops verifying once its evidence is edited.
+The check validates the starter TRP profile against the TRP schema and the fixtures against their recorded digests and leaf counts. It runs the adapter on 51 cases. Five use public records alone, among them the documentation samples together and under two framework tags, and none of the five meets the profile. The other 46 set the agent fields by hand and cover an agent whose policies are in Training judged against this enforcing profile, a trust score that never moves the band, stale data such as evidence on its renewal date or a test that last passed 10 days ago, and malformed or missing fields across all four record kinds. For each case both evaluators must write the same output and the receipt must verify in the Python and Node.js verifiers. The check also confirms that no case copies an owner's name into the evidence and that a receipt stops verifying once its evidence is edited.

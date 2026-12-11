@@ -1,11 +1,12 @@
 # Integration Architecture
 
-TRP occupies the trust requirements layer of the AI infrastructure stack. It
-specifies the conditions under which an interaction is acceptable. The
-protocols below handle identity, authorization, evidence, and invocation. TRP
-does not replace any of them. It is the language that ties them together.
+The Trust Requirements Profile (TRP) occupies the trust requirements layer of
+the AI infrastructure stack and specifies the conditions under which an
+interaction is acceptable. The protocols below handle identity,
+authorization, evidence, and invocation, and TRP ties them together without
+replacing any of them.
 
-## Where TRP Sits in the Stack
+## Stack Position
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -29,10 +30,9 @@ does not replace any of them. It is the language that ties them together.
 └─────────────────────────────────────────────────────────┘
 ```
 
-Each layer answers a different question. TRP answers the one that none of
-the others cover: given that we know who this entity is and what it is
-allowed to do, does it meet the trust requirements for this interaction in
-this domain?
+Each layer answers a different question, and TRP answers whether an entity,
+given who it is and what it is allowed to do, meets the trust requirements
+for this interaction in this domain.
 
 ## Working Adapters
 
@@ -53,14 +53,14 @@ The adapters in `adapters/` put a TRP profile in the path of a running AI agent 
 
 The reference profile `adapters/mcp/profiles/mcp-tool-checkpoint.trp.json` covers unapproved tools, paths outside the workspace, unapproved domains, credentials in outbound arguments, sensitive data leaving the session, writes that need approval, credentials in tool results and planted instructions in tool results. Four scored signals set the session's standing, and a restricted session keeps reads and pauses writes, outbound calls and commands.
 
-The A2A adapter uses the same gate for delegation between agents. It judges each delegation as an outbound call to an approved agent. It judges each returned task or message as a tool result. Its profile `adapters/a2a/profiles/a2a-delegation.trp.json` keeps every rule above and adds two. One withholds an answer whose receipts fail verification, and one refuses an inbound task that carries no authenticated identity. `adapters/a2a/vtr_verifier.py` verifies those receipts with the VTR reference library and the keys the deployment trusts. The policy sets each one. By default an answer whose receipts fail is withheld, and a task with no authenticated identity runs with the absence recorded in its evidence.
+The A2A adapter uses the same gate for delegation between agents, judging each delegation as an outbound call to an approved agent and each returned task or message as a tool result. Its profile `adapters/a2a/profiles/a2a-delegation.trp.json` keeps every rule above and adds two, one that withholds an answer whose receipts fail verification and one that refuses an inbound task that carries no authenticated identity. `adapters/a2a/vtr_verifier.py` verifies those receipts with the Verifiable Trust Receipt (VTR) reference library and the keys the deployment trusts. The policy sets each one, and by default an answer whose receipts fail is withheld, and a task with no authenticated identity runs with the absence recorded in its evidence.
 
 Every adapter writes to the same decision log, one line of canonical JSON per decision, each line carrying the SHA-256 of the line before it. One session file can span several MCP servers and several frameworks, so content read through one cannot leave through another, and A2A delegations share the same session file. `adapters/mcp/README.md`, `adapters/frameworks/README.md` and `adapters/a2a/README.md` give the setup for each.
 
 
 ## Evidence Adapters
 
-An evidence adapter reads the records another governance or testing system already writes and turns them into TRP evidence. Both reference evaluators and the Verifiable Trust Receipt (VTR) emitter then judge the subject against a profile. An evidence adapter sits outside the agent's tool path.
+An evidence adapter reads the records another governance or testing system already writes and turns them into TRP evidence. Both reference evaluators and the VTR emitter then judge the subject against a profile. An evidence adapter sits outside the agent's tool path.
 
 | System | Records Read | Adapter | Checked With | Status |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ Built means the adapter converts the documented formats and passes its checks on
 
 A CSA Trust Profile is the registry's certification record for one agent, and the CSA adapter reads it as evidence. A TRP profile states the requirements that evidence is judged against, so the two are different documents with different authors. `adapters/csa/README.md` lists what the CSA specification leaves undefined, the members of a capability assessment among them, and the starter TRP profile `adapters/csa/profiles/csa-registered-agent.trp.json`.
 
-The AARM adapter also works the other way. It signs a VTR (Verifiable Trust Receipt) for each AARM record with the AARM decision as the action's outcome, and it writes a TRP evaluation as an AARM decision record. `docs/aarm-alignment.md` maps each AARM component onto TRP and VTR, and `adapters/aarm/README.md` lists what the AARM documentation leaves open.
+The AARM adapter also works the other way. It signs a VTR for each AARM record with the AARM decision as the action's outcome, and it writes a TRP evaluation as an AARM decision record. `docs/aarm-alignment.md` maps each AARM component onto TRP and VTR, and `adapters/aarm/README.md` lists what the AARM documentation leaves open.
 
 Drata documents no format for the records of its AI Agent Governance product, among them the agent inventory, the decisions of its MCP Proxy, the Trust Ladder stage of each policy, the trust score and the drift flags. The Drata adapter therefore reads the general API objects that carry framework mapping status. Its starter TRP profile `adapters/drata/profiles/drata-governed-agent.trp.json` requires the agent records as well, so a receipt built from public Drata records alone reports the assessment as incomplete or as not meeting the profile. `adapters/drata/README.md` lists the TRP fields that wait on a documented source.
 
@@ -91,7 +91,7 @@ Drata documents no format for the records of its AI Agent Governance product, am
 
 ## OSCAL
 
-`tools/trp_oscal.py` writes a TRP profile in the Open Security Controls Assessment Language (OSCAL) 1.2.3 of the National Institute of Standards and Technology (NIST), the format compliance tools use for control catalogs and baselines. Each scored signal and each hard rule becomes a control of a TRP-native OSCAL catalog, and an OSCAL profile imports that catalog. A profile that declares mappings in its `x_oscal` extension also imports the mapped controls of catalogs such as NIST SP 800-53 Rev. 5 and the NIST AI Risk Management Framework (AI RMF), and gets an OSCAL mapping collection that states each relationship. The import reads the export back unchanged and turns NIST's own catalogs into TRP skeletons for a person to complete.
+`tools/trp_oscal.py` writes a TRP profile in the Open Security Controls Assessment Language (OSCAL) 1.2.3 of the National Institute of Standards and Technology (NIST), the format compliance tools use for control catalogs and baselines. Each scored signal and each hard rule becomes a control of a TRP-native OSCAL catalog, and an OSCAL profile imports that catalog. A profile that declares mappings in its `x_oscal` extension also imports the mapped controls of catalogs such as NIST Special Publication (SP) 800-53 Rev. 5 and the NIST AI Risk Management Framework (AI RMF), and gets an OSCAL mapping collection that states each relationship. The import reads the export back unchanged and turns NIST's own catalogs into TRP skeletons for a person to complete.
 
 | System | Documents | Tool | Checked With |
 |---|---|---|---|
@@ -101,12 +101,13 @@ Drata documents no format for the records of its AI Agent Governance product, am
 
 ## SPIFFE / SPIRE
 
-SPIFFE assigns a cryptographic identity to every workload, a URI like
+SPIFFE (Secure Production Identity Framework for Everyone) assigns a
+cryptographic identity to every workload, a URI like
 `spiffe://example.com/service/evaluator` backed by an X.509 certificate
-(SVID). It answers which piece of software is actually running, a separate
+called a SPIFFE Verifiable Identity Document (SVID). It answers which piece of software is actually running, a separate
 question from which human logged in.
 
-TRP consumes SPIFFE identity as evidence. A hard rule can require that the
+TRP consumes SPIFFE identity as evidence, and a hard rule can require that the
 calling workload present a valid SVID before the interaction proceeds. A
 scored signal can track certificate freshness, as below.
 
@@ -131,36 +132,36 @@ scored signal can track certificate freshness, as below.
 }
 ```
 
-A valid SVID proves identity. It does not prove that the workload meets
+A valid SVID proves identity without proving that the workload meets
 healthcare governance thresholds or manufacturing safety requirements. TRP
-carries those requirements. SPIFFE provides one category of evidence.
+carries those requirements, and SPIFFE provides one category of evidence.
 
 ## AAuth
 
 Dick Hardt's AAuth protocol (the same author behind OAuth 2.0) replaces
 bearer tokens with keypair-signed HTTP requests for agent authorization.
-Agents propose "missions" describing what they intend to do. A person server
-brokers human consent.
+Agents propose "missions" describing what they intend to do, and a person
+server brokers human consent.
 
 The protocol explicitly notes that "missions are not a policy language"
 (Appendix B.3.5). Missions are natural-language descriptions evaluated by
 humans or AI. TRP provides the machine-readable, deterministic policy
 language that AAuth chose not to build.
 
-The composition is direct. A person server receives an agent's mission,
-fetches the applicable TRP profile, evaluates the agent's evidence against
-it, and approves or denies the mission based on standing. The two protocols
-are complementary by design.
+A person server receives an agent's mission, fetches the applicable TRP
+profile, evaluates the agent's evidence against it, and approves or denies
+the mission based on standing.
 
 ## auth.md
 
 WorkOS publishes auth.md as an open protocol for agent authentication
 discovery. A service places a markdown file at its domain root describing
-how agents should authenticate, with OAuth 2.1 flows, ID-JAG token exchange
+how agents should authenticate, with OAuth 2.1 flows, Identity Assertion JWT Authorization Grant (ID-JAG)
+token exchange
 and dynamic client registration.
 
-`auth.md` answers how to authenticate. `trust.json` answers what trust
-requirements apply after authentication. Side by side on the same domain,
+`auth.md` answers how to authenticate and `trust.json` answers what trust
+requirements apply after authentication, so side by side on the same domain
 they give agents a complete discovery surface.
 
 ```
@@ -171,9 +172,9 @@ they give agents a complete discovery surface.
 5. If authenticated AND trusted: proceed
 ```
 
-A valid OAuth token proves identity. It says nothing about whether the agent
+A valid OAuth token proves identity and says nothing about whether the agent
 meets the compliance and safety requirements for the interaction it
-requests. `trust.json` carries those requirements.
+requests, which `trust.json` carries.
 
 See `spec/trust-json-discovery.md` for the full specification.
 
@@ -219,23 +220,24 @@ following.
 }
 ```
 
-MCP defines how tools are invoked. TRP defines the conditions under which
-invocation is acceptable. An MCP server evaluates the client's evidence
+MCP defines how tools are invoked and TRP defines the conditions under which
+invocation is acceptable, so an MCP server evaluates the client's evidence
 before granting tool access.
 
 The MCP checkpoint in `adapters/mcp` enforces a TRP profile from the other
 side, in front of any server, with no change to the client or the server. See
 Working Adapters above.
 
-## W3C Verifiable Credentials and DIDs
+## W3C Verifiable Credentials And DIDs
 
-Verifiable Credentials are cryptographically signed claims about a subject,
+Verifiable Credentials (VCs) are cryptographically signed claims about a subject,
 issued by a trusted authority. A VC attesting to a compliance certification
 or a model evaluation result is a natural evidence artifact for TRP.
 
-The evaluator does not need to understand VC internals. It consumes a value
-extracted from the credential, like the number of days since a HIPAA
-certification was issued, as below.
+The evaluator does not need to understand VC internals and consumes a value
+extracted from the credential, like the number of days since a Health
+Insurance Portability and Accountability Act (HIPAA) certification was
+issued, as below.
 
 ```json
 {
@@ -249,8 +251,8 @@ certification was issued, as below.
 }
 ```
 
-VCs carry claims. TRP specifies which claims matter, what thresholds they
-must meet, and what happens when they fall short.
+VCs carry claims, and TRP specifies the thresholds those claims must meet
+and what happens when they fall short.
 
 ## Google A2A
 
@@ -271,10 +273,9 @@ returns. The remote agent's gate judges each inbound task, with the caller's
 identity taken from the remote's own authentication, as Section 7 of the A2A
 specification places it. See Working Adapters above.
 
-## Composing Multiple Evidence Sources
+## Evidence Composition
 
-TRP's value shows up when multiple evidence sources feed a single evaluation.
-A profile for an AI agent accessing healthcare data might require the
+A single TRP evaluation can draw on multiple evidence sources. A profile for an AI agent accessing healthcare data might require the
 following evidence.
 
 - Workload identity via SPIFFE (is this the production instance?)
@@ -283,10 +284,10 @@ following evidence.
 - Bias evaluation via model card (is demographic parity within threshold?)
 - Operational metrics via monitoring (is latency acceptable?)
 
-Each comes from a different protocol and a different system. TRP composes
-them into a single, deterministic trust decision.
+Each comes from a different protocol and system, and TRP composes them into
+a single, deterministic trust decision.
 
-## Building an Integration
+## New Integrations
 
 To connect a new evidence source to TRP, follow these steps.
 

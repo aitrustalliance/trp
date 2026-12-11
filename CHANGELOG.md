@@ -25,11 +25,11 @@ change during major version zero increments MINOR.
 - Both evaluators and both receipt verifiers refuse JSON in which an object
   repeats a member name. Parsers keep different values for a repeated name,
   so one document could read one way to an author and another way to an
-  evaluator. Section 2 of the TRP specification and the VTR specification now
-  require the refusal.
+  evaluator. Section 2 of the TRP specification and the Verifiable Trust Receipt
+  (VTR) specification now require the refusal.
 - The receipt libraries now sign ES256 with S in the lower half of the
   group order, and the VTR specification now requires it of issuers. A
-  receipt's JWS text can be changed without the key by replacing S, so the
+  receipt's JSON Web Signature (JWS) text can be changed without the key by replacing S, so the
   VTR specification now requires relying parties to identify a receipt by the
   digest of its claims. Both verifiers still accept either form, so receipts
   issued earlier keep verifying.
@@ -42,7 +42,7 @@ change during major version zero increments MINOR.
 - Section 3.4 now says string conditions compare exact code points with no
   Unicode normalization, that an author who blocks a value SHOULD allow the
   one permitted value with not_equals, and that an evaluation source SHOULD
-  emit NFC.
+  emit Unicode Normalization Form C (NFC).
 - Both evaluators check a profile before they evaluate it and exit with code
   2 when it breaks a rule of Sections 3 and 4. Before this change a typo in an
   enum value or a repeated signal name with weight 0 could evaluate to a
@@ -73,9 +73,11 @@ change during major version zero increments MINOR.
   profiles that declare `spec_version` 0.5, 0.6 or 0.7, and the schema `$id`
   moves to `https://aitrustalliance.com/schema/trp/0.7/trp.schema.json`
   because the schema now refuses a profile with no requirement. Starter
-  profiles and the OSCAL export name the 0.7 schema. Receipts stay at VTR 0.6,
+  profiles and the Open Security Controls Assessment Language (OSCAL) export
+  name the 0.7 schema. Receipts stay at VTR 0.6,
   and the Python receipt library records evaluator version 0.7.0.
-- `SECURITY.md` supports the 0.7 series only, since the fixes below are not
+- Cleanup and clarity for documentation.
+- `SECURITY.md` supports the 0.7 series only, since the fixes above are not
   released for 0.6.
 - Section 3.3 requires at least one scored signal or one hard rule, and the
   schema matches. A profile with neither rated any evidence good.
@@ -112,7 +114,7 @@ change during major version zero increments MINOR.
   the run falls inside the profile's `valid_from` and `valid_to`. The
   `evaluation` member stays outside `result_hash`.
 - A profile or evidence document in which an object repeats a member name,
-  and a profile whose `spec_version` is neither 0.5 nor 0.6, now exit with
+  and a profile whose `spec_version` is not 0.5, 0.6 or 0.7, now exit with
   code 2.
 - Three profiles in `tests/profiles/valid/`, `minimal.json` among them, each
   gained a scored signal to meet Section 3.3, so their outputs changed. Ten profiles in `tests/profiles/invalid/` gained the
@@ -127,8 +129,8 @@ change during major version zero increments MINOR.
   number counts as 1.
 
 ### Added
-- A draft binding for the Workload Authorization Grant (WAG), the IETF
-  Internet-Draft `draft-carleton-workload-authz-grant-02`, in
+- A draft binding for the Workload Authorization Grant (WAG), the Internet
+  Engineering Task Force (IETF) Internet-Draft `draft-carleton-workload-authz-grant-02`, in
   `docs/drafts/WAG_BINDING.md`. It tells an authorization server that accepts
   a grant how to derive a TRP subject from the grant, find the profile that
   subject must meet, check a current receipt, and issue or refuse a token. It
@@ -144,7 +146,7 @@ change during major version zero increments MINOR.
   specification forbids. Section 7 of `tests/run_conformance.py` requires
   both evaluators to refuse every profile in `tests/profiles/invalid/` and
   `tests/profiles/refused/`, and eight kinds of unreadable evidence, with exit
-  code 2 and identical messages. Section 8 checks the `_profile` path rule.
+  code 2 and identical messages. Section 8 checks the `_profile` path rule, and
   Section 9 checks `in_force` across four validity windows.
 - `tests/profiles/valid/single-band.json` with the evidence sample
   `single-band-halt.json` covers a triggered halt rule in a profile with one
@@ -160,7 +162,7 @@ change during major version zero increments MINOR.
 - An NVIDIA OpenShell adapter in `adapters/openshell/`. `trp_openshell.py`
   writes an OpenShell sandbox policy from a TRP profile and a deployment file,
   with a coverage report that names every requirement OpenShell carries and
-  every one that stays with the TRP gate, and turns the OCSF records of
+  every one that stays with the TRP gate, and turns the Open Cybersecurity Schema Framework (OCSF) records of
   OpenShell's sandbox supervisor into evidence the reference evaluator judges.
   The reference profile `openshell-egress` covers unapproved destinations and
   writes without approval. `tests/openshell_check.py` runs it on NVIDIA's own
@@ -169,7 +171,7 @@ change during major version zero increments MINOR.
   on 18 of 18 decisions. `.github/workflows/record-openshell.yml` records a new
   live run on GitHub's servers.
 - `pyproject.toml` builds the evaluator, the Verifiable Trust Receipt library,
-  the gate, the framework adapters, the MCP checkpoint and the A2A adapter
+  the gate, the framework adapters, the Model Context Protocol (MCP) checkpoint and the Agent2Agent (A2A) adapter
   into one wheel named `trust-requirements-profile`. Each framework is an
   optional extra, so a plain install has no dependencies. See
   `adapters/frameworks/README.md`. The package is not published.
@@ -219,7 +221,7 @@ change during major version zero increments MINOR.
   Profile to the agent record's `trustProfileRef`.
   - A CSA Trust Profile is the registry's certification record for one agent,
     and a TRP profile states the requirements a relying party judges evidence
-    against. The adapter reads the first, and its documentation says so.
+    against. The adapter reads the first.
   - The starter TRP profile `adapters/csa/profiles/csa-registered-agent.trp.json`
     halts an agent the registry no longer lists as active and blocks startup on
     a lapsed certification or a contradicted capability.

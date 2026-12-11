@@ -4,7 +4,7 @@
 
 ## Two Different Profiles
 
-A CSA Trust Profile and a TRP profile share a word and nothing else. The adapter reads the first and writes evidence for the second.
+A CSA Trust Profile and a TRP profile are unrelated documents that share a word, and the adapter reads the first and writes evidence for the second.
 
 | | CSA Trust Profile | TRP Profile |
 |---|---|---|
@@ -44,7 +44,7 @@ Built means the adapter reads the formats as the specification documents them an
 | Field | Type | Meaning | Written When |
 |---|---|---|---|
 | `csa_record_problems` | number | Mandatory fields missing from the agent record, plus fields of the wrong type or value | Always |
-| `csa_trust_profile_referenced` | boolean | The agent record carries a `trustProfileRef` that is a URI | Always |
+| `csa_trust_profile_referenced` | boolean | The agent record carries a `trustProfileRef` that is a URI (Uniform Resource Identifier) | Always |
 | `csa_agent_status` | string | `active`, `suspended`, `deprecated` or `revoked` | `status` is one of those |
 | `csa_agent_active` | boolean | `status` is `active` | `status` is one of those |
 | `csa_capabilities_declared` | number | Entries in the agent record's `capabilities` | `capabilities` passes its check |
@@ -52,7 +52,7 @@ Built means the adapter reads the formats as the specification documents them an
 | `csa_trust_profile_ref_matches` | boolean | `--trust-profile-url` equals the agent record's `trustProfileRef` | The URL is given |
 | `csa_certification_status` | string | `certificationStatus` | It is one of the four documented values |
 | `csa_certification_level` | number | 0 for `none` and 1 for `level1_self_assessment`, with 2 for `level2_iso42001` or `level2_valid_ai_ted` | Same |
-| `csa_certification_expired` | boolean | `--as-of` is at or after `certificationExpiry` | `certificationExpiry` is a UTC date |
+| `csa_certification_expired` | boolean | `--as-of` is at or after `certificationExpiry` | `certificationExpiry` is a Coordinated Universal Time (UTC) date |
 | `csa_certification_days_remaining` | number | Days from `--as-of` to `certificationExpiry`, negative once it passes | Same |
 | `csa_record_modified_after_certification` | boolean | The agent record's `lastModifiedTimestamp` is after `certificationDate` | Both are valid |
 | `csa_capabilities_assessed` | number | Entries in `evaluatedCapabilities` | It is an array |
@@ -65,15 +65,15 @@ Built means the adapter reads the formats as the specification documents them an
 | `csa_certification_conditions` | number | Entries in `certificationConditions` | It is a list |
 | `csa_recertification_triggers` | number | Entries in `recertificationTriggers` | It is a list |
 
-A field is left out only when the records carry nothing to compute it from. A TRP profile that declares it then reports the assessment incomplete, so a missing record never reads as a pass. `_source` identifies the adapter with its specification and the agent. It lists each problem by field name. The evidence never copies `ownerEmail` or any other record value outside the fields above, which fits the pseudonymization option Section 7 describes for `ownerEmail`.
+A field is left out only when the records carry nothing to compute it from, and a TRP profile that declares it then reports the assessment incomplete. `_source` identifies the adapter with its specification and the agent and lists each problem by field name. The evidence never copies `ownerEmail` or any other record value outside the fields above, which fits the pseudonymization option Section 7 describes for `ownerEmail`.
 
 ## Specification Gaps
 
 - The Section 3 table gives field names and descriptions with no types. The adapter reads `certificationDate` and `certificationExpiry` as UTC dates, taking a bare date as the start of that day, so a certification lapses at 00:00 UTC on its expiry date. A time must carry `Z` or a zero offset.
 - The specification lists the CapabilityAssessment results `verified`, `partially_verified`, `unverified` and `contradicted` and names no member for them. The adapter reads an entry's result as the one documented value among its top-level string members, and counts an entry with none or several as unreadable.
-- No member of a CapabilityAssessment names the capability it assessed, so `csa_capabilities_unassessed` compares counts. A record that swaps one capability for another with the same count shows no gap. `csa_record_modified_after_certification` catches that change through `lastModifiedTimestamp`.
+- No member of a CapabilityAssessment names the capability it assessed, so `csa_capabilities_unassessed` compares counts. A record that swaps one capability for another with the same count shows no gap there, and `csa_record_modified_after_certification` catches that change through `lastModifiedTimestamp`.
 - `recertificationTriggers` names five categories in prose and gives them no identifiers. The adapter counts the entries and judges an elapsed certification period from `certificationExpiry` and a changed record from `lastModifiedTimestamp`.
-- `vcProof` is the proof block of a W3C Verifiable Credential. The adapter does not read it, so it confirms neither the issuer nor the integrity of a CSA Trust Profile. A relying party that needs that assurance verifies the credential before it runs the adapter.
+- `vcProof` is the proof block of a World Wide Web Consortium (W3C) Verifiable Credential. The adapter does not read it, so it confirms neither the issuer nor the integrity of a CSA Trust Profile. A relying party that needs that assurance verifies the credential before it runs the adapter.
 - `CertificationRef`, `knownLimitations` entries and `certificationConditions` entries have no documented members, so the adapter counts them and reads nothing inside them.
 
 ## Starter Profile
@@ -87,7 +87,7 @@ A field is left out only when the records carry nothing to compute it from. A TR
 | `fixtures/agent-profile-contract-review.json` | Specification example | The Section 2 example, rebuilt leaf by leaf as `fixtures/sources.json` records |
 | `fixtures/agent-profile-contract-review-referenced.json` | Derived | The example with `trustProfileRef` added at a placeholder URL |
 | `fixtures/trust-profile-contract-review.json` | Built | The Section 3 field names with values written for the check, since the specification shows no CSA Trust Profile |
-| `fixtures/sources.json` | Provenance | Where and when the specification was read. Each fixture's digest and copy method |
+| `fixtures/sources.json` | Provenance | Where and when the specification was read, and each fixture's digest and copy method |
 
 The web fetch tool that read the specification reports page content in its own words and declined to copy the example block verbatim. The fixture rebuilds the example from the 41 values the tool reported, and a second fetch confirmed eight of those values as written, `agentId` and both timestamps among them. The whitespace and key order of the original are not confirmed.
 

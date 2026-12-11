@@ -17,13 +17,13 @@ python tools/trp_oscal.py import NIST_AI-RMF_v1_catalog.json --authority example
 | `<trp_id>.oscal-profile.json` | Profile | Always | Imports of every control of the TRP catalog and of the mapped controls of each outside catalog, with the same metadata props |
 | `<trp_id>.oscal-mapping.json` | Mapping collection under the Control Mapping model | The profile declares mappings in `x_oscal` | One map per declared mapping |
 
-A tool that reads only catalogs still sees every requirement in the TRP catalog. The OSCAL profile names each catalog it imports through a back-matter resource whose link has the media type `application/oscal.catalog+json`, the form NIST's own baseline profiles use. Every UUID is a version 5 UUID under `https://aitrustalliance.com/ns/trp`, built from the profile's digest and the object's place in it, so the same profile always gives the same bytes and a changed profile gives new document UUIDs.
+A tool that reads only catalogs still sees every requirement in the TRP catalog. The OSCAL profile names each catalog it imports through a back-matter resource whose link has the media type `application/oscal.catalog+json`, the form NIST's own baseline profiles use. Every Universally Unique Identifier (UUID) is a version 5 UUID under `https://aitrustalliance.com/ns/trp`, built from the profile's digest and the object's place in it, so the same profile always gives the same bytes and a changed profile gives new document UUIDs.
 
 `metadata.last-modified` is the profile's `created_at` unless `--last-modified` gives another time. OSCAL requires a time zone and a year from 1900 to 2999, and the export refuses a value outside that form.
 
 ## Namespace
 
-TRP data that OSCAL has no field for travels in OSCAL props whose `ns` is `https://aitrustalliance.com/ns/trp`. The URI is a naming system identifier in the sense OSCAL gives `ns` and does not need to resolve. Each prop in that namespace carries one TRP member.
+TRP data that OSCAL has no field for travels in OSCAL props whose `ns` is `https://aitrustalliance.com/ns/trp`. The Uniform Resource Identifier (URI) is a naming system identifier in the sense OSCAL gives `ns` and does not need to resolve. Each prop in that namespace carries one TRP member.
 
 - The prop's `name` is the member's name. `$schema` travels as `json_schema` and `$id` as `json_id`. A URI extension key is no OSCAL token, so it travels in a prop named `extension` whose value is a JSON object with that one member.
 - A string with no leading or trailing whitespace and no line break travels as it is. Any other value travels as one line of ASCII JSON, and the prop's `class` is `json`.
@@ -78,7 +78,7 @@ An OSCAL profile can change a threshold with `modify.set-parameters` on a thresh
 
 The import reads one OSCAL catalog or profile.
 
-**Written by the export** The document comes back as the TRP profile it was written from, equal as JSON data, so its RFC 8785 canonical form and its VTR profile digest are the same. The catalog alone is enough, and the profile needs its TRP catalog beside it.
+**Written by the export** The document comes back as the TRP profile it was written from, equal as JSON data, so its Request for Comments (RFC) 8785 canonical form and its VTR profile digest are the same. The catalog alone is enough, and the profile needs its TRP catalog beside it.
 
 **Any other catalog or profile** The document becomes a skeleton with one placeholder scored signal per selected control that is not withdrawn. A placeholder carries only `signal`, which is the control identifier, and `reason`, which quotes the control's title and its overview or statement prose. The skeleton has no `scope` and no `standing_bands`, and its `x_oscal` links each placeholder to its control with no relationship. It fails the TRP schema at each member a person has to decide, so no conforming evaluator accepts it and the export refuses it until a person completes it. The tool never writes a threshold, a weight, a direction or a relationship it was not given.
 
@@ -98,7 +98,7 @@ OSCAL also defines allowed values and other constraints in its metaschema, outsi
 pip install jsonschema && python tests/oscal_check.py
 ```
 
-The check compares the export of `fixtures/oscal/profiles/oscal-mapping-test.trp.json` with golden files byte for byte and validates every document against the official schemas. It exports every TRP profile in the repository and validates each export. Each one must come back equal to the original from the OSCAL profile and from the catalog alone. It imports NIST's SP 800-53 Rev. 5 and AI RMF 1.0 catalogs from `oscal-content` 1.6.0, along with NIST's SP 800-53 LOW baseline profile, and no placeholder may carry a threshold. It also tries tailoring and malformed documents, and each failure path must be refused with its own message. `fixtures/oscal/sources.json` records the source of each vendored file, and the check compares each file's SHA-256 and its Git object identifier with the upstream values.
+The check compares the export of `fixtures/oscal/profiles/oscal-mapping-test.trp.json` with golden files byte for byte and validates every document against the official schemas. It exports every TRP profile in the repository and validates each export. Each one must come back equal to the original from the OSCAL profile and from the catalog alone. It imports NIST's SP 800-53 Rev. 5 and AI Risk Management Framework (AI RMF) 1.0 catalogs from `oscal-content` 1.6.0, along with NIST's SP 800-53 LOW baseline profile, and no placeholder may carry a threshold. It also tries tailoring and malformed documents, and each failure path must be refused with its own message. `fixtures/oscal/sources.json` records the source of each vendored file, and the check compares each file's SHA-256 and its Git object identifier with the upstream values.
 
 ## Files
 

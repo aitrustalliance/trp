@@ -1,6 +1,6 @@
 # TRP Gate For Agent Frameworks
 
-Each adapter connects one agent framework's own tool interception point to the shared TRP gate in `adapters/gate/trp_gate.py`. The MCP checkpoint in `adapters/mcp` and the A2A (Agent2Agent protocol) adapter in `adapters/a2a` use the same gate. A rule means the same thing in every framework, every decision lands in the same SHA-256 chained log, and one session file can be shared across frameworks and MCP servers, so content read through one cannot leave through another.
+Each adapter connects one agent framework's own tool interception point to the shared Trust Requirements Profile (TRP) gate in `adapters/gate/trp_gate.py`. The Model Context Protocol (MCP) checkpoint in `adapters/mcp` and the A2A (Agent2Agent protocol) adapter in `adapters/a2a` use the same gate. A rule means the same thing in every framework and every decision lands in the same SHA-256 chained log. One session file can be shared across frameworks and MCP servers, so content read through one cannot leave through another.
 
 | Framework | Version Verified | Interception Point | Adapter |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Each adapter connects one agent framework's own tool interception point to the s
 | Any MCP client | MCP 2026-07-28 and earlier | stdio proxy in front of the server | `adapters/mcp/trp_mcp_checkpoint.py` |
 | Any A2A agent | a2a-sdk 1.3.0, A2A protocol 1.0 | A delegate tool for the caller and an `AgentExecutor` wrapper for the remote agent | `adapters/a2a/trp_a2a.py` |
 
-Each interception point was read in the framework's published source for the version listed. A later version may move it.
+Each interception point was read in the framework's published source for the version listed, and a later version may move it.
 
 ## Use
 
@@ -28,9 +28,9 @@ gate = make_gate("policy.json", session="session.json", log="decisions.jsonl", s
 
 The policy file has the same keys as the MCP checkpoint's policy, described in `adapters/mcp/README.md`. The default profile is `adapters/mcp/profiles/mcp-tool-checkpoint.trp.json`. Pass `profile=` to use another.
 
-Then hand the gate to the adapter for the framework, as the table shows. A refused call never runs. The model receives the reason as the tool's result, in the form the framework uses for a tool error. A withheld result reaches the model as the reason in place of the content.
+Then hand the gate to the adapter for the framework, as the table shows. A refused call never runs, and the model receives the reason as the tool's result in the form the framework uses for a tool error. A withheld result reaches the model as the reason in place of the content.
 
-Temporal has no model. Its activities are the tools, and the activity name is the tool name in the policy. See the Temporal section below.
+Temporal has no model, so its activities are the tools and the activity name is the tool name in the policy. See the Temporal section below.
 
 CrewAI tells the agent "Tool execution blocked by hook" on a refusal, since its hook interface has no way to pass a message. The decision log keeps the TRP reason.
 
@@ -51,7 +51,7 @@ The `agent-frameworks` job in `.github/workflows/ci.yml` runs all six on every p
 
 ## Temporal
 
-`temporal_trp.trp_interceptor(gate)` returns a Temporal worker interceptor. Pass it in `Worker(interceptors=[...])`. Before each activity runs, it asks the gate for a verdict on the activity's name and arguments. After the activity returns, it asks the gate about the result.
+`temporal_trp.trp_interceptor(gate)` returns a Temporal worker interceptor. Pass it in `Worker(interceptors=[...])`. Before each activity runs, it asks the gate for a verdict on the activity's name and arguments, and after the activity returns, it asks the gate about the result.
 
 ```python
 from temporalio.worker import Worker
@@ -73,19 +73,19 @@ Positional activity arguments take the names the function declares, so `path_arg
 
 ### Limits
 
-The gate's check runs on the worker's event loop. It takes a file lock and writes the decision log, the session file and the receipt file, so it blocks that loop for the length of each check. No throughput figure has been measured.
+The gate's check runs on the worker's event loop, takes a file lock and writes the decision log, the session file and the receipt file, so it blocks that loop for the length of each check. No throughput figure has been measured.
 
 One gate has one session and one subject, so every activity on a worker is judged under the same subject.
 
-### What The Temporal Check Ran
+### Temporal Check
 
-`tests/frameworks/temporal_check.py` has two parts. The first starts the development server that the SDK's own `WorkflowEnvironment.start_local()` downloads and runs, then runs a real worker and a real workflow with four activities. One is allowed, one is refused, one returns text with a planted instruction so the gate withholds it, and one raises an error. The check confirms the refused activity never ran, the workflow saw the non-retryable failure, the gate saw the refused activity once, and every receipt verifies with the repository's verifier as a library call and through `vtr_verify.py`. The second part needs no server. It calls the interceptor through the SDK's interceptor interface inside the SDK's `ActivityEnvironment` with the next interceptor stubbed, and each check name there says so. Set `TRP_TEMPORAL_NO_SERVER=1` to run only the second part where the server binary cannot be downloaded.
+`tests/frameworks/temporal_check.py` has two parts. The first starts the development server that the SDK's own `WorkflowEnvironment.start_local()` downloads and runs, then runs a real worker and a real workflow with four activities. One is allowed, one is refused, one returns text with a planted instruction so the gate withholds it, and one raises an error. The check confirms the refused activity never ran, the workflow saw the non-retryable failure, the gate saw the refused activity once, and every receipt verifies with the repository's verifier as a library call and through `vtr_verify.py`. The second part needs no server and calls the interceptor through the SDK's interceptor interface inside the SDK's `ActivityEnvironment` with the next interceptor stubbed, and each check name there says so. Set `TRP_TEMPORAL_NO_SERVER=1` to run only the second part where the server binary cannot be downloaded.
 
 A production Temporal cluster and Temporal Cloud were not run, and no check used the sandboxed workflow runner.
 
-## Install As A Package
+## Packaging
 
-`pyproject.toml` at the repository root builds the adapters into one Python package under the proposed distribution name `trust-requirements-profile`. The import name is `trust_requirements_profile`. The package is not published to any package index. Build it from a checkout.
+`pyproject.toml` at the repository root builds the adapters into one Python package under the proposed distribution name `trust-requirements-profile`. The import name is `trust_requirements_profile`. The package is not published to any package index, so build it from a checkout.
 
 ```bash
 pip install build

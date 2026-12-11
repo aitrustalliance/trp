@@ -1,10 +1,10 @@
 # Reference Evaluators
 
-Two independent reference implementations that load a TRP profile and
+Two independent reference implementations that load a Trust Requirements Profile (TRP) and
 evaluate a data sample against it. The Python and Node.js evaluators share
 no code. Both produce identical standings, hard-override decisions, and
-response actions for the same profile and evidence, proving that the
-specification is independently implementable. Both also write the same
+response actions for the same profile and evidence, which shows that the
+specification can be implemented independently. Both also write the same
 `result_hash`, the SHA-256 of the RFC 8785 canonical JSON form of the output
 without its `evaluation` member.
 
@@ -20,7 +20,7 @@ sources run on their own implementations.
 
 ## Profile Checks
 
-Both evaluators check a profile before they evaluate it and exit with code 2 when it breaks a rule. They refuse every profile that `schema/trp.schema.json` refuses, with checks written into each evaluator so neither needs a schema library. They also refuse what the schema cannot express. That covers a repeated name, a repeated band severity, a band or drift signal the profile never declares, a critical threshold on the safe side of its warning threshold, and an integer beyond 2^53, which neither language holds exactly. The two evaluators report the same problems in the same order with the same words.
+Both evaluators check a profile before they evaluate it and exit with code 2 when it breaks a rule. They refuse every profile that `schema/trp.schema.json` refuses, with checks written into each evaluator so neither needs a schema library. The checks also cover rules the schema cannot express and refuse a repeated name, a repeated band severity, a band or drift signal the profile never declares, a critical threshold on the safe side of its warning threshold, and an integer beyond 2^53, which neither language represents exactly. The two evaluators write identical messages in the same order.
 
 Evidence must be a JSON object. Both files are read as strict UTF-8, and NaN, Infinity, nesting deeper than 256 levels or a lone surrogate, half of a UTF-16 character pair with no partner, in either file is an error.
 
@@ -62,7 +62,7 @@ node tools/evaluate.js examples/manufacturing-safety/trp.json sample.json
 }
 ```
 
-## How It Maps to the Specification
+## Specification Mapping
 
 | Spec Concept | Evaluator Behavior |
 |---|---|
@@ -95,4 +95,4 @@ python3 tools/trp_oscal.py validate out/*.json
 python3 tools/trp_oscal.py import out/my-profile.oscal-profile.json
 ```
 
-`docs/oscal.md` documents the namespace, the encoding of each TRP member and the `x_oscal` extension.
+`docs/oscal.md` documents the namespace and the `x_oscal` extension, and gives the encoding of each TRP member.

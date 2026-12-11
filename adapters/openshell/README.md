@@ -46,7 +46,7 @@ Each evidence line keeps the record's `metadata.uid`, time, action, disposition,
 
 `record.sh` installs a pinned OpenShell release on a Linux machine with Docker Engine 28.0 or later, starts the gateway, creates a sandbox under the policy written from `openshell-egress`, turns on OCSF JSON export and runs a scripted agent for three rounds. Each round makes two requests to the approved GitHub API endpoint, a read and a write, and one read from a destination the policy does not list. No model and no credential is involved. `.github/workflows/record-openshell.yml` runs it on GitHub's ubuntu-24.04 runners and keeps the policy, the coverage report, the supervisor's OCSF lines, the evidence, the results and their SHA-256 digests as the `openshell-recording` artifact.
 
-The agent runs `curl` from the image in `agent-image`, which adds `curl` to NVIDIA's pinned `nvcr.io/nvidia/base/ubuntu:24.04` image and runs as user 1000, since OpenShell refuses a workload that runs as user or group 0. When `openshell sandbox exec` gives no answer, `record.sh` runs the agent over the SSH connection that `openshell sandbox ssh-config` describes.
+The agent runs `curl` from the image in `agent-image`, which adds `curl` to NVIDIA's pinned `nvcr.io/nvidia/base/ubuntu:24.04` image and runs as user 1000, since OpenShell refuses a workload that runs as user or group 0. When `openshell sandbox exec` gives no answer, `record.sh` runs the agent over the SSH (Secure Shell) connection that `openshell sandbox ssh-config` describes.
 
 ### Live Run
 
@@ -62,7 +62,7 @@ The supervisor wrote 64 OCSF lines. The adapter turned them into 18 decisions, 9
 
 ## Limits
 
-- Collection is best effort. OpenShell's own documentation says so, and the supervisor drops lines when its console queue of 1,024 lines is full.
+- Collection is best effort, as OpenShell's own documentation says, and the supervisor drops lines when its console queue of 1,024 lines is full.
 - The fixtures in `fixtures/nvidia-docs` are NVIDIA's documentation examples. They test the reader and the mapping, and only a live recording counts as evidence that a sandbox behaved this way.
 - This version writes `rest` and connection-only endpoints. OpenShell's `mcp`, `graphql`, `websocket` and `json-rpc` inspection, its filesystem and process rules beyond the deployment's settings, and its policy advisor are not used.
 - The HTTP method is read from the OCSF standard's `http_request.http_method` field. NVIDIA's pages show no HTTP Activity example, and the live run shows OpenShell 0.1.8 writes it there.

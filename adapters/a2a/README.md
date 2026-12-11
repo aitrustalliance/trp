@@ -54,7 +54,7 @@ The policy has every key of the shared gate's policy, which `adapters/mcp/README
 
 Every delegate tool and the inbound tool must appear in `approved_tools`, or the `unapproved_tool_called` rule halts the session the first time the tool is used.
 
-For a delegate tool the agent's address alone decides the `unapproved_destination` rule. The message goes to that agent and nowhere else. Web addresses written inside the message belong to the remote agent, and its own gate judges what it fetches.
+For a delegate tool the agent's address alone decides the `unapproved_destination` rule, since the message goes to that agent and nowhere else. Web addresses written inside the message belong to the remote agent, and its own gate judges what it fetches.
 
 ## Caller
 
@@ -79,14 +79,14 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Hand `DELEGATE_SPEC` to the model with its other tool schemas, and pass each `delegate` call's arguments and call id to the `Delegator`. Give the model `result.text`. It is the remote agent's answer, or the gate's reason when the gate refused the call or withheld the answer. A withheld answer also leaves `result.task` and `result.message` empty, so the caller's code cannot use it either.
+Hand `DELEGATE_SPEC` to the model with its other tool schemas, and pass each `delegate` call's arguments and call id to the `Delegator`. Give the model `result.text`, which is the remote agent's answer, or the gate's reason when the gate refused the call or withheld the answer. A withheld answer also leaves `result.task` and `result.message` empty, so the caller's code cannot use it either.
 
 Each call runs in this order.
 
 1. The gate judges the call. A refused call sends nothing, and no request reaches that agent, including the request for its card.
 2. The `Delegator` fetches the agent's card from `/.well-known/agent-card.json` at the agent's origin, once per `Delegator`. It sends nothing when the card lists an interface outside `approved_agents`.
 3. The a2a-sdk client sends the message with a blocking, non-streaming `SendMessage` call over JSON-RPC (JavaScript Object Notation Remote Procedure Call). The message metadata names the caller under the extension key, as the Extension section shows.
-4. The gate judges the returned task or message, with the receipt check as evidence. A withheld answer never reaches the model.
+4. The gate judges the returned task or message, with the receipt check as evidence, and a withheld answer never reaches the model.
 
 `Delegator` takes these keyword arguments.
 
@@ -133,13 +133,13 @@ app = Starlette(routes=create_agent_card_routes(card) + create_jsonrpc_routes(ha
                 middleware=[Middleware(AuthenticationMiddleware, backend=MyAuthenticationBackend())])
 ```
 
-`MyAgentExecutor` is the agent you already serve, and `MyAuthenticationBackend` is the Starlette authentication backend that checks your credentials. `card` is your agent card. Its security schemes and requirements name what your backend enforces. `testing/stub_agent.py` has a complete small example of each, with `BearerTokens` as the backend.
+`MyAgentExecutor` is the agent you already serve, and `MyAuthenticationBackend` is the Starlette authentication backend that checks your credentials. `card` is your agent card, whose security schemes and requirements name what your backend enforces. `testing/stub_agent.py` has a complete small example of each, with `BearerTokens` as the backend.
 
 Pass a function in place of the gate to give each task its own session, for example `TRPAgentExecutor(inner, lambda context: make_a2a_gate(policy, log="decisions.jsonl"))`. A refused task ends in the rejected state with the gate's reason as its status message, and the wrapped executor never runs. The wrapped agent's own tools sit behind the framework adapter it uses, from `adapters/frameworks`, with its own gate.
 
 ## Receipts
 
-A remote agent whose own TRP gate signs a receipt for each decision can return those receipts with the task, as the TRP Studio agents do. The caller checks them before it uses the answer. This is the first design question still open, and the policy makes it configurable.
+A remote agent whose own TRP gate signs a receipt for each decision can return those receipts with the task, as the TRP Studio agents do, and the caller checks them before it uses the answer. Checking them is the first open design question, and the policy makes it configurable.
 
 | `receipt_mode` | A Receipt Fails | Decision Log |
 |---|---|---|
@@ -160,7 +160,7 @@ A verifier is a function `verify(receipt, ctx)` that returns `None` when the rec
 `VTRVerifier` in `vtr_verifier.py` is that verifier for Verifiable Trust Receipts, the signed records `vtr/spec.md` defines and the TRP gate issues for each decision. For each receipt it calls `vtr.verify` from `vtr/tools/vtr.py` with the agent's trusted key set and trusted profile. That call runs the checks of the Verification section of `vtr/spec.md`.
 
 1. It parses the compact JWS (JSON Web Signature) and confirms the header carries exactly `alg`, `kid` and `typ` `vtr+jwt`.
-2. It selects the key by `kid` from the trusted key set, confirms the `kid` is the RFC 7638 thumbprint of that key and verifies the signature.
+2. It selects the key by `kid` from the trusted key set, confirms the `kid` is the Request for Comments (RFC) 7638 thumbprint of that key and verifies the signature.
 3. It confirms the header and the claims are in canonical form, and checks the claims against the VTR claim rules.
 4. It recomputes `trp_ref` from the trusted profile and compares it.
 5. It refuses an Ed25519 receipt unless the deployment allows Ed25519 for that agent, as the specification requires.
@@ -251,12 +251,12 @@ The two A2A rules are `require_review`, so under `enforce` and `refuse` they wit
 
 ## Extension
 
-The adapter carries its data in one A2A extension, `urn:trp:a2a:extension:receipts:0.1`. It is the extension the TRP Studio agents publish.
+The adapter carries its data in one A2A extension, `urn:trp:a2a:extension:receipts:0.1`, the extension the TRP Studio agents publish.
 
 | Place | Field | Content |
 |---|---|---|
 | Card `capabilities.extensions` entry, `params` | `issuer` | The issuer the agent's receipts name. A Studio card also gives `agent_id` and `jwks_uri` |
-| Message metadata, under the extension URI | `on_behalf_of` | The caller as `{"scheme": "uri", "value": agent_id}`, with `issuer` when the `Delegator` has one |
+| Message metadata, under the extension URI (Uniform Resource Identifier) | `on_behalf_of` | The caller as `{"scheme": "uri", "value": agent_id}`, with `issuer` when the `Delegator` has one |
 | Message metadata, under the extension URI | `steps` | The steps the caller's session took, counting this delegation |
 | Task metadata, under the extension URI | `receipts` | The receipts the remote agent's gate signed for the task, in order |
 
@@ -280,14 +280,14 @@ ruff check adapters/a2a tests/a2a_check.py
 
 ## Source
 
-Read in the installed source of a2a-sdk 1.3.0. A later version may move any of these.
+These names were read in the installed source of a2a-sdk 1.3.0, and a later version may move any of them.
 
 | Use | Source File | Name |
 |---|---|---|
 | Card fetch | `a2a/client/card_resolver.py` | `A2ACardResolver(httpx_client, base_url).get_agent_card()` at `AGENT_CARD_WELL_KNOWN_PATH` from `a2a/utils/constants.py` |
 | Client | `a2a/client/client_factory.py` | `ClientFactory(config).create(card, interceptors)`, which sets the `A2A-Version` header on a shared `httpx` client |
 | Client settings | `a2a/client/client.py` | `ClientConfig(streaming, httpx_client)`, `ClientCallContext(timeout, service_parameters)` |
-| Send | `a2a/client/base_client.py` | `send_message(request, context=)`, which yields one `StreamResponse` holding a task or a message when streaming is off, and `close()` |
+| Send | `a2a/client/base_client.py` | `send_message(request, context=)`, which yields one `StreamResponse` containing a task or a message when streaming is off, and `close()` |
 | Shared client kept open | `a2a/client/transports/jsonrpc.py` | `close()` leaves a shared `httpx` client open |
 | Headers | `a2a/client/transports/http_helpers.py` | `get_http_args` sends the service parameters as HTTP headers |
 | Extension header | `a2a/client/service_parameters.py`, `a2a/extensions/common.py` | `ServiceParametersFactory.create`, `with_a2a_extensions`, `HTTP_EXTENSION_HEADER`, `find_extension_by_uri` |
@@ -330,11 +330,11 @@ The check passes on Python 3.10, 3.11, 3.12 and 3.13.
 
 ## Limits
 
-- Secret and instruction detection are the shared gate's pattern matches. Encoded or paraphrased content can pass them.
+- Secret and instruction detection are the shared gate's pattern matches, and encoded or paraphrased content can pass them.
 - The gate scans text parts, data parts, file address parts, raw file parts that decode as UTF-8 (the Unicode text encoding) and agent turns in the task history. It does not scan binary files, or any metadata apart from the receipts.
-- An approved agent is an origin. Two agents on one origin under different paths share one approval.
+- An approved agent is an origin, so two agents on one origin under different paths share one approval.
 - The `Delegator` uses the non-streaming JSON-RPC binding only. A task that stops to wait for input or for authorization comes back with its status message, and the `Delegator` does not continue it.
-- `TRPAgentExecutor` judges the inbound task. What the wrapped agent returns to its caller is judged by the caller's own gate.
-- `VTRVerifier` accepts single compact receipts. It does not accept the batched receipts of the Batches section of `vtr/spec.md`.
+- `TRPAgentExecutor` judges the inbound task, and the caller's own gate judges what the wrapped agent returns.
+- `VTRVerifier` accepts single compact receipts and does not accept the batched receipts of the Batches section of `vtr/spec.md`.
 - `VTRVerifier` checks what a receipt says against the trusted profile and the exchange. It does not re-run the remote agent's evaluation, because the caller never sees the remote agent's evidence.
 - `TRPAgentExecutor` signs receipts into the remote agent's own log when its gate has a receipt key, and it does not return them to the caller in the task metadata.

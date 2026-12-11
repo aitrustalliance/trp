@@ -1,6 +1,6 @@
 # AARM Interoperability Adapter
 
-`aarm_trp.py` connects TRP (Trust Requirements Profile) and VTR (Verifiable Trust Receipt) with AARM, the Autonomous Action Runtime Management specification. An AARM system intercepts each action an AI agent takes and decides it with `ALLOW`, `DENY`, `MODIFY`, `STEP_UP` or `DEFER` before it runs. It signs a receipt for every action. The adapter reads AARM records into TRP evidence and VTR receipts, and it writes a TRP evaluation as an AARM decision record. It follows the AARM documentation in the `aarm-dev/docs` repository at commit `8eff208` of 2026-05-25 and the paper arXiv 2602.09433v1. `docs/aarm-alignment.md` maps the AARM components onto TRP and VTR.
+`aarm_trp.py` connects TRP (Trust Requirements Profile) and VTR (Verifiable Trust Receipt) with AARM, the Autonomous Action Runtime Management specification. An AARM system intercepts each action an AI agent takes and decides it with `ALLOW`, `DENY`, `MODIFY`, `STEP_UP` or `DEFER` before it runs, and it signs a receipt for every action. The adapter reads AARM records into TRP evidence and VTR receipts, and it writes a TRP evaluation as an AARM decision record. It follows the AARM documentation in the `aarm-dev/docs` repository at commit `8eff208` of 2026-05-25 and the paper arXiv 2602.09433v1. `docs/aarm-alignment.md` maps the AARM components onto TRP and VTR.
 
 ## Use
 
@@ -13,7 +13,7 @@ python adapters/aarm/aarm_trp.py decision --profile adapters/aarm/profiles/aarm-
   --evidence evidence.json > decision.json
 ```
 
-An input file carries one JSON record, a JSON array of records or JSON Lines. `evidence` prints one evidence object for one record and one line of JSON per record for several. `--aarm-key KEY_ID=PATH` names a PEM public key the AARM system publishes for receipt signatures, under the `key_id` its receipts carry. `receipts` prints one compact JWS per record, and each receipt after the first names the one before it in `prev`. The adapter exits 2 with a message on standard error when it cannot read its input.
+An input file carries one JSON record, a JSON array of records or JSON Lines. `evidence` prints one evidence object for one record and one line of JSON per record for several. `--aarm-key KEY_ID=PATH` names a PEM (Privacy-Enhanced Mail) public key the AARM system publishes for receipt signatures, under the `key_id` its receipts carry. `receipts` prints one compact JWS (JSON Web Signature) per record, and each receipt after the first names the one before it in `prev`. The adapter exits 2 with a message on standard error when it cannot read its input.
 
 ## Records Read
 
@@ -80,7 +80,7 @@ TRP has no outcome that changes an action's parameters, so the export never writ
 
 ## Signatures
 
-The AARM documentation signs a receipt with Ed25519 over Python's `json.dumps` of every member except `signature`, with sorted keys and no spaces, and encodes the signature in standard base64. The adapter checks a receipt the same way, with two differences. It refuses a signature value that is not strict base64, where the documentation's verifier would drop the characters it cannot read. It reports an algorithm other than Ed25519 as unchecked and leaves `aarm_signature_valid` out, since the documentation names ECDSA P-256 and RSA as allowed and gives no signing code for them. An unknown `key_id` gives `false`, as the documentation's verifier does.
+The AARM documentation signs a receipt with Ed25519 over Python's `json.dumps` of every member except `signature`, with sorted keys and no spaces, and encodes the signature in standard base64. The adapter checks a receipt the same way, with two differences. It refuses a signature value that is not strict base64, where the documentation's verifier would drop the characters it cannot read. It reports an algorithm other than Ed25519 as unchecked and leaves `aarm_signature_valid` out, since the documentation names ECDSA (Elliptic Curve Digital Signature Algorithm) P-256 and RSA as allowed and gives no signing code for them. An unknown `key_id` gives `false`, as the documentation's verifier does.
 
 ## Documentation Gaps
 
@@ -93,7 +93,7 @@ The AARM documentation signs a receipt with Ed25519 over Python's `json.dumps` o
 
 ## Starter Profile
 
-`profiles/aarm-mediated-action.trp.json` halts the agent when a receipt shows an action that ran without authorization or a signature that fails. A broken delegation halts it too. It sends the record to review when the receipt is unsigned, binds no policy version or hash, carries an unknown decision or has malformed fields. The identity levels the receipt binds are a scored signal. The injection score and the decision confidence are scored signals too, left out when a receipt carries none. Without the AARM system's public keys the signature rule stays inconclusive, so the assessment of a signed receipt is incomplete.
+`profiles/aarm-mediated-action.trp.json` halts the agent when a receipt shows an action that ran without authorization, a signature that fails or a broken delegation. It sends the record to review when the receipt is unsigned, binds no policy version or hash, carries an unknown decision or has malformed fields. The identity levels the receipt binds, the injection score and the decision confidence are scored signals, and the last two are left out when a receipt carries none. Without the AARM system's public keys the signature rule stays inconclusive, so the assessment of a signed receipt is incomplete.
 
 ## License
 

@@ -2,7 +2,7 @@
 
 `msagt_trp.py` reads the records the Microsoft Agent Governance Toolkit (AGT) writes about an AI agent and turns them into TRP (Trust Requirements Profile) evidence. Both reference evaluators and the Verifiable Trust Receipt (VTR) emitter then judge the agent against any profile that declares those fields. The toolkit decides each action at runtime, and TRP judges whether the record of those decisions meets a profile.
 
-The flight recorder format is Proven. The check runs the adapter on every `audit_log` row the toolkit's own `FlightRecorder` wrote in one run of version 5.0.0 at commit `6b2e03f`, and the adapter verifies that recording's hash chain and content hashes. The other formats are Built. The adapter converts them as the toolkit documents them at the same commit and passes its checks on samples copied from that documentation, with no record from a running toolkit.
+The flight recorder format is Proven, since the check runs the adapter on every `audit_log` row the toolkit's own `FlightRecorder` wrote in one run of version 5.0.0 at commit `6b2e03f`, and the adapter verifies that recording's hash chain and content hashes. The other formats are Built, meaning the adapter converts them as the toolkit documents them at the same commit and passes its checks on samples copied from that documentation, with no record from a running toolkit.
 
 ## Records Read
 
@@ -50,11 +50,11 @@ The recording in `fixtures/flight-recorder-audit-log.json` contains four traces 
 
 Section 4.4 of the audit specification hashes nine fields of an Agent Mesh entry with SHA-256. The adapter recomputes that hash for every Agent Mesh entry in input order and checks each `previous_hash` against the entry before it. It checks the whole chain even when `--agent` narrows everything else, since the chain links entries of every agent. The first entry's `previous_hash` is not checked, because a log segment can start partway through a chain.
 
-The documentation and the code differ on one detail. Section 4.4 asks for JSON with no extra whitespace, and `AuditEntry.compute_hash` in `agent-governance-python/agent-mesh/src/agentmesh/governance/audit.py` at the same commit calls `json.dumps(data, sort_keys=True)`, which writes a space after each comma and colon. The adapter accepts a stored hash that matches either form. Both forms hash the timestamp as Python's `datetime.isoformat()` writes it.
+The documentation and the code differ on one detail, where Section 4.4 asks for JSON with no extra whitespace and `AuditEntry.compute_hash` in `agent-governance-python/agent-mesh/src/agentmesh/governance/audit.py` at the same commit calls `json.dumps(data, sort_keys=True)`, which writes a space after each comma and colon. The adapter accepts a stored hash that matches either form. Both forms hash the timestamp as Python's `datetime.isoformat()` writes it.
 
 ## Documentation Gaps
 
-- These gaps cover the documented formats. The flight recorder format comes from rows the toolkit recorded, so it has none of them.
+- These gaps cover the documented formats, and the flight recorder format, which comes from rows the toolkit recorded, has none of them.
 - The Agent Mesh sample in Appendix A.3 carries a `previous_hash` equal to the SHA-256 of empty input and an `entry_hash` equal to the SHA3-256 of empty input. Neither is the Section 4.4 hash of that entry, so the adapter reports the documented chain as broken. A chain recorded from a running toolkit is the evidence that would show the hash check agrees with the toolkit.
 - The Agent Hypervisor specification lists the `KillResult` fields with Python types such as `datetime` and `KillReason`, and the audit specification names the `AGENT_KILLED` event with `kill_reason` only as a typical payload field. Neither document shows a serialized kill switch record, so the adapter does not read one. A kill switch record counts toward `msagt_unrecognized_records`, and the example profile sends the agent to review.
 - The trust score record in Section 9.3 of the AgentMesh Identity and Trust specification lists `dimensions` as a map and `calculated_at` as a datetime with no serialized form. The adapter reads the Studio `TrustScoreItem`, whose OpenAPI schema is exact. The documentation shows no complete `TrustScoreItem`, so the check builds one from the example value of each property.
@@ -71,7 +71,7 @@ The documentation and the code differ on one detail. Section 4.4 asks for JSON w
 | `msagt_trp.py` | The adapter, Python standard library only |
 | `profiles/msagt-governed-agent.trp.json` | Example profile for an agent the toolkit governs |
 | `fixtures/flight-recorder-audit-log.json` | Every `audit_log` row from one run of the toolkit's `FlightRecorder`, with its `verify_integrity` result, byte for byte |
-| `fixtures/flight-recorder-runner.py` | The script that made the recording. No check runs it |
+| `fixtures/flight-recorder-runner.py` | The script that made the recording, which no check runs |
 | `fixtures/*.json`, `fixtures/*.yaml` | The other fixtures, samples copied verbatim from the toolkit documentation |
 | `fixtures/sources.json` | Source, commit, status and copy method of each fixture, with the runner command for the recording |
 

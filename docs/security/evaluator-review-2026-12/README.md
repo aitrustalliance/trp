@@ -1,14 +1,14 @@
 # Reference Evaluator Security Review, December 2026
 
-Status. Published with TRP 0.7.0 under the coordinated disclosure terms in SECURITY.md, once the fixes shipped in that release.
+Status. Published with Trust Requirements Profile (TRP) 0.7.0 under the coordinated disclosure terms in SECURITY.md, once the fixes shipped in that release.
 
-Fix status. Every high, medium and low finding, SR-01 to SR-16, is fixed in TRP 0.7.0. Rerun against the profiles and evidence files that `make_cases.py` writes, all 858 pairs now give the same output from both evaluators or are refused by both with the same message, and every receipt case in `vtr_cases.py` gets the same answer from both verifiers. The informational findings SR-17 to SR-21 are addressed in the same release. For SR-20 the receipt libraries now sign with low S and the VTR specification requires it of issuers, while both verifiers still accept the high-S twin in case 4 so that receipts issued earlier keep verifying. Relying parties identify a receipt by its claims digest, which the twin shares.
+Fix status. Every high, medium and low finding, SR-01 to SR-16, is fixed in TRP 0.7.0. Rerun against the profiles and evidence files that `make_cases.py` writes, all 858 pairs now give the same output from both evaluators or are refused by both with the same message, and every receipt case in `vtr_cases.py` gets the same answer from both verifiers. The informational findings SR-17 to SR-21 are addressed in the same release. For SR-20 the receipt libraries now sign with low S and the Verifiable Trust Receipt (VTR) specification requires it of issuers, while both verifiers still accept the high-S twin in case 4 so that receipts issued earlier keep verifying. Relying parties identify a receipt by its claims digest, which the twin shares.
 
-This review covers the two reference evaluators, `tools/evaluate.py` and `tools/evaluate.js`, and the Verifiable Trust Receipt (VTR) libraries under `vtr/tools/`. It was run read only against TRP 0.6.0 at commit afe548a on 2026-12-11. The scripts in this folder rebuild every test input and rerun every check.
+This review covers the two reference evaluators, `tools/evaluate.py` and `tools/evaluate.js`, and the VTR libraries under `vtr/tools/`. It was run read only against TRP 0.6.0 at commit afe548a on 2026-12-11. The scripts in this folder rebuild every test input and rerun every check.
 
 ## Summary
 
-The two evaluators agree on every input in the repository's own suites, and the baseline is clean.
+The two evaluators agree on every input in the repository's own suites.
 
 | Suite | Result |
 | :-- | :-- |
@@ -16,17 +16,17 @@ The two evaluators agree on every input in the repository's own suites, and the 
 | `tests/cross_evaluator_check.py` | 281 of 281 outputs agree, 280 of 280 result hashes agree |
 | `tests/vtr_check.py` | 188 checks passed |
 
-Canonical JSON matched across both languages on 23,497 fuzzed values, and half-to-even rounding matched on 50,001. Neither evaluator builds a file path from input, both refuse `extends` outright, and no global prototype pollution is reachable in Node.js.
+Canonical JSON matched across both languages on 23,497 fuzzed values, and half-to-even rounding matched on 50,001. Neither evaluator builds a file path from input or accepts `extends`, and no global prototype pollution is reachable in Node.js.
 
-The problems sit at the edges the suites never exercise.
+The findings involve input that the suites do not exercise.
 
-- **SR-01 is high.** Integers beyond 2^53 change hard rule outcomes. On a schema-valid profile the Node.js evaluator skips a `halt` that Python fires, and the Node.js receipt verifier accepts a receipt for evidence that differs from what was signed.
-- **SR-02 to SR-05 are medium.** The schema accepts profiles that Sections 3.3 and 4 call invalid, neither evaluator validates a profile before evaluating it, and in each case the result fails open toward a better standing.
-- **SR-06 to SR-16 are low**, and **SR-17 to SR-21 are informational.** These are mostly places where the Python and Node.js code disagree on unusual input, which matters because the specification promises the same result for the same input.
+- **SR-01 (high)** Integers beyond 2^53 change hard rule outcomes. On a schema-valid profile the Node.js evaluator skips a `halt` that Python fires, and the Node.js receipt verifier accepts a receipt for evidence that differs from what was signed.
+- **SR-02 to SR-05 (medium)** The schema accepts profiles that Sections 3.3 and 4 call invalid and neither evaluator validates a profile before evaluating it, so in each case the result fails open toward a better standing.
+- **SR-06 to SR-16 (low) and SR-17 to SR-21 (informational)** These are mostly places where the Python and Node.js code disagree on unusual input, which matters because the specification promises the same result for the same input.
 
 Test environment was Python 3.13.18, Node.js 22.23.5, jsonschema 4.26.0 and cryptography 50.0.1.
 
-## How To Reproduce
+## Reproduction
 
 Run these from this folder, with the repository root as the argument. `make_cases.py` writes about 8 MB of inputs to `cases/`, which git ignores.
 
@@ -40,7 +40,7 @@ python3 -I -B round_fuzz.py $R
 ./repro_profile_path.sh $R
 ```
 
-`run_pair.py` runs both evaluators on one profile and one evidence file, prints the schema verdict and lists every difference. `vtr_cases.py` and `node_verify.js` sign test receipts with the public test vector key under `vtr/vectors` and run both verifiers. `repro_profile_path.sh` works on a temporary copy of the repository and deletes it.
+`run_pair.py` runs both evaluators on one profile and one evidence file and prints the schema verdict with every difference. `vtr_cases.py` and `node_verify.js` sign test receipts with the public test vector key under `vtr/vectors` and run both verifiers. `repro_profile_path.sh` works on a temporary copy of the repository and deletes it.
 
 ## Findings
 
@@ -65,7 +65,7 @@ python3 -I -B round_fuzz.py $R
 | SR-17 | Informational | With one band, a fired halt still reports response full |
 | SR-18 | Informational | With duplicate JSON keys the last one wins |
 | SR-19 | Informational | Neither the MAJOR version nor the validity window is checked |
-| SR-20 | Informational | ECDSA signatures are malleable and JWK members go unchecked |
+| SR-20 | Informational | Elliptic Curve Digital Signature Algorithm (ECDSA) signatures are malleable and JSON Web Key (JWK) members go unchecked |
 | SR-21 | Informational | Exact string match without Unicode normalization |
 
 ### SR-01 Integers Beyond 2^53 Change Hard Rule Outcomes And Evidence Binding
@@ -88,9 +88,9 @@ What happens
 - **Receipt case 6** A receipt signed over a count ending in 992 verifies in Node.js against evidence ending in 993. Python reports that the integer cannot be canonicalized.
 - **Receipt case 6b** Node.js accepts a `meets` receipt for evidence on which Python fires `halt`.
 
-Expected. Both evaluators give identical output for the same input, `equals` and `not_equals` match exactly (Section 3.4), and `evidence_digest` binds the exact evidence.
+Expected. Both evaluators give identical output for the same input and `equals` and `not_equals` match exactly (Section 3.4). The `evidence_digest` binds the exact evidence.
 
-Fix. Treat any integer whose magnitude exceeds 2^53 as a type mismatch in both evaluators, which makes the rule or signal inconclusive. In Python this goes in `value_type`. In Node.js it needs a parse step that sees the literal text. Reject such operands in profiles, have both verifiers refuse evidence that contains them, and state the range in Section 3.4.
+Fix. Treat any integer whose magnitude exceeds 2^53 as a type mismatch in both evaluators, which makes the rule or signal inconclusive. In Python this goes in `value_type`, and in Node.js it needs a parse step that sees the literal text. Reject such operands in profiles and have both verifiers refuse evidence that contains them, then state the range in Section 3.4.
 
 ### SR-02 The Schema Accepts A Profile With No Requirements
 
@@ -104,7 +104,7 @@ What happens. The schema calls the profile valid, and both evaluators return `go
 
 Expected. Section 3.3 says at least one scored signal MUST be present, and a consumer MUST reject an invalid document.
 
-Fix. Add `scored_signals` to `required` with `"minItems": 1`, have both evaluators refuse a profile with no signals, and add an invalid test profile.
+Fix. Add `scored_signals` to `required` with `"minItems": 1` and have both evaluators refuse a profile with no signals. Add an invalid test profile for the case.
 
 ### SR-03 A Duplicate Weight 0 Signal Disables The Real Signal
 
@@ -166,11 +166,11 @@ Severity low. `vtr/tools/vtr.py` lines 181 and 249 sort by code point, and `vtr/
 
 ### SR-07 Node.js VTR Reads Signal Results Through The Prototype Chain
 
-Severity low. `vtr/tools/vtr_verify.js` lines 90 to 93. With a signal named `constructor` that the evidence lacks (`vtr_cases.py` cases 2a and 2b), Node.js rejects an honest Python receipt and accepts a forged one that claims `constructor` satisfied with coverage 1.0. Python rejects the forgery. The same happens with any Object.prototype member name, standing is unchanged, and it needs the relying party's profile to use such a name. Use a `Map` or `Object.hasOwn`.
+Severity low. `vtr/tools/vtr_verify.js` lines 90 to 93. With a signal named `constructor` that the evidence lacks (`vtr_cases.py` cases 2a and 2b), Node.js rejects an honest Python receipt and accepts a forged one that claims `constructor` satisfied with coverage 1.0. Python rejects the forgery. The same happens with any Object.prototype member name. Standing is unchanged, and it needs the relying party's profile to use such a name. Use a `Map` or `Object.hasOwn`.
 
 ### SR-08 Python VTR Accepts Base64url That Is Not Canonical
 
-Severity low. `vtr/tools/vtr.py` lines 111 to 114. A signature segment in the standard base64 alphabet, or with junk characters inserted (`vtr_cases.py` cases 3b and 3d), verifies in Python and fails in Node.js. The claims cannot change because the header and payload are checked for canonical form, so only the JWS string is malleable. Require `[A-Za-z0-9_-]` and a valid length before decoding.
+Severity low. `vtr/tools/vtr.py` lines 111 to 114. A signature segment in the standard base64 alphabet, or with junk characters inserted (`vtr_cases.py` cases 3b and 3d), verifies in Python and fails in Node.js. The claims cannot change because the header and payload are checked for canonical form, so only the JSON Web Signature (JWS) string is malleable. Require `[A-Za-z0-9_-]` and a valid length before decoding.
 
 ### SR-09 The VTR Verifiers Disagree On Some Encodings
 
@@ -200,7 +200,7 @@ Severity low. `tools/evaluate.py` lines 143 to 156, 235 to 236 and 568 to 569, a
 - A weight of 1e309 crashes both evaluators on every evaluation.
 - Thresholds of -1e308 and 1e308 with a value of 1e308 give a NaN severity, which Python reports as `failing` and which crashes Node.js.
 
-Raise on these tokens in Python with `parse_constant`, reject numbers in a profile that are not finite, and treat a NaN severity as 1.
+Raise on these tokens in Python with `parse_constant` and reject numbers in a profile that are not finite. Treat a NaN severity as 1.
 
 ### SR-12 Evidence Is Not Required To Be An Object
 
@@ -208,11 +208,11 @@ Severity low. `tools/evaluate.py` lines 181 and 375, and `tools/evaluate.js` lin
 
 ### SR-13 Object.prototype Names Break Node.js Band, Drift And Sample Handling
 
-Severity low. `tools/evaluate.js` lines 82 to 85, 195 to 198, 420, 424 to 433 and 455 to 464. A schema-valid band named `constructor` crashes Node.js where Python reports response `unknown`. A `__proto__` band gives response `{}`, a `__proto__` drift signal disappears from the Node.js output, and `--generate-sample` drops a `__proto__` signal. Object.prototype itself is never polluted. Use `Map`, or `Object.create(null)` with `Object.hasOwn`.
+Severity low. `tools/evaluate.js` lines 82 to 85, 195 to 198, 420, 424 to 433 and 455 to 464. A schema-valid band named `constructor` crashes Node.js where Python reports response `unknown`. A `__proto__` band gives response `{}`, and a `__proto__` drift signal disappears from the Node.js output. The `--generate-sample` option also drops a `__proto__` signal. Object.prototype itself is never polluted. Use `Map`, or `Object.create(null)` with `Object.hasOwn`.
 
 ### SR-14 Deep Nesting Crashes Python Only
 
-Severity low. `tools/evaluate.py` lines 235 to 236 and 568 to 569. 200,000 nested arrays inside an `x_` extension, which Section 7 says consumers ignore, or inside an evidence member nobody reads, raise RecursionError in Python while Node.js evaluates normally. Set one documented nesting limit in both evaluators.
+Severity low. `tools/evaluate.py` lines 235 to 236 and 568 to 569. 200,000 nested arrays inside an `x_` extension, which Section 7 says consumers ignore, or inside an unused evidence member, raise RecursionError in Python while Node.js evaluates normally. Set one documented nesting limit in both evaluators.
 
 ### SR-15 The Drift Lookup Is Quadratic
 
@@ -220,7 +220,7 @@ Severity low. `tools/evaluate.py` line 410 tests membership in a tuple and `tool
 
 ### SR-16 The Conformance Harness Reads Outside The Repository
 
-Severity low. `tests/run_conformance.py` lines 207 to 212. An absolute `_profile` path, or one that starts with `../`, loads a profile from outside the repository copy. Only the test harness is affected, and on a CI runner it can read any JSON file. Reject absolute paths, require the resolved path to sit inside the project root and keep bare names inside `tests/profiles/valid`.
+Severity low. `tests/run_conformance.py` lines 207 to 212. An absolute `_profile` path, or one that starts with `../`, loads a profile from outside the repository copy. Only the test harness is affected, and on a CI runner it can read any JSON file. Reject absolute paths and require the resolved path to be inside the project root, with bare names resolved inside `tests/profiles/valid`.
 
 ### SR-17 With One Band, A Fired Halt Still Reports Response Full
 
@@ -240,9 +240,9 @@ Informational. `vtr/tools/vtr.py` lines 310 to 317 and 346 to 361, and `vtr/tool
 
 ### SR-21 Exact String Match Without Unicode Normalization
 
-Informational. `equals` does not fire on an NFD or compatibility spelling of its operand. This follows Section 3.4 and both evaluators agree. Advise profile authors to write string rules as `not_equals` allowlists, or require NFC in evidence.
+Informational. `equals` does not fire on a Unicode Normalization Form D (NFD) or compatibility spelling of its operand. This follows Section 3.4 and both evaluators agree. Advise profile authors to write string rules as `not_equals` allowlists, or require Normalization Form C (NFC) in evidence.
 
-## Checked And Found Sound
+## Passed Checks
 
 - **Path handling in the evaluators** Neither evaluator joins a path from input. `extends` is refused on key presence, including `"extends": null`, with exit code 2, so there is no inheritance chain or cycle to attack. Node.js uses `hasOwnProperty`, so a JSON `__proto__` cannot hide `extends`.
 - **Node.js evidence lookups** They use `hasOwnProperty`, and every write keyed by input goes to a fresh local object, so no global prototype pollution is reachable.
@@ -252,7 +252,7 @@ Informational. `equals` does not fire on an NFD or compatibility spelling of its
 - **Byte order mark** Both evaluators refuse it.
 - **Regular expressions** The schema patterns have no nested quantifiers, so there is no catastrophic backtracking.
 - **VTR verifiers** Both allow only ES256, Ed25519 and EdDSA and refuse `none` and HS256. Both require exactly `alg`, `kid` and `typ` with the exact `typ`, check the `kid` thumbprint, match the key type to `alg`, require a 64-byte signature, verify over the exact signing input, require canonical header and payload, reject unknown claims, and recompute every digest and the determination.
-- **Merkle batches** They use RFC 9162 domain separation, and altered paths, foreign leaves and mismatched tree sizes are refused.
+- **Merkle batches** They use Request for Comments (RFC) 9162 domain separation, and altered paths, foreign leaves and mismatched tree sizes are refused.
 - **Keys and failure mode** P-256 points are validated, and unexpected exceptions end in a non-zero exit, so the command line fails closed.
 
 Not reviewed. `tools/trp_oscal.py` and the adapters under `adapters/`, since neither evaluator loads them.

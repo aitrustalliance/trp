@@ -1,18 +1,18 @@
 # TRP Conformance Test Suite
 
 This directory contains the conformance test suite for the Trust Requirements
-Profile specification. The suite validates that TRP profiles conform to the
+Profile (TRP) specification. The suite validates that TRP profiles conform to the
 published JSON Schema and that the reference evaluator produces deterministic,
 expected results for known inputs.
 
-## Running The Tests
+## Usage
 
 ```shell
 pip install jsonschema
 python tests/run_conformance.py --verbose
 ```
 
-## What The Suite Tests
+## Test Groups
 
 ### 1. Schema Conformance (Valid Profiles)
 
@@ -26,8 +26,8 @@ Files in `profiles/valid/` must pass JSON Schema validation against
 | `with-extension.json` | Profile inheritance via the `extends` field. The schema accepts it, and the reference evaluators must reject it (group 5). |
 | `uri-extension-keys.json` | Extension keys in both forms, `x_` and URI-namespaced (`https://` and `urn:`). |
 | `subject-type-uri.json` | A `scope.subject_type` given as an `https://` URI under a namespace its owner controls. |
-| `subject-type-urn.json` | A `scope.subject_type` given as a `urn:` URN. |
-| `tenant-allowlist.json` | A hard rule whose value is exactly 2^53, the largest integer both evaluators hold exactly. |
+| `subject-type-urn.json` | A `scope.subject_type` given as a `urn:` Uniform Resource Name (URN). |
+| `tenant-allowlist.json` | A hard rule whose value is exactly 2^53, the largest integer both evaluators represent exactly. |
 | `prototype-names.json` | Band, signal and drift names `constructor` and `__proto__`, which match JavaScript object members. |
 | `wide-thresholds.json` | Thresholds of -1e308 and 1e308, whose difference overflows a double. |
 | `single-band.json` | One band, acceptable, that every response maps to full, with a halt rule on `pii-detected`. |
@@ -121,10 +121,10 @@ them to reject any profile that uses it. Every valid profile that declares
 Every key in `extensions/registry.json` starts with `x_`, keys are unique,
 and each status is `reserved`, `active` or `retired`.
 
-### 7. Both Evaluators Refuse Invalid Profiles
+### 7. Invalid Profile Refusal
 
-A consumer MUST reject an invalid document. Both reference evaluators must
-exit with code 2 and write the same message for every profile in
+Because a consumer MUST reject an invalid document, both reference evaluators
+must exit with code 2 and write the same message for every profile in
 `profiles/invalid/` and every profile in `profiles/refused/`. Profiles in
 `profiles/refused/` pass the schema and break a rule it cannot express.
 
@@ -139,16 +139,16 @@ exit with code 2 and write the same message for every profile in
 | `undeclared-drift-signal.json` | Drift names a signal that is never declared (Section 4). |
 | `critical-on-safe-side.json` | A critical threshold on the safe side of its warning threshold (Section 3.3). |
 | `rule-value-beyond-2-53.json` | A hard rule value that is an integer beyond 2^53 (Section 3.4). |
-| `lone-surrogate.json` | A unit that holds a lone surrogate, half of a UTF-16 character pair with no partner, which has no UTF-8 form (Section 2). |
+| `lone-surrogate.json` | A `unit` field that contains a lone surrogate, half of a UTF-16 character pair with no partner, which has no UTF-8 form (Section 2). |
 | `duplicate-member.json` | An object that repeats the member name `trp_id` (Section 2). |
 | `unsupported-spec-version.json` | A `spec_version` of 1.0, which the reference evaluators do not support (Section 3.1). |
 
-The same group sends eight kinds of unreadable evidence, an array, NaN,
-Infinity, invalid UTF-8, a byte order mark, a trailing comma, a lone
-surrogate and a repeated member name, and requires exit code 2 and the same message from both
-evaluators.
+The same group sends eight kinds of unreadable evidence, which are an array,
+not a number (NaN), Infinity, invalid UTF-8, a byte order mark, a trailing
+comma, a lone surrogate and a repeated member name, and requires exit code 2
+and the same message from both evaluators.
 
-### 8. Evidence Files Name Profiles Inside The Repository
+### 8. Evidence Profile Paths
 
 An evidence file's `_profile` is a bare file name in `profiles/valid/` or a
 path from the repository root. The harness refuses an absolute path or one
@@ -166,21 +166,21 @@ the determination.
 ## Scored Signal Value Types Outside JSON
 
 `scored_signal_types_check.py` covers the scored signal values no evidence
-file can carry. Not a number (NaN) and infinity have no JSON form and reach an evaluator
+file can carry. NaN and infinity have no JSON form and reach an evaluator
 only from a caller that passes values in memory, and a JSON number such as
 `1e400` is read as infinity by each language's own parser. The check passes
 these to the Python and Node.js evaluators, and both must report a type
 mismatch and write the same `result_hash`. It also confirms that a
 declared signal named after an inherited object member, such as
 `constructor`, is absent unless the evidence carries it, and that a hard
-rule field holding an integer too large for a double leaves the rule
+rule field with an integer too large for a double leaves the rule
 inconclusive. It needs Node.js 18 or later.
 
 ```shell
 python tests/scored_signal_types_check.py
 ```
 
-## Adding New Tests
+## New Tests
 
 **New valid profile:** Add a `.json` file to `profiles/valid/`. It must pass
 schema validation.
