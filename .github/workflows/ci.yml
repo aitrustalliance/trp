@@ -174,8 +174,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install the schema validator
-        run: pip install jsonschema
+      - name: Install the schema validator and the receipt signer
+        run: pip install jsonschema cryptography
       - name: garak red-team report adapter
         run: python tests/garak_check.py
       - name: Microsoft Agent Governance Toolkit adapter
@@ -216,7 +216,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ${{ matrix.framework }}
-        run: pip install jsonschema ${{ matrix.install }}
+        run: pip install jsonschema cryptography ${{ matrix.install }}
       - name: Run the framework through the TRP gate with a scripted model
         run: PYTHONPATH=adapters/frameworks python tests/frameworks/${{ matrix.framework }}_check.py
 
@@ -246,7 +246,7 @@ jobs:
       - name: Install the wheel with the ag2 extra in a clean environment
         run: |
           python -m venv "$RUNNER_TEMP/fresh"
-          "$RUNNER_TEMP/fresh/bin/pip" install "$(ls "$RUNNER_TEMP"/dist/*.whl)[ag2]"
+          "$RUNNER_TEMP/fresh/bin/pip" install "$(ls "$RUNNER_TEMP"/dist/*.whl)[ag2,receipts]"
       - name: Run the AG2 check against the installed package
         working-directory: ${{ runner.temp }}
         run: TRP_INSTALLED_PACKAGE=1 "$RUNNER_TEMP/fresh/bin/python" "$GITHUB_WORKSPACE/tests/frameworks/ag2_check.py"
