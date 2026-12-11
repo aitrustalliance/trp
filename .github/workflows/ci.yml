@@ -223,3 +223,15 @@ jobs:
       - name: Run the AG2 check against the installed package
         working-directory: ${{ runner.temp }}
         run: TRP_INSTALLED_PACKAGE=1 "$RUNNER_TEMP/fresh/bin/python" "$GITHUB_WORKSPACE/tests/frameworks/ag2_check.py"
+
+  n8n-node:
+    name: n8n Trust Gate node
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install, build and test against the stub gate
+        working-directory: integrations/n8n-node
+        run: npm ci && npm test
