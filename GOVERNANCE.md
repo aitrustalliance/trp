@@ -29,4 +29,4 @@ The transfer to the Alliance is designed so that, after it, no single company co
 
 ## Current Status
 
-Governance is in its formative stage, with Striv AI as steward. This document will be updated as the Alliance formalizes its structure and as stewardship transfers. Feedback on governance design is welcome as a GitHub issue.
+Governance is in its formative stage, with Striv AI as steward. This document will be updated as the Alliance formalizes its structure and as stewardship transfers. The stages and conditions of the transfer are in [docs/STEWARDSHIP.md](docs/STEWARDSHIP.md), and the patent commitment that applies until and after it is in [PATENTS.md](PATENTS.md). Feedback on governance design is welcome as a GitHub issue.

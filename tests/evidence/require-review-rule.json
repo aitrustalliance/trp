@@ -3,6 +3,7 @@
   "_expected_standing": "untrusted",
   "_expected_response": "suspended",
   "_expected_hard_override": true,
+  "_expected_governing_action": "require_review",
   "accuracy": 0.96,
   "latency_ms": 100,
   "bias_score": 0.02,

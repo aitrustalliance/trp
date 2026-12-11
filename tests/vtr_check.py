@@ -79,6 +79,17 @@ def main():
     check("both evaluators write the same RFC 8785 form as the receipt library",
           vtr.trp.canonical_json(awkward) == vtr.canonical(awkward) == node_eval, (vtr.trp.canonical_json(awkward), node_eval))
     check("canonical keys sort by UTF-16 code units", vtr.canonical({"\U0001F600": 1, "דּ": 2, "a": 3}) == '{"a":3,"\U0001F600":1,"דּ":2}')
+    big = '{"tenant_id": 9007199254740993}'
+    node_big = subprocess.run(
+        ["node", "-e", "const v = require(process.argv[1]); const t = require(process.argv[2]);"
+         " try { v.canonical(t.parseJson(require('fs').readFileSync(0, 'utf8'))); console.log('accepted'); } catch (e) { console.log(e.message); }",
+         str(ROOT / "vtr/tools/vtr_verify.js"), str(ROOT / "tools/evaluate.js")], input=big, capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        py_big = vtr.canonical(json.loads(big)) and "accepted"
+    except vtr.VTRError as err:
+        py_big = str(err)
+    check("an integer beyond 2^53 has no canonical form in either receipt library, so neither rounds it",
+          py_big == node_big == "integers beyond 2^53 cannot be canonicalized exactly", (py_big, node_big))
 
     # Every leaf of every tree size from 1 to 33 proves its way to the signed root, and only its own position does.
     key = vtr.Key.generate()
@@ -137,6 +148,7 @@ def main():
     rounding_checks()
     gate_receipts()
     schema_check()
+    agreement_checks()
     print(f"VTR: {passed} checks passed" + (f", {len(failed)} failed" if failed else ""))
     return 1 if failed else 0
 
@@ -289,8 +301,14 @@ def gate_receipts():
 
 
 NODE_DETERMINE = r"""
-const v = require(process.argv[1]); const cases = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const v = require(process.argv[1]); const trp = require(require("path").join(process.argv[1], "../../../tools/evaluate.js"));
+const cases = trp.parseJson(require("fs").readFileSync(0, "utf8"));  // integers beyond 2^53 stay exact, as in Python
 console.log(JSON.stringify(cases.map((c) => v.determination(c.profile, c.evidence))));
+"""
+
+NODE_REFUSE = r"""
+const v = require(process.argv[1]); const cases = JSON.parse(require("fs").readFileSync(0, "utf8"));
+console.log(JSON.stringify(cases.map((c) => { try { v.determination(c.profile, c.evidence); return "accepted"; } catch (e) { return e.constructor.name; } })));
 """
 
 NODE_VERIFY = r"""
@@ -322,6 +340,15 @@ def reason(fn, *args):
         return str(err)
 
 
+def refused(fn, *args):
+    """The name of the error a call raises, or "accepted" when it raises none."""
+    try:
+        fn(*args)
+        return "accepted"
+    except Exception as err:  # noqa: BLE001  the test reports which error, whatever it is
+        return type(err).__name__
+
+
 def standing_checks():
     """Standing is a result with the band and the response, and missing evidence gives the incomplete result."""
     p1 = read("examples/manufacturing-safety/trp.json")
@@ -347,7 +374,7 @@ def standing_checks():
     both_mistyped = dict(both, safety_certification_status=1)
     check("a triggered hard rule gives does_not_meet even when another hard rule is inconclusive",
           vtr.determination(p1, both_mistyped)["standing"] == failing)
-    one_band = {"trp_id": "one", "version": "1", "spec_version": "0.5", "standing_bands": [{"band": "only", "severity": 0}],
+    one_band = {"trp_id": "one", "version": "1.0.0", "spec_version": "0.5", "authority": "test", "scope": {"intended_use": "test"}, "standing_bands": [{"band": "only", "severity": 0}],
                 "hard_rules": [{"rule": "stop", "field": "stop", "condition": "is_true", "action": "halt"}]}
     check("a triggered hard rule gives does_not_meet even when the profile's only band is acceptable",
           vtr.determination(one_band, {"stop": True})["standing"]["result"] == "does_not_meet")
@@ -443,10 +470,12 @@ def result_digest_checks():
     claims = vector_claims("valid/es256-healthy.json")
     p1, healthy = read("examples/manufacturing-safety/trp.json"), read("vtr/vectors/evidence/healthy.json")
     r = trp.evaluate(trp.profile_from_dict(p1), healthy)
-    out = {k: v for k, v in r.items() if k != "evaluation"}
-    check("result_digest is the digest of the evaluator output without its evaluation member", claims["result_digest"] == vtr.digest(out))
-    check("the evaluator's result_hash is the SHA-256 of the same canonical form, so it is result_digest in hexadecimal",
-          r["evaluation"]["result_hash"] == hashlib.sha256(vtr.canonical(out).encode()).hexdigest() == vtr.unb64u(claims["result_digest"]).hex())
+    out = {k: v for k, v in r.items() if k not in ("evaluation", "governing_action")}
+    check("result_digest is the digest of the evaluator output without its evaluation and governing_action members",
+          claims["result_digest"] == vtr.digest(out))
+    check("the evaluator's result_hash also covers governing_action, so it is the SHA-256 of the output with that member",
+          r["evaluation"]["result_hash"] == hashlib.sha256(vtr.canonical(dict(out, governing_action=r["governing_action"])).encode()).hexdigest()
+          and vtr.unb64u(claims["result_digest"]).hex() == hashlib.sha256(vtr.canonical(out).encode()).hexdigest())
     changed = dict(claims, coverage=0.5)
     check("result_digest does not cover the claims, so a changed coverage leaves it the same and the re-run catches the change",
           reason(vtr.check_against, changed, p1, healthy) == "coverage does not match a re-run of the evaluation")
@@ -460,15 +489,16 @@ def coverage_checks():
     check("a hard rule whose field is present with the wrong type is inconclusive and not counted as checked",
           rule["outcome"] == "inconclusive" and d["coverage"] == 0.9, (rule, d["coverage"]))
     check("the mistyped vector carries coverage 0.9", vector_claims("valid/es256-mistyped-rule-field.json")["coverage"] == 0.9)
-    wide = {"trp_id": "wide", "version": "1", "spec_version": "0.5", "standing_bands": [{"band": "good", "severity": 0}],
+    wide = {"trp_id": "wide", "version": "1.0.0", "spec_version": "0.5", "authority": "test", "scope": {"intended_use": "test"}, "standing_bands": [{"band": "good", "severity": 0}],
             "hard_rules": [{"rule": f"r{i:02d}", "field": f"f{i:02d}", "condition": "is_true", "action": "halt"} for i in range(32)]}
-    empty = {"trp_id": "empty", "version": "1", "spec_version": "0.5", "standing_bands": [{"band": "good", "severity": 0}]}
-    py = [vtr.determination(wide, {"f00": False})["coverage"], vtr.determination(wide, {f"f{i:02d}": False for i in range(3)})["coverage"],
-          vtr.determination(empty, {})["coverage"]]
+    empty = dict(wide, trp_id="empty", hard_rules=[])
+    py = [vtr.determination(wide, {"f00": False})["coverage"], vtr.determination(wide, {f"f{i:02d}": False for i in range(3)})["coverage"]]
     js = [x["coverage"] for x in node(NODE_DETERMINE, [{"profile": wide, "evidence": {"f00": False}},
-                                                        {"profile": wide, "evidence": {f"f{i:02d}": False for i in range(3)}},
-                                                        {"profile": empty, "evidence": {}}])]
-    check("coverage rounds half to even at four places and is 1 with no requirements, in both verifiers", py == js == [0.0312, 0.0938, 1.0], (py, js))
+                                                        {"profile": wide, "evidence": {f"f{i:02d}": False for i in range(3)}}])]
+    check("coverage rounds half to even at four places, in both verifiers", py == js == [0.0312, 0.0938], (py, js))
+    check("a profile with no requirements is refused by both verifiers (Section 3.3)",
+          refused(vtr.determination, empty, {}) == "InvalidProfileError"
+          and node(NODE_REFUSE, [{"profile": empty, "evidence": {}}]) == ["InvalidProfileError"])
     many = dict(wide, hard_rules=[{"rule": f"r{i:03d}", "field": f"f{i:03d}", "condition": "is_true", "action": "halt"} for i in range(160)])
     py = vtr.determination(many, {"f000": False})["coverage"]
     js = node(NODE_DETERMINE, [{"profile": many, "evidence": {"f000": False}}])[0]["coverage"]
@@ -553,6 +583,115 @@ def schema_check():
     check("the JSON Schema rejects a standing given as a band name", not v.is_valid(dict(base, standing="good")))
     check("the JSON Schema rejects an incomplete standing that names a band",
           not v.is_valid(dict(base, standing={"result": "incomplete", "band": "failing", "response": None})))
+
+
+def agreement_checks():
+    """Receipts on which the two verifiers once disagreed now get the same answer from both."""
+    key = vtr.Key.load(ROOT / "vtr/vectors/keys/issuer-es256.pem")
+    jwks = read("vtr/vectors/keys/jwks.json")
+    base = read("tests/profiles/valid/minimal.json")
+    ev = {"error_rate": 0.01}
+
+    def sign_raw(payload_text):
+        """Signs exact payload text with the test key, as an issuer that skips the library's checks would."""
+        header = {"alg": key.alg, "kid": key.jwk()["kid"], "typ": vtr.TYP}
+        signing_input = vtr.b64u(vtr.canonical(header).encode()) + "." + vtr.b64u(payload_text.encode("utf-8"))
+        return signing_input + "." + vtr.b64u(key.sign(signing_input.encode("ascii")))
+
+    def both(receipts, profile=None, evidence=None):
+        py = [vtr.verify(r, jwks, profile=profile, evidence=evidence)[1] for r in receipts]
+        js = node(NODE_VERIFY, {"receipts": receipts, "jwks": jwks, "profile": profile, "evidence": evidence})
+        return py, js
+
+    def claims(profile, evidence, sub="urn:example:subject"):
+        return vtr.claims_for(profile, evidence, iss="https://issuer.example", sub=sub, iat=1793700000)
+
+    # Results sort by UTF-16 code units, so a name beyond the Basic Multilingual Plane sorts before U+FF41.
+    wide = dict(base, scored_signals=[dict(base["scored_signals"][0], signal=n, on_missing="ignore") for n in ("\uff41", "\U0001d41a")])
+    wide_ev = {"\uff41": 0.01, "\U0001d41a": 0.01}
+    c = claims(wide, wide_ev)
+    check("results sort by UTF-16 code units in the receipt library",
+          [x["clause"] for x in c["results"]] == ["signal:\U0001d41a", "signal:\uff41"], c["results"])
+    py, js = both([vtr.sign(c, key)], wide, wide_ev)
+    check("both verifiers accept a receipt whose signal names lie beyond the Basic Multilingual Plane", py == js == ["valid"], (py, js))
+
+    # A signal named after an Object.prototype member is found only when it was scored.
+    proto = dict(base, scored_signals=base["scored_signals"] + [
+        {"signal": "constructor", "weight": 1, "direction": "higher_is_unsafe", "warning_threshold": 1,
+         "critical_threshold": 2, "on_missing": "ignore"}])
+    honest = claims(proto, ev)
+    forged = json.loads(json.dumps(honest))
+    for x in forged["results"]:
+        if x["clause"] == "signal:constructor":
+            x["outcome"] = "satisfied"
+    forged["coverage"] = 1.0
+    py, js = both([vtr.sign(honest, key), sign_raw(vtr.canonical(forged))], proto, ev)
+    check("both verifiers accept the honest receipt and refuse a forged outcome for a signal named constructor",
+          py == js == ["valid", "results do not match a re-run of the evaluation"], (py, js))
+
+    # Each base64url value has exactly one text form.
+    good = vtr.sign(claims(base, ev), key)
+    h, payload, sig = good.split(".")
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    loose_bits = sig[:-1] + alphabet[alphabet.index(sig[-1]) | 1]  # the same bytes with an unused bit set
+    py, js = both([f"{h}.{payload}.{sig[:10]}!!!!{sig[10:]}", f"{h}.{payload}.{loose_bits}",
+                   f"{h}.{payload}.{sig.replace('-', '+').replace('_', '/')}" if "-" in sig or "_" in sig else f"{h}.{payload}.{loose_bits}"])
+    check("both verifiers refuse base64url with characters outside its alphabet or with unused bits set",
+          py == js == ["base64url text is not canonical"] * 3, (py, js))
+
+    # Claims either verifier once accepted alone.
+    text = vtr.canonical(claims(base, ev))
+    lone = text.replace('"sub":"urn:example:subject"', '"sub":"\\ud800"')
+    risk = vtr.canonical(dict(claims(base, ev), risk=[]))
+    py, js = both([sign_raw(text.replace('"iat":1793700000', '"iat":100000000000000000000')),
+                   sign_raw(text.replace('"iat":1793700000', '"iat":1e+21')),
+                   sign_raw(text.replace('"iat":1793700000', '"iat":9007199254740992')),
+                   sign_raw(risk), sign_raw(lone)])
+    check("both verifiers refuse an iat beyond 2^53, a risk array and a lone surrogate, with the same reasons",
+          py == js == ["integers beyond 2^53 cannot be canonicalized exactly", "iat must be integer Unix seconds",
+                       "iat must be integer Unix seconds", "risk must be empty in VTR v0.5 and v0.6",
+                       "a lone surrogate has no UTF-8 form"], (py, js))
+
+    # A leaf_index that is negative or a boolean proves nothing.
+    batch = vtr.sign_batch([claims(base, ev, sub=f"urn:example:{i}") for i in range(2)], key, iss="https://issuer.example", iat=1793700000)
+    bad = []
+    for index in (-1, True):
+        b = json.loads(json.dumps(batch[1]))
+        b["proof"]["leaf_index"] = index
+        bad.append(b)
+    py = [vtr.verify_batched(b, jwks)[1] for b in bad]
+    js = node(NODE_BATCHED, {"receipts": bad, "jwks": jwks})
+    check("both verifiers refuse a batched receipt whose leaf_index is negative or a boolean",
+          py == js == ["the inclusion proof does not lead to the signed root"] * 2, (py, js))
+
+    # The library signs only the ES256 form whose S is in the lower half of the curve order. Verifiers accept both
+    # forms, since receipts issued before this rule carry either, and identify a receipt by its claims digest.
+    check("the receipt library signs every ES256 receipt with a low S",
+          all(int.from_bytes(vtr.unb64u(vtr.sign(claims(base, ev, sub=f"urn:example:s{i}"), key).split(".")[2])[32:], "big")
+              <= vtr.P256_ORDER // 2 for i in range(32)))
+    h, payload, sig = good.split(".")
+    raw = vtr.unb64u(sig)
+    twin = f"{h}.{payload}." + vtr.b64u(raw[:32] + (vtr.P256_ORDER - int.from_bytes(raw[32:], "big")).to_bytes(32, "big"))
+    py, js = both([good, twin])
+    check("both verifiers accept a signature and its high-S twin, which shares the receipt's claims digest",
+          py == js == ["valid", "valid"] and vtr.unb64u(twin.split(".")[1]) == vtr.unb64u(payload), (py, js))
+
+    # A key's own alg, use and key_ops members must allow it to verify the receipt.
+    answers = []
+    for change in ({"alg": "RS256"}, {"use": "enc"}, {"key_ops": ["sign"]}, {"key_ops": "verify"}, {"alg": "ES256", "use": "sig", "key_ops": ["verify"]}):
+        k = dict(key.jwk(), **change)
+        set_jwks = {"keys": [k]}
+        answers.append((vtr.verify(good, set_jwks)[1], node(NODE_VERIFY, {"receipts": [good], "jwks": set_jwks})[0]))
+    py, js = [a for a, _ in answers], [b for _, b in answers]
+    check("both verifiers refuse a key whose alg, use or key_ops rules out verifying, with the same reasons",
+          py == js == ["the key's alg does not match its key type", "the key's use must be sig", "the key's key_ops must include verify",
+                       "the key's key_ops must include verify", "valid"], (py, js))
+
+    # A repeated member name would let two parsers read two different receipts.
+    dup = text.replace('"sub":"urn:example:subject"', '"sub":"urn:example:subject","sub":"urn:example:other"')
+    py, js = both([sign_raw(dup)])
+    check("both verifiers refuse claims that repeat a member name, with the same reason",
+          py == js == ["malformed JWS (repeats a member name inside one object)"], (py, js))
 
 
 if __name__ == "__main__":

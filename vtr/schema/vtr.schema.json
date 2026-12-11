@@ -18,7 +18,7 @@
   "properties": {
     "vtr_version": { "enum": ["0.5", "0.6"], "description": "0.6 for a new receipt. A verifier also accepts a receipt a VTR 0.5 issuer signed" },
     "iss": { "type": "string", "minLength": 1, "description": "The issuer, resolvable to a key set at /.well-known/jwks.json" },
-    "iat": { "type": "integer", "description": "Issue time in integer Unix seconds" },
+    "iat": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991, "description": "Issue time in integer Unix seconds, with a magnitude below 2^53" },
     "sub": { "type": "string", "minLength": 1, "description": "The entity evaluated" },
     "kind": { "enum": ["evaluation", "conformance", "drill", "variance"] },
     "mode": { "enum": ["enforced", "test", "shadow", "observed"] },

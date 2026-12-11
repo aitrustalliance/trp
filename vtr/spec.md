@@ -53,7 +53,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 |---|---|---|---|
 | `vtr_version` | string | Yes | `"0.6"`, or `"0.5"` on a receipt a version 0.5 issuer signed, as Versions describes |
 | `iss` | string | Yes | The issuer, resolvable to a key set |
-| `iat` | integer | Yes | Issue time in Unix seconds |
+| `iat` | integer | Yes | Issue time in Unix seconds, with a magnitude below 2^53 |
 | `sub` | string | Yes | The entity evaluated, as a URI |
 | `kind` | string | Yes | `evaluation`, `conformance`, `drill` or `variance` |
 | `mode` | string | Yes | `enforced`, `test`, `shadow` or `observed` |
@@ -67,7 +67,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 | `window` | object | When time-based | `{start, end}` in RFC 3339, REQUIRED when any requirement was evaluated over a time window |
 | `nonce` | string | No | A value a challenger supplied, echoed for freshness |
 | `prev` | string | No | The digest of the issuer's previous claims for the same `sub` |
-| `risk` | object | No | Reserved. It MUST be empty in versions 0.5 and 0.6 |
+| `risk` | object | No | Reserved. It MUST be null or an empty object in versions 0.5 and 0.6 |
 | `evaluators` | array | No | `{name, version, decision}` for each detector or evaluator that contributed |
 | `build` | string | No | The digest of the evaluator's build image |
 | `fallback` | object | No | `{from, to, trp_clause}` when the system fell back to a safer state |
@@ -116,7 +116,7 @@ A scored signal with weight 0 is informational under TRP Section 3.3. Its outcom
 
 A verifier MUST NOT read `incomplete` as `meets` or as `does_not_meet`, and a relying party applies its own policy to an incomplete result. Standing does not depend on coverage.
 
-**Evaluator Output** The evaluator output is the object the TRP reference evaluator returns, with its `evaluation` member removed. The `evaluation` member describes the run itself, and its values change from one run to the next and from one implementation to another. A conforming evaluator MUST produce every other member exactly as the reference evaluators do for the same profile and evidence.
+**Evaluator Output** The evaluator output is the object the TRP reference evaluator returns, with its `evaluation` and `governing_action` members removed. The `evaluation` member describes the run itself, and its values change from one run to the next and from one implementation to another. The reference evaluators added `governing_action` after version 0.6 was published, and leaving it out keeps the digest of every receipt issued before then unchanged. A conforming evaluator MUST produce every other member exactly as the reference evaluators do for the same profile and evidence.
 
 | Member | Meaning |
 |---|---|
@@ -131,11 +131,11 @@ A verifier MUST NOT read `incomplete` as `meets` or as `does_not_meet`, and a re
 
 The evaluator runs with no drift history, so the output carries no `drift` member. `tools/README.md` shows an example.
 
-**Result Digest** `result_digest` is the digest of the evaluator output. A verifier that has the profile and the evidence runs either reference evaluator again and compares one digest, so a receipt cannot be detached from the evaluation it describes. A verifier without the evidence cannot recompute `result_digest`, and the issuer's signature binds it to the other claims. The evaluator's own `result_hash` is the SHA-256 of the same canonical form written in hexadecimal, so for an evaluation with no drift history it is the same hash as `result_digest` in another encoding. `result_hash` is not part of the receipt.
+**Result Digest** `result_digest` is the digest of the evaluator output. A verifier that has the profile and the evidence runs either reference evaluator again and compares one digest, so a receipt cannot be detached from the evaluation it describes. A verifier without the evidence cannot recompute `result_digest`, and the issuer's signature binds it to the other claims. The evaluator's own `result_hash` is the SHA-256 of the canonical form of its output without the `evaluation` member, written in hexadecimal. That form keeps `governing_action`, so `result_hash` and `result_digest` are different hashes. `result_hash` is not part of the receipt.
 
 ## Canonical Form And Digests
 
-Every digest in this specification is computed over the RFC 8785 JSON Canonicalization Scheme form of a JSON value, encoded as UTF-8, hashed with SHA-256 and encoded as base64url without padding (RFC 4648 section 5). A digest is therefore 43 characters long.
+Every digest in this specification is computed over the RFC 8785 JSON Canonicalization Scheme form of a JSON value, encoded as UTF-8, hashed with SHA-256 and encoded as base64url without padding (RFC 4648 section 5). A digest is therefore 43 characters long. A string that holds a lone surrogate has no UTF-8 form, so a verifier MUST refuse a receipt whose claims hold one. Every base64url value in a receipt MUST be the one text form its bytes encode to, and a verifier MUST refuse text with characters outside the base64url alphabet or with unused bits set.
 
 The profile digest in `trp_ref` is computed over the profile document exactly as published. A relying party that has the profile recomputes the digest and compares it with `trp_ref.digest`.
 
@@ -149,8 +149,11 @@ A single receipt is a JSON Web Signature (JWS) under RFC 7515 in compact seriali
 - `EdDSA` is the polymorphic identifier of RFC 8037, which RFC 9864 deprecates. An issuer MUST NOT sign a version 0.6 receipt with `EdDSA`. A verifier MUST refuse `EdDSA` on any receipt whose `vtr_version` is not `"0.5"`, and on a version 0.5 receipt it treats `EdDSA` as it treats `Ed25519`.
 - `kid` MUST be the RFC 7638 thumbprint of the signing key's public JSON Web Key.
 - The payload MUST be the canonical form of the claims.
-- An ES256 signature is the 64 bytes of R followed by S, each 32 bytes, as RFC 7518 section 3.4 requires.
+- An ES256 signature is the 64 bytes of R followed by S, each 32 bytes, as RFC 7518 section 3.4 requires. For any valid signature, the pair R and n minus S, where n is the order of the P-256 group, is a second valid signature over the same payload. An issuer MUST sign with S no greater than n divided by 2. A verifier accepts either form in version 0.6, because receipts issued before this requirement may carry the other one.
+- A relying party MUST identify a receipt by the digest of its claims, which `prev` and the batch leaves already use, and MUST NOT identify it by its JWS text, which a third party can change without the key by replacing S.
 - An Ed25519 key is the same JSON Web Key under `Ed25519` and under `EdDSA`. When the key carries `alg`, its value is `Ed25519`, as RFC 9864 Section 5 describes.
+- A verifier MUST refuse a key that carries an `alg` other than `ES256` on a P-256 key or other than `Ed25519` or `EdDSA` on an Ed25519 key, a key whose `use` is present with a value other than `sig`, or whose `key_ops` is present and is not an array that includes `verify`.
+- A verifier MUST refuse a header or payload in which any object repeats a member name.
 
 A JWS receipt in any other serialization, or with a header or payload that is not in canonical form, is invalid. An informative profile later in this document registers the same claims with a supply chain transparency service. Selective Disclosure JSON Web Tokens are reserved for a later credential profile.
 
@@ -176,7 +179,7 @@ An issuer MAY sign many receipts with one signature by signing the root of a Mer
 - The leaves are the digests of each receipt's claims, in the order the issuer chooses.
 - A leaf hash is SHA-256 of the byte 0x00 followed by the 32 bytes of the receipt digest. A node hash is SHA-256 of the byte 0x01 followed by its left child hash and its right child hash. A tree of n leaves splits at the largest power of two smaller than n. This is the Merkle tree hash of RFC 9162 section 2.1.1.
 - The batch statement is a compact JWS with `typ` `vtr-batch+jwt` over the canonical form of `{vtr_version, iss, iat, tree_size, root}`, with `root` encoded as base64url without padding. It follows the same header and algorithm rules as a single receipt, and its `vtr_version` MUST equal the `vtr_version` of every receipt in the batch.
-- Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
+- Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `leaf_index` is a non-negative integer below `tree_size`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
 
 A verifier recomputes the root from the claims and the proof with the algorithm of RFC 9162 section 2.1.3.2 and compares it with the signed root. The prefixes 0x00 and 0x01 keep an interior node from verifying as a leaf. The batch statement's `iss` MUST equal the receipt's `iss`, and the proof's `tree_size` MUST equal the signed `tree_size`.
 

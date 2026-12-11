@@ -21,12 +21,16 @@ Files in `profiles/valid/` must pass JSON Schema validation against
 
 | File | What it exercises |
 |------|-------------------|
-| `minimal.json` | Only required fields. Proves the schema accepts a bare profile. |
+| `minimal.json` | Only required fields and one scored signal. Proves the schema accepts a bare profile. |
 | `full-featured.json` | Every optional field populated. Proves the full grammar works. |
 | `with-extension.json` | Profile inheritance via the `extends` field. The schema accepts it, and the reference evaluators must reject it (group 5). |
 | `uri-extension-keys.json` | Extension keys in both forms, `x_` and URI-namespaced (`https://` and `urn:`). |
 | `subject-type-uri.json` | A `scope.subject_type` given as an `https://` URI under a namespace its owner controls. |
 | `subject-type-urn.json` | A `scope.subject_type` given as a `urn:` URN. |
+| `tenant-allowlist.json` | A hard rule whose value is exactly 2^53, the largest integer both evaluators hold exactly. |
+| `prototype-names.json` | Band, signal and drift names `constructor` and `__proto__`, which match JavaScript object members. |
+| `wide-thresholds.json` | Thresholds of -1e308 and 1e308, whose difference overflows a double. |
+| `single-band.json` | One band, acceptable, that every response maps to full, with a halt rule on `pii-detected`. |
 
 ### 2. Schema Rejection (Invalid Profiles)
 
@@ -42,6 +46,7 @@ field:
 | `bad-version-format.json` | Version string not in MAJOR.MINOR.PATCH format. |
 | `bad-signal-direction.json` | Signal direction not in allowed enum. |
 | `empty-standing-bands.json` | Empty `standing_bands` array (minItems: 1). |
+| `missing-scored-signals.json` | No scored signal and no hard rule, which Section 3.3 forbids. |
 | `bad-extension-key-http.json` | An `http://` extension key, which is not an accepted namespace. |
 | `bad-subject-type.json` | A `scope.subject_type` that is neither a listed value nor a namespaced URI. |
 | `bad-subject-type-http.json` | A `scope.subject_type` given as an `http://` URI, which is not an accepted namespace. |
@@ -85,6 +90,24 @@ hard-override flag. The suite verifies that:
   on_missing value pins the standing that value gives, and a mistyped weight 0
   signal never moves the band. `scored-signal-finite-number.json` sends each
   JSON number form and expects every signal scored.
+- An integer whose magnitude is greater than 2^53 is a type mismatch in
+  evidence (Sections 3.3 and 3.4). `integer-beyond-2-53.json` sends a tenant
+  identifier one past 2^53 and expects the allowlist rule inconclusive, and
+  `integer-at-2-53.json` sends 2^53 itself and expects `good`. Both run
+  against `profiles/valid/tenant-allowlist.json`.
+- Names that match JavaScript object members are ordinary names.
+  `prototype-names-warning.json` expects the middle band `constructor` and
+  `prototype-names-critical.json` the worst band `__proto__`, each with its
+  declared response.
+- Severity stays correct when a difference between thresholds or values
+  overflows a double. `wide-thresholds-warning.json` sends 1e307, 55 percent
+  of the way to the critical threshold, and expects `review`, and
+  `wide-thresholds-critical.json` sends 1e308 and expects `failing`.
+- The governing action of a triggered hard rule is reported apart from the
+  band. `single-band-halt.json` triggers the halt rule of
+  `profiles/valid/single-band.json` and expects `acceptable`, `full` and the
+  governing action `halt`. Samples that carry `_expected_governing_action`
+  check it, and every other sample expects null when no rule triggers.
 - The same input always produces the same output (determinism check).
 
 ### 5. Unsupported Extends
@@ -97,6 +120,48 @@ them to reject any profile that uses it. Every valid profile that declares
 
 Every key in `extensions/registry.json` starts with `x_`, keys are unique,
 and each status is `reserved`, `active` or `retired`.
+
+### 7. Both Evaluators Refuse Invalid Profiles
+
+A consumer MUST reject an invalid document. Both reference evaluators must
+exit with code 2 and write the same message for every profile in
+`profiles/invalid/` and every profile in `profiles/refused/`. Profiles in
+`profiles/refused/` pass the schema and break a rule it cannot express.
+
+| File | What it breaks |
+|------|----------------|
+| `duplicate-signal-name.json` | Two scored signals share a name (Section 3.3). |
+| `duplicate-rule-name.json` | Two hard rules share a name (Section 3.4). |
+| `duplicate-band-name.json` | Two standing bands share a name (Section 3.6). |
+| `duplicate-severity.json` | Two standing bands share a severity (Section 4). |
+| `undeclared-minimum-band.json` | `minimum_acceptable_band` names a band that is never declared (Section 4). |
+| `undeclared-response-band.json` | A response band names a band that is never declared (Section 4). |
+| `undeclared-drift-signal.json` | Drift names a signal that is never declared (Section 4). |
+| `critical-on-safe-side.json` | A critical threshold on the safe side of its warning threshold (Section 3.3). |
+| `rule-value-beyond-2-53.json` | A hard rule value that is an integer beyond 2^53 (Section 3.4). |
+| `lone-surrogate.json` | A unit that holds a lone surrogate, half of a UTF-16 character pair with no partner, which has no UTF-8 form (Section 2). |
+| `duplicate-member.json` | An object that repeats the member name `trp_id` (Section 2). |
+| `unsupported-spec-version.json` | A `spec_version` of 1.0, which the reference evaluators do not support (Section 3.1). |
+
+The same group sends eight kinds of unreadable evidence, an array, NaN,
+Infinity, invalid UTF-8, a byte order mark, a trailing comma, a lone
+surrogate and a repeated member name, and requires exit code 2 and the same message from both
+evaluators.
+
+### 8. Evidence Files Name Profiles Inside The Repository
+
+An evidence file's `_profile` is a bare file name in `profiles/valid/` or a
+path from the repository root. The harness refuses an absolute path or one
+that climbs out of its directory with `../`, so it never reads a file outside
+the repository.
+
+### 9. Validity Window
+
+The harness writes four copies of `minimal.json` with no window, an open
+window, a window that ended in 2001 and a window that starts in 2999. Both
+evaluators must report `evaluation.in_force` as true, true, false and false,
+and the four `result_hash` values must match, because the window never changes
+the determination.
 
 ## Scored Signal Value Types Outside JSON
 

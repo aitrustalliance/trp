@@ -43,7 +43,7 @@ def main():
     if a.window:
         start, end = a.window.split(",")
         opt["window"] = {"start": start, "end": end}
-    claims = vtr.claims_for(json.loads(Path(a.profile).read_text()), json.loads(Path(a.evidence).read_text()),
+    claims = vtr.claims_for(vtr.trp.load_json(a.profile), vtr.trp.load_json(a.evidence),
                             iss=a.iss, sub=a.sub, kind=a.kind, mode=a.mode, **opt)
     print(vtr.sign(claims, vtr.Key.load(a.key)))
     return 0

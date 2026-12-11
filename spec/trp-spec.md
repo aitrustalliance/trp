@@ -67,7 +67,7 @@ This specification is a developing framework that defines a profile's structure.
 
 ## 2. Document Format
 
-A TRP is a JSON object (RFC 8259). UTF-8 is REQUIRED. A conforming document MUST set `additionalProperties` to false at each defined object level except within the extension namespace (Section 7).
+A TRP is a JSON object (RFC 8259). UTF-8 is REQUIRED. A string that holds a lone surrogate, half of a UTF-16 character pair with no partner, written as an escape such as `\ud800`, has no UTF-8 form, and a consumer MUST reject a profile or evidence that holds one. RFC 8259 leaves the meaning of an object that repeats a member name to each parser, and parsers differ on which value they keep, so a consumer MUST reject a profile or evidence in which any object repeats a member name. A conforming document MUST set `additionalProperties` to false at each defined object level except within the extension namespace (Section 7).
 
 A TRP has these parts: identification and metadata, scope, scored signals, hard rules, drift definition, standing bands, required standing, and optional assurance mapping, integrity, and extensions.
 
@@ -80,7 +80,7 @@ Every document SHOULD declare `$schema`, the URI of the JSON Schema it validates
 | Field | Type | Card. | Req. | Description |
 | :-- | :-- | :-- | :-- | :-- |
 | trp_id | string | 1 | MUST | Stable identifier, unique within its authoring authority. Pattern `[a-z0-9][a-z0-9-]*`. |
-| spec_version | string | 1 | MUST | Version of this specification the document targets, for example 0.6. A profile that declares 0.5 stays valid under 0.6. |
+| spec_version | string | 1 | MUST | Version of this specification the document targets, for example 0.6. A profile that declares 0.5 stays valid under 0.6. A consumer MUST reject a profile whose spec_version names a version it does not support. While the MAJOR version is 0 a MINOR version may break compatibility (Section 13), so this covers a MINOR version newer than the newest the consumer supports. |
 | version | string | 1 | MUST | The profile's own version, MAJOR.MINOR.PATCH. A consumer MUST reject a profile whose MAJOR version it does not support. |
 | name | string | 1 | SHOULD | Human-readable name. |
 | description | string | 1 | SHOULD | Human-readable summary. |
@@ -89,8 +89,11 @@ Every document SHOULD declare `$schema`, the URI of the JSON Schema it validates
 | created_at | string (date-time) | 1 | SHOULD | RFC 3339 / ISO 8601 date-time timestamp of creation. Validated by the schema date-time format. |
 | valid_from | string (date-time) | 0..1 | MAY | RFC 3339 date-time. The profile is not in force before this time. |
 | valid_to | string (date-time) | 0..1 | MAY | RFC 3339 date-time. The profile is not in force after this time. If both are present, valid_to MUST be at or after valid_from. |
+
 | license | string | 0..1 | SHOULD | License identifier for the profile, for example an SPDX identifier. |
 | taxonomy | object | 1 | SHOULD | Classification: industry and use_case (Section 9). |
+
+An evaluation source SHOULD report whether the profile is in force at the time of each assessment. A relying party that acts on an assessment made outside the window SHOULD treat the profile as not in force. An assessment of past evidence against a profile that has since expired remains possible, so the window does not make the profile invalid.
 
 ### 3.2 Scope
 
@@ -123,7 +126,7 @@ A profile about what a person may delegate to an agent names `user`. A profile a
 
 ### 3.3 Scored Signals
 
-`scored_signals` is an array. Each element is one measurable signal and the thresholds at which it becomes a concern or critical. At least one element MUST be present.
+`scored_signals` is an array. Each element is one measurable signal and the thresholds at which it becomes a concern or critical. A profile MUST declare at least one scored signal or at least one hard rule (Section 3.4), so that a profile always states a requirement a subject can fail.
 
 | Field | Type | Card. | Req. | Description |
 | :-- | :-- | :-- | :-- | :-- |
@@ -138,7 +141,7 @@ A profile about what a person may delegate to an agent names `user`. A profile a
 
 When a declared signal is absent, its `on_missing` value governs. `ignore` drops it from that assessment. `critical` treats the absence as a critical condition. `incomplete` marks the assessment incomplete so that a relying party can tell it apart from a pass. The default is incomplete, so a silently missing signal never reads as good. This three-valued treatment follows the established three-valued runtime-monitoring semantics: satisfied, violated, and inconclusive.
 
-The value of a scored signal in an assessment MUST be a finite JSON number. A boolean is never treated as a number, and text is never converted to one, so the text "0.5" is not a number. A value of any other type, which covers a string, a boolean, null, an object and an array, is a type mismatch, and so is a number the evaluation source cannot read as finite. An evaluation source that encounters a type mismatch MUST NOT score the value and MUST treat the signal as inconclusive, the same as an absent signal, so its `on_missing` value governs. A signal whose `on_missing` value is critical stays a critical condition when its value is mistyped.
+The value of a scored signal in an assessment MUST be a finite JSON number. A boolean is never treated as a number, and text is never converted to one, so the text "0.5" is not a number. A value of any other type, which covers a string, a boolean, null, an object and an array, is a type mismatch, and so is a number the evaluation source cannot read as finite. An integer whose magnitude is greater than 2^53 is also a type mismatch, because many JSON parsers cannot hold it exactly and two evaluation sources could read it as different values. An evaluation source that encounters a type mismatch MUST NOT score the value and MUST treat the signal as inconclusive, the same as an absent signal, so its `on_missing` value governs. A signal whose `on_missing` value is critical stays a critical condition when its value is mistyped.
 
 ### 3.4 Hard Rules
 
@@ -152,9 +155,9 @@ The value of a scored signal in an assessment MUST be a finite JSON number. A bo
 | value | scalar | 0..1 | MUST when the condition needs an operand | The operand. Omitted for is_true and is_false. |
 | action | string | 1 | MUST | halt, block_startup, or require_review. The action an enforcement layer MUST apply when the condition is met. |
 
-When more than one hard rule is met in the same assessment, the most restrictive action applies. The actions are ordered, from most to least restrictive: halt, block_startup, require_review. The resulting action is the most restrictive among all met rules. All met rules SHOULD be recorded even though one action governs, so the full basis of the outcome is visible to a relying party.
+When more than one hard rule is met in the same assessment, the most restrictive action applies. The actions are ordered, from most to least restrictive: halt, block_startup, require_review. The resulting action is the most restrictive among all met rules. All met rules SHOULD be recorded even though one action governs, so the full basis of the outcome is visible to a relying party. An evaluation source SHOULD report the governing action apart from the standing and its response, because a profile whose bands give a met rule no worse band would otherwise show a full response next to a met halt rule.
 
-A condition is valid only for the operand type it applies to. A scalar value is a boolean, number, or string. is_true and is_false apply only to a boolean field and take no value. less_than and greater_than apply only to a numeric field and a numeric value. equals and not_equals apply to a boolean, number, or string and compare by exact match. A profile MUST NOT pair a condition with an incompatible operand type, for example greater_than with a string. A document that does so is malformed and MUST be rejected. An evaluation source that encounters a type mismatch at assessment time, for example a field expected to be numeric that arrives as a string, MUST treat the rule as inconclusive and MUST NOT treat it as passed, consistent with the three-valued treatment in Section 3.3. The expected type of a field is the type its condition requires. For equals and not_equals it is the type of the rule's value, and a boolean is never treated as a number.
+A condition is valid only for the operand type it applies to. A scalar value is a boolean, number, or string. An integer whose magnitude is greater than 2^53 is not a number for this purpose (Section 3.3). As a field value it is a type mismatch, and as a rule's value it makes the document malformed. is_true and is_false apply only to a boolean field and take no value. less_than and greater_than apply only to a numeric field and a numeric value. equals and not_equals apply to a boolean, number, or string and compare by exact match. Strings compare as exact sequences of Unicode code points with no normalization, so an equals rule does not fire on another spelling of the same text, such as an accent written as a separate combining character or a compatibility character. An author who blocks a value SHOULD write a not_equals rule on the one allowed value, which fires on every other spelling, and an evaluation source SHOULD emit strings in Unicode Normalization Form C (NFC). A profile MUST NOT pair a condition with an incompatible operand type, for example greater_than with a string. A document that does so is malformed and MUST be rejected. An evaluation source that encounters a type mismatch at assessment time, for example a field expected to be numeric that arrives as a string, MUST treat the rule as inconclusive and MUST NOT treat it as passed, consistent with the three-valued treatment in Section 3.3. The expected type of a field is the type its condition requires. For equals and not_equals it is the type of the rule's value, and a boolean is never treated as a number.
 
 When the field a hard rule inspects is absent from an assessment, the evaluation source MUST treat the rule as inconclusive. A missing input never counts as a passed rule.
 
@@ -278,7 +281,7 @@ Governance of the core: The stable core and the promotion decision are governed 
 
 ## 13. Versioning And Change Policy
 
-The specification and each profile use semantic versioning. Within 0.x, MINOR versions may introduce breaking changes. From 1.0, breaking changes increment the MAJOR version. A profile's MAJOR version is in its version and, where used, its `$id` so that a consumer can reject incompatible profiles. Non-breaking additions increment MINOR and remain compatible with consumers that ignore unknown fields.
+The specification and each profile use semantic versioning. Within 0.x, MINOR versions may introduce breaking changes. From 1.0, breaking changes increment the MAJOR version. A profile's MAJOR version is in its version and, where used, its `$id` so that a consumer can reject incompatible profiles. Non-breaking additions increment MINOR and remain compatible with consumers that ignore unknown fields. The repository file `docs/VERSIONING.md` sets out which changes count as breaking, the deprecation rules and the support window.
 
 ## 14. License
 

@@ -1,0 +1,9 @@
+{
+  "_test_description": "constructor 3 is past its critical threshold, so the worst band applies, and that band is named __proto__. Its response is revoked.",
+  "_profile": "prototype-names.json",
+  "_expected_standing": "__proto__",
+  "_expected_response": "revoked",
+  "_expected_hard_override": false,
+  "accuracy": 0.95,
+  "constructor": 3
+}

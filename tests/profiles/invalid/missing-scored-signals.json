@@ -1,0 +1,17 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "x_test_description": "MUST fail: no scored signal and no hard rule, which Section 3.3 forbids.",
+  "trp_id": "missing-scored-signals",
+  "spec_version": "0.5",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Profile with no scored signals and no hard rules."
+  },
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ]
+}

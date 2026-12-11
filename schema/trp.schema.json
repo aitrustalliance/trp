@@ -12,6 +12,16 @@
     "scope",
     "standing_bands"
   ],
+  "anyOf": [
+    {
+      "required": ["scored_signals"],
+      "properties": {"scored_signals": {"minItems": 1}}
+    },
+    {
+      "required": ["hard_rules"],
+      "properties": {"hard_rules": {"minItems": 1}}
+    }
+  ],
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -164,7 +174,7 @@
     },
     "scored_signals": {
       "type": "array",
-      "description": "Measured indicators that contribute to standing. The schema defines the shape of a signal, not which signals must exist.",
+      "description": "Measured indicators that contribute to standing. A profile declares at least one scored signal or at least one hard rule (Section 3.3). The schema defines the shape of a signal, not which signals must exist.",
       "items": {
         "type": "object",
         "required": [

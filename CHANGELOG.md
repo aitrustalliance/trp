@@ -6,7 +6,134 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+The next release is 0.7.0. Both reference evaluators now refuse invalid
+profiles, which changes their output for those profiles, and Section 3.3 now
+forbids a profile with no requirement. Under `docs/VERSIONING.md` a breaking
+change during major version zero increments MINOR.
+
+### Security
+- Integers beyond 2^53 no longer change hard rule outcomes. The Node.js
+  evaluator rounded such an integer to the nearest double, so a tenant
+  identifier one past 2^53 could match an allowlist entry it differs from and
+  rate good with full access while the Python evaluator halted it. Sections
+  3.3 and 3.4 now make an integer whose magnitude is greater than 2^53 a type
+  mismatch in evidence and malformed as a rule's value. Both evaluators and
+  both receipt verifiers read these integers exactly, on Node.js 18 and
+  later, and neither receipt library gives one a canonical form.
+- Both evaluators and both receipt verifiers refuse JSON in which an object
+  repeats a member name. Parsers keep different values for a repeated name,
+  so one document could read one way to an author and another way to an
+  evaluator. Section 2 of the TRP specification and the VTR specification now
+  require the refusal.
+- The receipt libraries now sign ES256 with S in the lower half of the
+  group order, and the VTR specification now requires it of issuers. A
+  receipt's JWS text can be changed without the key by replacing S, so the
+  VTR specification now requires relying parties to identify a receipt by the
+  digest of its claims. Both verifiers still accept either form, so receipts
+  issued earlier keep verifying.
+- Both receipt verifiers refuse a JSON Web Key whose `alg` does not match its
+  key type, whose `use` is not `sig` or whose `key_ops` does not include
+  `verify`.
+- Section 3.4 now says an evaluation source SHOULD report the governing
+  action apart from the standing. With one band, a triggered halt rule
+  reported the response full and nothing else.
+- Section 3.4 now says string conditions compare exact code points with no
+  Unicode normalization, that an author who blocks a value SHOULD allow the
+  one permitted value with not_equals, and that an evaluation source SHOULD
+  emit NFC.
+- Both evaluators check a profile before they evaluate it and exit with code
+  2 when it breaks a rule of Sections 3 and 4. Before this change a typo in an
+  enum value or a repeated signal name with weight 0 could evaluate to a
+  better standing than the author meant. The evaluators refuse every profile
+  the schema refuses, and also refuse repeated names, repeated band
+  severities, bands and drift signals the profile never declares, and a
+  critical threshold on the safe side of its warning threshold. The two evaluators write the same
+  messages in the same order.
+- The two receipt verifiers give the same answer on every receipt from the
+  December 2026 security review except an ES256 signature and its high-S
+  twin, which both accept. The Node.js verifier read signal results through
+  the JavaScript prototype chain, so for a profile with a signal named
+  `constructor` it refused an honest receipt and accepted one that claimed
+  the signal satisfied. Python accepted base64url text that was not
+  canonical, results sorted by code point, a negative or boolean `leaf_index`
+  and lone surrogates, and Node.js accepted an `iat` beyond 2^53 and `risk`
+  as an empty array. VTR now requires canonical base64url, an `iat` whose
+  magnitude is below 2^53, `risk` as null or an empty object and a
+  non-negative integer `leaf_index`, and refuses a lone surrogate.
+- Band, signal and drift names that match JavaScript object members, such as
+  `constructor` and `__proto__`, now work in the Node.js evaluator. A band
+  named `constructor` with no response crashed it, a band named `__proto__`
+  gave the response `{}`, and a drift or sample signal named `__proto__`
+  dropped out of its output.
+
+### Changed
+- Section 3.3 requires at least one scored signal or one hard rule, and the
+  schema matches. A profile with neither rated any evidence good.
+- Both evaluators read profiles and evidence as strict UTF-8 JSON with no NaN
+  or Infinity, and refuse nesting deeper than 256 levels. Evidence must be a
+  JSON object. A file that breaks any of these now exits with code 2 and the
+  same message in both evaluators, where Python used to stop with a
+  traceback.
+- Name checks and drift lookups in both evaluators use sets, so a profile
+  with 30,000 signals is checked and evaluated in a fraction of a second.
+- Section 2 now says a string that holds a lone surrogate, half of a UTF-16
+  character pair with no partner, has no UTF-8 form.
+  Both evaluators refuse a profile or evidence that holds one with exit code
+  2, where Python crashed while hashing the result and Node.js evaluated it.
+- The Node.js evaluator sets its exit code and returns where it called
+  `process.exit`, so a long error message reaches a pipe whole.
+- `tests/run_conformance.py` refuses an evidence file whose `_profile` is an
+  absolute path or climbs out of its directory, so the harness never reads a
+  file outside the repository.
+- `tools/README.md` no longer says `evaluate.py` validates with jsonschema,
+  which it never imported, and describes the profile checks.
+
+### Changed Output
+- A profile that breaks one of these rules now exits with code 2 where 0.6.0
+  evaluated it. Apart from the new `governing_action` member, every profile
+  in `examples/` and `adapters/` gives the same output as under 0.6.0 for
+  every evidence sample in `tests/evidence/`.
+- Every output gains `governing_action`, the most restrictive action among
+  the triggered hard rules, or null when none triggered. It is part of the
+  determination, so `result_hash` changes for every evaluation. The receipt
+  claim `result_digest` leaves it out, so every receipt issued under 0.6.0
+  still verifies.
+- The `evaluation` member gains `in_force`, which reports whether the time of
+  the run falls inside the profile's `valid_from` and `valid_to`. The
+  `evaluation` member stays outside `result_hash`.
+- A profile or evidence document in which an object repeats a member name,
+  and a profile whose `spec_version` is neither 0.5 nor 0.6, now exit with
+  code 2.
+- Three profiles in `tests/profiles/valid/`, `minimal.json` among them, each
+  gained a scored signal to meet Section 3.3, so their outputs changed. Ten profiles in `tests/profiles/invalid/` gained the
+  same signal so that each fails for the one reason its description names.
+- Evidence with an integer beyond 2^53 in a scored signal or hard rule field
+  makes that requirement inconclusive in both evaluators.
+- When the thresholds of a signal lie so far apart that a difference
+  overflows to infinity, both evaluators take the severity ratio over halves
+  of each value, which gives the same result wherever no difference
+  overflows. Before this change Node.js crashed on such a profile and a value
+  between the thresholds could score as safe. A severity that is still not a
+  number counts as 1.
+
 ### Added
+- `tests/profiles/refused/` has twelve profiles the schema accepts and the
+  specification forbids. Section 7 of `tests/run_conformance.py` requires
+  both evaluators to refuse every profile in `tests/profiles/invalid/` and
+  `tests/profiles/refused/`, and eight kinds of unreadable evidence, with exit
+  code 2 and identical messages. Section 8 checks the `_profile` path rule.
+  Section 9 checks `in_force` across four validity windows.
+- `tests/profiles/valid/single-band.json` with the evidence sample
+  `single-band-halt.json` covers a triggered halt rule in a profile with one
+  band.
+- `tests/profiles/valid/prototype-names.json` and
+  `tests/profiles/valid/wide-thresholds.json`, with four evidence samples,
+  cover names that match JavaScript object members and thresholds whose
+  difference overflows. `tests/vtr_check.py` checks that both receipt
+  verifiers answer alike on the receipts from the security review.
+- `tests/profiles/valid/tenant-allowlist.json` with the evidence samples
+  `integer-at-2-53.json` and `integer-beyond-2-53.json` cover the boundary
+  at 2^53.
 - An NVIDIA OpenShell adapter in `adapters/openshell/`. `trp_openshell.py`
   writes an OpenShell sandbox policy from a TRP profile and a deployment file,
   with a coverage report that names every requirement OpenShell carries and
