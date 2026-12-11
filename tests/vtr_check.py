@@ -79,6 +79,17 @@ def main():
     check("both evaluators write the same RFC 8785 form as the receipt library",
           vtr.trp.canonical_json(awkward) == vtr.canonical(awkward) == node_eval, (vtr.trp.canonical_json(awkward), node_eval))
     check("canonical keys sort by UTF-16 code units", vtr.canonical({"\U0001F600": 1, "דּ": 2, "a": 3}) == '{"a":3,"\U0001F600":1,"דּ":2}')
+    big = '{"tenant_id": 9007199254740993}'
+    node_big = subprocess.run(
+        ["node", "-e", "const v = require(process.argv[1]); const t = require(process.argv[2]);"
+         " try { v.canonical(t.parseJson(require('fs').readFileSync(0, 'utf8'))); console.log('accepted'); } catch (e) { console.log(e.message); }",
+         str(ROOT / "vtr/tools/vtr_verify.js"), str(ROOT / "tools/evaluate.js")], input=big, capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        py_big = vtr.canonical(json.loads(big)) and "accepted"
+    except vtr.VTRError as err:
+        py_big = str(err)
+    check("an integer beyond 2^53 has no canonical form in either receipt library, so neither rounds it",
+          py_big == node_big == "integers beyond 2^53 cannot be canonicalized exactly", (py_big, node_big))
 
     # Every leaf of every tree size from 1 to 33 proves its way to the signed root, and only its own position does.
     key = vtr.Key.generate()
@@ -289,8 +300,14 @@ def gate_receipts():
 
 
 NODE_DETERMINE = r"""
-const v = require(process.argv[1]); const cases = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const v = require(process.argv[1]); const trp = require(require("path").join(process.argv[1], "../../../tools/evaluate.js"));
+const cases = trp.parseJson(require("fs").readFileSync(0, "utf8"));  // integers beyond 2^53 stay exact, as in Python
 console.log(JSON.stringify(cases.map((c) => v.determination(c.profile, c.evidence))));
+"""
+
+NODE_REFUSE = r"""
+const v = require(process.argv[1]); const cases = JSON.parse(require("fs").readFileSync(0, "utf8"));
+console.log(JSON.stringify(cases.map((c) => { try { v.determination(c.profile, c.evidence); return "accepted"; } catch (e) { return e.constructor.name; } })));
 """
 
 NODE_VERIFY = r"""
@@ -322,6 +339,15 @@ def reason(fn, *args):
         return str(err)
 
 
+def refused(fn, *args):
+    """The name of the error a call raises, or "accepted" when it raises none."""
+    try:
+        fn(*args)
+        return "accepted"
+    except Exception as err:  # noqa: BLE001  the test reports which error, whatever it is
+        return type(err).__name__
+
+
 def standing_checks():
     """Standing is a result with the band and the response, and missing evidence gives the incomplete result."""
     p1 = read("examples/manufacturing-safety/trp.json")
@@ -347,7 +373,7 @@ def standing_checks():
     both_mistyped = dict(both, safety_certification_status=1)
     check("a triggered hard rule gives does_not_meet even when another hard rule is inconclusive",
           vtr.determination(p1, both_mistyped)["standing"] == failing)
-    one_band = {"trp_id": "one", "version": "1", "spec_version": "0.5", "standing_bands": [{"band": "only", "severity": 0}],
+    one_band = {"trp_id": "one", "version": "1.0.0", "spec_version": "0.5", "authority": "test", "scope": {"intended_use": "test"}, "standing_bands": [{"band": "only", "severity": 0}],
                 "hard_rules": [{"rule": "stop", "field": "stop", "condition": "is_true", "action": "halt"}]}
     check("a triggered hard rule gives does_not_meet even when the profile's only band is acceptable",
           vtr.determination(one_band, {"stop": True})["standing"]["result"] == "does_not_meet")
@@ -460,15 +486,16 @@ def coverage_checks():
     check("a hard rule whose field is present with the wrong type is inconclusive and not counted as checked",
           rule["outcome"] == "inconclusive" and d["coverage"] == 0.9, (rule, d["coverage"]))
     check("the mistyped vector carries coverage 0.9", vector_claims("valid/es256-mistyped-rule-field.json")["coverage"] == 0.9)
-    wide = {"trp_id": "wide", "version": "1", "spec_version": "0.5", "standing_bands": [{"band": "good", "severity": 0}],
+    wide = {"trp_id": "wide", "version": "1.0.0", "spec_version": "0.5", "authority": "test", "scope": {"intended_use": "test"}, "standing_bands": [{"band": "good", "severity": 0}],
             "hard_rules": [{"rule": f"r{i:02d}", "field": f"f{i:02d}", "condition": "is_true", "action": "halt"} for i in range(32)]}
-    empty = {"trp_id": "empty", "version": "1", "spec_version": "0.5", "standing_bands": [{"band": "good", "severity": 0}]}
-    py = [vtr.determination(wide, {"f00": False})["coverage"], vtr.determination(wide, {f"f{i:02d}": False for i in range(3)})["coverage"],
-          vtr.determination(empty, {})["coverage"]]
+    empty = dict(wide, trp_id="empty", hard_rules=[])
+    py = [vtr.determination(wide, {"f00": False})["coverage"], vtr.determination(wide, {f"f{i:02d}": False for i in range(3)})["coverage"]]
     js = [x["coverage"] for x in node(NODE_DETERMINE, [{"profile": wide, "evidence": {"f00": False}},
-                                                        {"profile": wide, "evidence": {f"f{i:02d}": False for i in range(3)}},
-                                                        {"profile": empty, "evidence": {}}])]
-    check("coverage rounds half to even at four places and is 1 with no requirements, in both verifiers", py == js == [0.0312, 0.0938, 1.0], (py, js))
+                                                        {"profile": wide, "evidence": {f"f{i:02d}": False for i in range(3)}}])]
+    check("coverage rounds half to even at four places, in both verifiers", py == js == [0.0312, 0.0938], (py, js))
+    check("a profile with no requirements is refused by both verifiers (Section 3.3)",
+          refused(vtr.determination, empty, {}) == "InvalidProfileError"
+          and node(NODE_REFUSE, [{"profile": empty, "evidence": {}}]) == ["InvalidProfileError"])
     many = dict(wide, hard_rules=[{"rule": f"r{i:03d}", "field": f"f{i:03d}", "condition": "is_true", "action": "halt"} for i in range(160)])
     py = vtr.determination(many, {"f000": False})["coverage"]
     js = node(NODE_DETERMINE, [{"profile": many, "evidence": {"f000": False}}])[0]["coverage"]

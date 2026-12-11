@@ -2,6 +2,8 @@
 
 Status. Internal draft in private staging. Under the coordinated disclosure terms in SECURITY.md, this review goes public only after the fixes for SR-01 to SR-05 ship in a tagged release.
 
+Fix status, 2026-12-11. SR-01 to SR-05 are fixed on the private branch `evaluator-fixes`, along with SR-12 and SR-14. SR-10 is fixed for invalid UTF-8 but not for a lone surrogate escape, and SR-11 is fixed for NaN and Infinity but not for a threshold that overflows during scoring. Rerun against the profiles and evidence files that `make_cases.py` writes, 807 of 858 pairs now give the same output from both evaluators or are refused by both with the same message. The other 51 pairs come from SR-13, the lone surrogate case and the threshold overflow, which are low and were present before the fixes. In none of the 51 does one evaluator give a better standing than the other.
+
 This review covers the two reference evaluators, `tools/evaluate.py` and `tools/evaluate.js`, and the Verifiable Trust Receipt (VTR) libraries under `vtr/tools/`. It was run read only against TRP 0.6.0 at commit afe548a on 2026-12-11. The scripts in this folder rebuild every test input and rerun every check.
 
 ## Summary

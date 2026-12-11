@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from collections import deque
 from dataclasses import dataclass, field
@@ -36,6 +37,60 @@ class UnsupportedProfileError(ValueError):
     """
 
 
+class InvalidProfileError(ValueError):
+    """Raised when a profile breaks the rules a consumer MUST check.
+
+    The Conformance section requires a consumer to reject an invalid document,
+    so the evaluator checks every profile before it evaluates anything.
+    """
+
+
+class InvalidEvidenceError(ValueError):
+    """Raised when the evidence is not a JSON object of named values."""
+
+
+class InvalidJsonError(ValueError):
+    """Raised when a file is not strict UTF-8 JSON."""
+
+
+# The largest integer magnitude a double holds exactly. JSON integers beyond it
+# read differently in Python and in JavaScript, so neither evaluator scores them.
+SAFE_INTEGER = 2 ** 53
+
+
+def _reject_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not a JSON value")
+
+
+MAX_DEPTH = 256  # the deepest nesting of arrays and objects either evaluator reads
+_STRING = re.compile(r'"(?:[^"\\]|\\[\s\S])*"')
+
+
+def json_depth(text: str) -> int:
+    """The deepest nesting of arrays and objects in JSON text, counted outside strings."""
+    depth = deepest = 0
+    for c in re.findall(r"[\[\]{}]", _STRING.sub("", text)):
+        depth += 1 if c in "[{" else -1
+        deepest = max(deepest, depth)
+    return deepest
+
+
+def load_json(path: Path) -> Any:
+    """Parse a JSON file as strict UTF-8 JSON, refusing NaN, Infinity and
+    nesting deeper than MAX_DEPTH."""
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            text = f.read()
+    except ValueError as exc:  # invalid UTF-8
+        raise InvalidJsonError(f"{path}: not valid UTF-8 JSON") from exc
+    if json_depth(text) > MAX_DEPTH:
+        raise InvalidJsonError(f"{path}: nested deeper than {MAX_DEPTH} levels")
+    try:
+        return json.loads(text, parse_constant=_reject_constant)
+    except ValueError as exc:  # invalid JSON, NaN or Infinity
+        raise InvalidJsonError(f"{path}: not valid UTF-8 JSON") from exc
+
+
 # ---------------------------------------------------------------------------
 # Value types (Section 3.4)
 # ---------------------------------------------------------------------------
@@ -45,16 +100,12 @@ def value_type(value: Any) -> str:
 
     A boolean is never a number, even though Python treats bool as an int.
     A number is finite. NaN and infinity are "other", and so is an integer
-    too large for a double, which the Node.js evaluator reads as infinity.
+    whose magnitude exceeds 2^53, which a double cannot carry exactly.
     """
     if isinstance(value, bool):
         return "boolean"
     if isinstance(value, int):
-        try:
-            float(value)
-        except OverflowError:
-            return "other"
-        return "number"
+        return "number" if abs(value) <= SAFE_INTEGER else "other"
     if isinstance(value, float):
         return "number" if math.isfinite(value) else "other"
     if isinstance(value, str):
@@ -232,20 +283,342 @@ class Profile:
 
 
 def load_profile(path: Path) -> Profile:
-    with open(path) as f:
-        raw = json.load(f)
-    return profile_from_dict(raw, source=path)
+    return profile_from_dict(load_json(path), source=path)
+
+
+# ---------------------------------------------------------------------------
+# Profile checks (Conformance, Sections 3 and 4)
+# ---------------------------------------------------------------------------
+
+SIGNAL_DIRECTIONS = ("higher_is_unsafe", "lower_is_unsafe")
+ON_MISSING = ("ignore", "critical", "incomplete")
+CONDITIONS = ("is_true", "is_false", "equals", "not_equals", "less_than", "greater_than")
+ACTIONS = ("halt", "block_startup", "require_review")
+RESPONSES = ("full", "restricted", "suspended", "revoked")
+REQUIRED_MEMBERS = ("trp_id", "spec_version", "version", "authority", "scope",
+                    "standing_bands")
+TRP_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
+VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+RULE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+# ECMAScript whitespace, which is what \S excludes in the schema's patterns.
+_WS = "\t\n\x0b\x0c\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+NAMESPACED = re.compile(f"https://[^{_WS}]+|urn:[A-Za-z0-9][A-Za-z0-9-]{{0,30}}[A-Za-z0-9]:[^{_WS}]+")
+SUBJECT_TYPES = ("agent", "model", "user", "dataset", "workflow", "route", "service", "other")
+CHECKED = "checked"  # a member whose rules check_profile applies on its own
+# The members each kind of object may carry besides extension keys, and the
+# type each member must have.
+SHAPES: dict[str, dict[str, str]] = {
+    "profile": {"$schema": "string", "$id": "string", "trp_id": CHECKED, "spec_version": CHECKED,
+                "version": CHECKED, "name": "text", "description": "string", "authority": CHECKED,
+                "author": "object", "created_at": "date-time", "valid_from": CHECKED,
+                "valid_to": CHECKED, "license": "string", "taxonomy": "object", "scope": CHECKED,
+                "scored_signals": CHECKED, "hard_rules": CHECKED, "drift": CHECKED,
+                "standing_bands": CHECKED, "required_standing": CHECKED,
+                "assurance_mapping": "array", "notes": "strings", "extends": CHECKED},
+    "author": {"name": "string", "role": "string", "credential": "string"},
+    "taxonomy": {"industry": "string", "use_case": "string"},
+    "scope": {"subject_type": "subject type", "intended_use": "string", "boundary": "string",
+              "jurisdiction": "strings", "out_of_scope": "strings"},
+    "signal": {"signal": CHECKED, "weight": CHECKED, "direction": CHECKED,
+               "warning_threshold": CHECKED, "critical_threshold": CHECKED, "unit": CHECKED,
+               "reason": "string", "on_missing": CHECKED},
+    "rule": {"rule": CHECKED, "field": CHECKED, "condition": CHECKED, "value": CHECKED,
+             "action": CHECKED},
+    "drift": {"window": CHECKED, "signals": CHECKED},
+    "band": {"band": CHECKED, "severity": CHECKED, "range": "string"},
+    "required_standing": {"minimum_acceptable_band": CHECKED, "source_requirement": "string",
+                          "response_bands": CHECKED},
+    "response_band": {"band": CHECKED, "response": CHECKED},
+    "assurance": {"framework": "string", "reference": "string"},
+}
+TYPE_WORDS = {"string": "a string", "text": "a non-empty string", "date-time": "an RFC 3339 date-time",
+              "object": "an object", "array": "an array", "strings": "an array of strings",
+              "subject type": "a listed subject type or an https or urn name"}
+DATE_TIME = re.compile(
+    r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})"
+    r"(\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})"
+)
+
+
+def _is_object(v: Any) -> bool:
+    return isinstance(v, dict)
+
+
+def _is_number(v: Any) -> bool:
+    return value_type(v) == "number"
+
+
+def _is_integer(v: Any) -> bool:
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return abs(v) <= SAFE_INTEGER
+    return isinstance(v, float) and math.isfinite(v) and v.is_integer() \
+        and abs(v) <= SAFE_INTEGER
+
+
+def _instant(text: Any) -> tuple[int, str] | None:
+    """An RFC 3339 date-time as (seconds since the epoch, fraction digits)."""
+    if not isinstance(text, str):
+        return None
+    m = DATE_TIME.fullmatch(text)
+    if not m:
+        return None
+    y, mo, d, h, mi, sec = (int(m.group(i)) for i in range(1, 7))
+    if not (1 <= mo <= 12 and 1 <= d <= 31 and h <= 23 and mi <= 59 and sec <= 60):
+        return None
+    days = (datetime.date(y, mo, 1) - datetime.date(1970, 1, 1)).days + d - 1
+    seconds = days * 86400 + h * 3600 + mi * 60 + sec
+    zone = m.group(8)
+    if zone not in ("Z", "z"):
+        sign = 1 if zone[0] == "+" else -1
+        seconds -= sign * (int(zone[1:3]) * 3600 + int(zone[4:6]) * 60)
+    return seconds, (m.group(7) or ".")[1:].rstrip("0")
+
+
+def _has_type(v: Any, kind: str) -> bool:
+    if kind == "string":
+        return isinstance(v, str)
+    if kind == "text":
+        return isinstance(v, str) and v != ""
+    if kind == "date-time":
+        return _instant(v) is not None
+    if kind == "object":
+        return _is_object(v)
+    if kind == "array":
+        return isinstance(v, list)
+    if kind == "strings":
+        return isinstance(v, list) and all(isinstance(x, str) for x in v)
+    return isinstance(v, str) and (v in SUBJECT_TYPES or NAMESPACED.fullmatch(v) is not None)
+
+
+def _member_problems(obj: dict, where: str, kind: str, required: tuple = ()) -> list[str]:
+    """Missing, mistyped and undefined members of one object, in a fixed order."""
+    shape = SHAPES[kind]
+    prefix = "" if where == "profile" else where + "."
+    problems = [f"{where} is missing required member {name}" for name in required if name not in obj]
+    for name, want in shape.items():
+        if want != CHECKED and name in obj and not _has_type(obj[name], want):
+            problems.append(f"{prefix}{name} must be {TYPE_WORDS[want]}")
+    if any(k not in shape and not k.startswith("x_") and NAMESPACED.fullmatch(k) is None
+           for k in obj):
+        problems.append(f"{where} has a member the schema does not define")
+    return problems
+
+
+def _shape_problems(raw: dict) -> list[str]:
+    """The schema's member rules, object by object, in document order of kinds."""
+    problems = _member_problems(raw, "profile", "profile")
+    for kind in ("author", "taxonomy"):
+        if _is_object(raw.get(kind)):
+            problems += _member_problems(raw[kind], kind, kind)
+    if _is_object(raw.get("scope")):
+        problems += _member_problems(raw["scope"], "scope", "scope", ("intended_use",))
+    for key, kind in (("scored_signals", "signal"), ("hard_rules", "rule"),
+                      ("standing_bands", "band"), ("assurance_mapping", "assurance")):
+        items = raw.get(key)
+        for i, item in enumerate(items if isinstance(items, list) else []):
+            if _is_object(item):
+                problems += _member_problems(item, f"{key}[{i}]", kind,
+                                             ("framework",) if kind == "assurance" else ())
+            elif kind == "assurance":
+                problems.append(f"{key}[{i}] must be an object")
+    if _is_object(raw.get("drift")):
+        problems += _member_problems(raw["drift"], "drift", "drift")
+    req = raw.get("required_standing")
+    if _is_object(req):
+        problems += _member_problems(req, "required_standing", "required_standing")
+        rbs = req.get("response_bands")
+        for i, rb in enumerate(rbs if isinstance(rbs, list) else []):
+            if _is_object(rb):
+                problems += _member_problems(rb, f"required_standing.response_bands[{i}]",
+                                             "response_band")
+    return problems
+
+
+def check_profile(raw: Any) -> list[str]:
+    """Every rule the profile breaks, in a fixed order, as short messages.
+
+    The Node.js evaluator runs the same checks in the same order and writes
+    the same messages, so both refuse the same profiles.
+    """
+    if not _is_object(raw):
+        return ["profile must be a JSON object"]
+    problems: list[str] = []
+    for name in REQUIRED_MEMBERS:
+        if name not in raw:
+            problems.append(f"missing required member {name}")
+    if "trp_id" in raw and not (isinstance(raw["trp_id"], str)
+                                and TRP_ID.fullmatch(raw["trp_id"])):
+        problems.append("trp_id must match [a-z0-9][a-z0-9-]*")
+    if "spec_version" in raw and not (isinstance(raw["spec_version"], str)
+                                      and raw["spec_version"]):
+        problems.append("spec_version must be a non-empty string")
+    if "version" in raw and not (isinstance(raw["version"], str)
+                                 and VERSION.fullmatch(raw["version"])):
+        problems.append("version must be MAJOR.MINOR.PATCH")
+    if "authority" in raw and not isinstance(raw["authority"], str):
+        problems.append("authority must be a string")
+    if "scope" in raw and not _is_object(raw["scope"]):
+        problems.append("scope must be an object")
+
+    signal_names: set[str] = set()
+    signals = raw.get("scored_signals", [])
+    if not isinstance(signals, list):
+        problems.append("scored_signals must be an array")
+        signals = []
+    rules = raw.get("hard_rules", [])
+    if not isinstance(rules, list):
+        problems.append("hard_rules must be an array")
+        rules = []
+    if not signals and not rules:
+        problems.append("profile must declare at least one scored signal or hard rule")
+    for i, s in enumerate(signals):
+        where = f"scored_signals[{i}]"
+        if not _is_object(s):
+            problems.append(f"{where} must be an object")
+            continue
+        if not isinstance(s.get("signal"), str):
+            problems.append(f"{where}.signal must be a string")
+        elif s["signal"] in signal_names:
+            problems.append(f"{where}.signal repeats the name {s['signal']}")
+        else:
+            signal_names.add(s["signal"])
+        if not (_is_number(s.get("weight")) and s["weight"] >= 0):
+            problems.append(f"{where}.weight must be a finite number of at least 0")
+        if s.get("direction") not in SIGNAL_DIRECTIONS:
+            problems.append(f"{where}.direction must be higher_is_unsafe or lower_is_unsafe")
+        thresholds_ok = True
+        for t in ("warning_threshold", "critical_threshold"):
+            if not _is_number(s.get(t)):
+                problems.append(f"{where}.{t} must be a finite number")
+                thresholds_ok = False
+        if thresholds_ok and s.get("direction") in SIGNAL_DIRECTIONS:
+            w, c = s["warning_threshold"], s["critical_threshold"]
+            if (s["direction"] == "higher_is_unsafe" and c < w) or \
+                    (s["direction"] == "lower_is_unsafe" and c > w):
+                problems.append(f"{where}.critical_threshold must be at least as far "
+                                "in the unsafe direction as warning_threshold")
+        if "on_missing" in s and s["on_missing"] not in ON_MISSING:
+            problems.append(f"{where}.on_missing must be ignore, critical or incomplete")
+        if "unit" in s and not isinstance(s["unit"], str):
+            problems.append(f"{where}.unit must be a string")
+
+    rule_names: set[str] = set()
+    for i, r in enumerate(rules):
+        where = f"hard_rules[{i}]"
+        if not _is_object(r):
+            problems.append(f"{where} must be an object")
+            continue
+        if not (isinstance(r.get("rule"), str) and RULE_ID.fullmatch(r["rule"])):
+            problems.append(f"{where}.rule must match [A-Za-z0-9][A-Za-z0-9_-]*")
+        elif r["rule"] in rule_names:
+            problems.append(f"{where}.rule repeats the name {r['rule']}")
+        else:
+            rule_names.add(r["rule"])
+        if not isinstance(r.get("field"), str):
+            problems.append(f"{where}.field must be a string")
+        if r.get("condition") not in CONDITIONS:
+            problems.append(f"{where}.condition is not a defined condition")
+        if r.get("action") not in ACTIONS:
+            problems.append(f"{where}.action must be halt, block_startup or require_review")
+        if "value" in r and value_type(r["value"]) not in ("string", "number", "boolean"):
+            problems.append(f"{where}.value must be a string, a finite number "
+                            "within 2^53 or a boolean")
+
+    bands = raw.get("standing_bands")
+    band_names: set[str] = set()
+    severities: set[float] = set()
+    if "standing_bands" in raw and not (isinstance(bands, list) and bands):
+        problems.append("standing_bands must be an array with at least one band")
+    for i, b in enumerate(bands if isinstance(bands, list) else []):
+        where = f"standing_bands[{i}]"
+        if not _is_object(b):
+            problems.append(f"{where} must be an object")
+            continue
+        if not isinstance(b.get("band"), str):
+            problems.append(f"{where}.band must be a string")
+        elif b["band"] in band_names:
+            problems.append(f"{where}.band repeats the name {b['band']}")
+        else:
+            band_names.add(b["band"])
+        sev = b.get("severity")
+        if not (_is_integer(sev) and 0 <= sev <= 10):
+            problems.append(f"{where}.severity must be an integer from 0 to 10")
+        elif sev in severities:
+            problems.append(f"{where}.severity repeats the severity {int(sev)}")
+        else:
+            severities.add(sev)
+
+    if "required_standing" in raw:
+        req = raw["required_standing"]
+        if not _is_object(req):
+            problems.append("required_standing must be an object")
+        else:
+            floor = req.get("minimum_acceptable_band")
+            if not isinstance(floor, str):
+                problems.append("required_standing.minimum_acceptable_band must be a string")
+            elif floor not in band_names:
+                problems.append("required_standing.minimum_acceptable_band "
+                                f"names the undeclared band {floor}")
+            rbs = req.get("response_bands", [])
+            if not isinstance(rbs, list):
+                problems.append("required_standing.response_bands must be an array")
+                rbs = []
+            for i, rb in enumerate(rbs):
+                where = f"required_standing.response_bands[{i}]"
+                if not _is_object(rb):
+                    problems.append(f"{where} must be an object")
+                    continue
+                if not isinstance(rb.get("band"), str):
+                    problems.append(f"{where}.band must be a string")
+                elif rb["band"] not in band_names:
+                    problems.append(f"{where}.band names the undeclared band {rb['band']}")
+                if rb.get("response") not in RESPONSES:
+                    problems.append(f"{where}.response must be full, restricted, "
+                                    "suspended or revoked")
+
+    if "drift" in raw:
+        drift = raw["drift"]
+        if not _is_object(drift):
+            problems.append("drift must be an object")
+        else:
+            window = drift.get("window")
+            if not (_is_integer(window) and window >= 2):
+                problems.append("drift.window must be an integer of at least 2")
+            names = drift.get("signals")
+            if not isinstance(names, list):
+                problems.append("drift.signals must be an array")
+                names = []
+            for i, n in enumerate(names):
+                if not isinstance(n, str):
+                    problems.append(f"drift.signals[{i}] must be a string")
+                elif n not in signal_names:
+                    problems.append(f"drift.signals[{i}] names the undeclared signal {n}")
+
+    start, end = _instant(raw.get("valid_from")), _instant(raw.get("valid_to"))
+    for name, instant in (("valid_from", start), ("valid_to", end)):
+        if name in raw and instant is None:
+            problems.append(f"{name} must be an RFC 3339 date-time")
+    if start is not None and end is not None and \
+            (end[0], end[1].ljust(len(start[1]), "0")) < (start[0], start[1].ljust(len(end[1]), "0")):
+        problems.append("valid_to must be at or after valid_from")
+    problems += _shape_problems(raw)
+    return problems
 
 
 def profile_from_dict(raw: dict, source: Any = "profile") -> Profile:
     """A profile from an already parsed profile document."""
     path = source
-    if "extends" in raw:
+    if _is_object(raw) and "extends" in raw:
         raise UnsupportedProfileError(
             f"{path}: profile uses 'extends', which this reference evaluator "
             "does not support. Section 7 requires rejecting the profile. "
             "Resolve the inheritance into a single profile before evaluating."
         )
+    problems = check_profile(raw)
+    if problems:
+        raise InvalidProfileError(f"{path}: invalid profile: " + "; ".join(problems))
 
     signals = tuple(
         ScoredSignal(
@@ -295,7 +668,7 @@ def profile_from_dict(raw: dict, source: Any = "profile") -> Profile:
         hard_rules=rules,
         standing_bands=bands,
         minimum_acceptable_band=req.get("minimum_acceptable_band", ""),
-        drift_window=drift.get("window", 0),
+        drift_window=int(drift.get("window", 0)),
         drift_signals=tuple(drift.get("signals", [])),
         response_bands=resp,
     )
@@ -332,6 +705,8 @@ class DriftDetector:
 
 def evaluate(profile: Profile, signals: dict[str, Any],
              drift_detector: DriftDetector | None = None) -> dict[str, Any]:
+    if not isinstance(signals, dict):
+        raise InvalidEvidenceError("evidence must be a JSON object of named values")
     result: dict[str, Any] = {
         "trp_id": profile.trp_id,
         "trp_version": profile.version,
@@ -553,7 +928,7 @@ def main() -> None:
 
     try:
         profile = load_profile(args.profile)
-    except UnsupportedProfileError as exc:
+    except (UnsupportedProfileError, InvalidProfileError, InvalidJsonError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         sys.exit(2)
 
@@ -565,14 +940,21 @@ def main() -> None:
     if not args.sample:
         parser.error("Provide a sample data file or use --generate-sample.")
 
-    with open(args.sample) as f:
-        signals = json.load(f)
+    try:
+        signals = load_json(args.sample)
+    except InvalidJsonError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        sys.exit(2)
 
     drift = None
     if profile.drift_window > 0:
         drift = DriftDetector(profile.drift_window, profile.drift_signals)
 
-    result = evaluate(profile, signals, drift)
+    try:
+        result = evaluate(profile, signals, drift)
+    except InvalidEvidenceError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        sys.exit(2)
     print(json.dumps(result, indent=2))
 
 

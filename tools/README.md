@@ -15,8 +15,14 @@ sources run on their own implementations.
 
 | File | Language | Dependencies |
 |------|----------|-------------|
-| `evaluate.py` | Python 3.10+ | `jsonschema` (optional, for schema validation) |
+| `evaluate.py` | Python 3.10+ | None |
 | `evaluate.js` | Node.js 18+ | None |
+
+## Profile Checks
+
+Both evaluators check a profile before they evaluate it and exit with code 2 when it breaks a rule. They refuse every profile that `schema/trp.schema.json` refuses, with checks written into each evaluator so neither needs a schema library. They also refuse what the schema cannot express. That covers a repeated name, a repeated band severity, a band or drift signal the profile never declares, a critical threshold on the safe side of its warning threshold, and an integer beyond 2^53, which neither language holds exactly. The two evaluators report the same problems in the same order with the same words.
+
+Evidence must be a JSON object. Both files are read as strict UTF-8, and NaN or Infinity in either file is an error.
 
 ## Quick Start
 

@@ -6,5 +6,6 @@
   "version": "1.0.0",
   "authority": "aitrustalliance.com",
   "scope": { "boundary": "Has boundary but no intended_use." },
+  "scored_signals": [{ "signal": "error_rate", "weight": 1, "direction": "higher_is_unsafe", "warning_threshold": 0.05, "critical_threshold": 0.2 }],
   "standing_bands": [{ "band": "ok", "severity": 0 }]
 }

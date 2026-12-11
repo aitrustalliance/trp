@@ -25,11 +25,126 @@ const path = require("path");
 // the profile instead of ignoring the base.
 class UnsupportedProfileError extends Error {}
 
+// Raised when a profile breaks the rules a consumer MUST check. The
+// Conformance section requires a consumer to reject an invalid document, so
+// the evaluator checks every profile before it evaluates anything.
+class InvalidProfileError extends Error {}
+
+// Raised when the evidence is not a JSON object of named values.
+class InvalidEvidenceError extends Error {}
+
+// Raised when a file is not strict UTF-8 JSON.
+class InvalidJsonError extends Error {}
+
+// --- Strict JSON --------------------------------------------------------------
+
+// The largest integer magnitude a double holds exactly. JSON integers beyond it
+// read differently in Python and in JavaScript, so neither evaluator scores them.
+const SAFE_INTEGER = 2n ** 53n;
+
+// Stands in for a JSON integer literal whose magnitude exceeds 2^53. JSON.parse
+// would round it to the nearest double, so its exact text is kept here and the
+// value is never compared or scored.
+class UnsafeInteger {
+  constructor(text) { this.text = text; }
+}
+
+// Parse JSON text, keeping integer literals beyond 2^53 as UnsafeInteger. The
+// reviver reads the literal's own source text, which JSON.parse passes in its
+// third argument on Node.js 21 and later.
+function parseJson(text) {
+  if (!SOURCE_ACCESS) return parseJsonWithoutSourceAccess(text);
+  return JSON.parse(text, function reviver(key, value, context) {
+    if (typeof value === "number" && context && typeof context.source === "string" &&
+        /^-?[0-9]+$/.test(context.source)) {
+      const n = BigInt(context.source);
+      if (n > SAFE_INTEGER || n < -SAFE_INTEGER) return new UnsafeInteger(context.source);
+    }
+    return value;
+  });
+}
+
+// Whether this runtime passes a literal's source text to a JSON.parse reviver.
+const SOURCE_ACCESS = (() => {
+  let seen = false;
+  JSON.parse("1", (key, value, context) => { seen = Boolean(context && context.source === "1"); return value; });
+  return seen;
+})();
+
+const isUnsafeLiteral = (token) => /^-?[0-9]+$/.test(token) && (BigInt(token) > SAFE_INTEGER || BigInt(token) < -SAFE_INTEGER);
+
+// The same result on Node.js 18 and 20, which give a reviver no source text.
+// JSON.parse checks the text first, so the walk below only ever reads valid JSON.
+function parseJsonWithoutSourceAccess(text) {
+  const plain = JSON.parse(text);
+  const tokens = text.match(/"(?:[^"\\]|\\[\s\S])*"|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[{}\[\]:,]|true|false|null/g);
+  if (!tokens.some(isUnsafeLiteral)) return plain;
+  let i = 0;
+  const value = () => {
+    const t = tokens[i++];
+    if (t === "{") {
+      const obj = {};
+      if (tokens[i] === "}") { i++; return obj; }
+      for (;;) {
+        const key = JSON.parse(tokens[i]); i += 2;
+        Object.defineProperty(obj, key, { value: value(), writable: true, enumerable: true, configurable: true });
+        if (tokens[i++] === "}") return obj;
+      }
+    }
+    if (t === "[") {
+      const arr = [];
+      if (tokens[i] === "]") { i++; return arr; }
+      for (;;) {
+        arr.push(value());
+        if (tokens[i++] === "]") return arr;
+      }
+    }
+    if (isUnsafeLiteral(t)) return new UnsafeInteger(t);
+    return JSON.parse(t);
+  };
+  return value();
+}
+
+// Read a file as strict UTF-8 JSON. Invalid UTF-8 is an error, and a byte order
+// mark stays in the text, so JSON.parse refuses it as Python does.
+const MAX_DEPTH = 256;  // the deepest nesting of arrays and objects either evaluator reads
+
+// The deepest nesting of arrays and objects in JSON text, counted outside strings.
+function jsonDepth(text) {
+  let depth = 0;
+  let deepest = 0;
+  for (const c of text.replace(/"(?:[^"\\]|\\[\s\S])*"/g, "").match(/[\[\]{}]/g) || []) {
+    depth += c === "[" || c === "{" ? 1 : -1;
+    deepest = Math.max(deepest, depth);
+  }
+  return deepest;
+}
+
+function loadJson(filePath) {
+  const bytes = fs.readFileSync(filePath);
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch (err) {
+    if (err instanceof TypeError && err.code === "ERR_ENCODING_INVALID_ENCODED_DATA") {
+      throw new InvalidJsonError(`${filePath}: not valid UTF-8 JSON`);
+    }
+    throw err;
+  }
+  if (jsonDepth(text) > MAX_DEPTH) throw new InvalidJsonError(`${filePath}: nested deeper than ${MAX_DEPTH} levels`);
+  try {
+    return parseJson(text);
+  } catch (err) {
+    if (err instanceof SyntaxError) throw new InvalidJsonError(`${filePath}: not valid UTF-8 JSON`);
+    throw err;
+  }
+}
+
 // --- Value types (Section 3.4) ----------------------------------------------
 
 // Return the TRP scalar type of a value: boolean, number, string or other.
-// A number is finite. NaN and infinity are "other", and so is a JSON integer
-// too large for a double, which JSON.parse reads as infinity.
+// A number is finite. NaN and infinity are "other", and so is an integer
+// whose magnitude exceeds 2^53, which a double cannot carry exactly.
 function valueType(value) {
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "number") return Number.isFinite(value) ? "number" : "other";
@@ -40,17 +155,324 @@ function valueType(value) {
 // --- Profile loading --------------------------------------------------------
 
 function loadProfile(filePath) {
-  return profileFromObject(JSON.parse(fs.readFileSync(filePath, "utf-8")), filePath);
+  return profileFromObject(loadJson(filePath), filePath);
+}
+
+// --- Profile checks (Conformance, Sections 3 and 4) --------------------------
+
+const SIGNAL_DIRECTIONS = ["higher_is_unsafe", "lower_is_unsafe"];
+const ON_MISSING = ["ignore", "critical", "incomplete"];
+const CONDITIONS = ["is_true", "is_false", "equals", "not_equals", "less_than", "greater_than"];
+const ACTIONS = ["halt", "block_startup", "require_review"];
+const RESPONSES = ["full", "restricted", "suspended", "revoked"];
+const REQUIRED_MEMBERS = ["trp_id", "spec_version", "version", "authority", "scope", "standing_bands"];
+const TRP_ID = /^[a-z0-9][a-z0-9-]*$/;
+const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
+const RULE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+// ECMAScript whitespace, which is what \S excludes in the schema's patterns.
+const NAMESPACED = /^(?:https:\/\/\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\S+)$/u;
+const SUBJECT_TYPES = ["agent", "model", "user", "dataset", "workflow", "route", "service", "other"];
+const CHECKED = "checked";  // a member whose rules checkProfile applies on its own
+// The members each kind of object may carry besides extension keys, and the
+// type each member must have.
+const SHAPES = {
+  profile: { $schema: "string", $id: "string", trp_id: CHECKED, spec_version: CHECKED,
+    version: CHECKED, name: "text", description: "string", authority: CHECKED,
+    author: "object", created_at: "date-time", valid_from: CHECKED,
+    valid_to: CHECKED, license: "string", taxonomy: "object", scope: CHECKED,
+    scored_signals: CHECKED, hard_rules: CHECKED, drift: CHECKED,
+    standing_bands: CHECKED, required_standing: CHECKED,
+    assurance_mapping: "array", notes: "strings", extends: CHECKED },
+  author: { name: "string", role: "string", credential: "string" },
+  taxonomy: { industry: "string", use_case: "string" },
+  scope: { subject_type: "subject type", intended_use: "string", boundary: "string",
+    jurisdiction: "strings", out_of_scope: "strings" },
+  signal: { signal: CHECKED, weight: CHECKED, direction: CHECKED,
+    warning_threshold: CHECKED, critical_threshold: CHECKED, unit: CHECKED,
+    reason: "string", on_missing: CHECKED },
+  rule: { rule: CHECKED, field: CHECKED, condition: CHECKED, value: CHECKED, action: CHECKED },
+  drift: { window: CHECKED, signals: CHECKED },
+  band: { band: CHECKED, severity: CHECKED, range: "string" },
+  required_standing: { minimum_acceptable_band: CHECKED, source_requirement: "string",
+    response_bands: CHECKED },
+  response_band: { band: CHECKED, response: CHECKED },
+  assurance: { framework: "string", reference: "string" },
+};
+const TYPE_WORDS = { string: "a string", text: "a non-empty string", "date-time": "an RFC 3339 date-time",
+  object: "an object", array: "an array", strings: "an array of strings",
+  "subject type": "a listed subject type or an https or urn name" };
+const DATE_TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$/;
+
+const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof UnsafeInteger);
+const isNumber = (v) => valueType(v) === "number";
+const isInteger = (v) => isNumber(v) && Number.isInteger(v) && Math.abs(v) <= 2 ** 53;
+const member = (obj, key) => (has(obj, key) ? obj[key] : undefined);
+
+// An RFC 3339 date-time as [seconds since the epoch, fraction digits].
+function instant(text) {
+  if (typeof text !== "string") return null;
+  const m = DATE_TIME.exec(text);
+  if (!m) return null;
+  const [y, mo, d, h, mi, sec] = [1, 2, 3, 4, 5, 6].map((i) => Number(m[i]));
+  if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && h <= 23 && mi <= 59 && sec <= 60)) return null;
+  const days = Math.round((Date.UTC(y, mo - 1, 1) - Date.UTC(1970, 0, 1)) / 86400000) + d - 1;
+  let seconds = days * 86400 + h * 3600 + mi * 60 + sec;
+  const zone = m[8];
+  if (zone !== "Z" && zone !== "z") {
+    const sign = zone[0] === "+" ? 1 : -1;
+    seconds -= sign * (Number(zone.slice(1, 3)) * 3600 + Number(zone.slice(4, 6)) * 60);
+  }
+  return [seconds, (m[7] || ".").slice(1).replace(/0+$/, "")];
+}
+
+function hasType(v, kind) {
+  if (kind === "string") return typeof v === "string";
+  if (kind === "text") return typeof v === "string" && v !== "";
+  if (kind === "date-time") return instant(v) !== null;
+  if (kind === "object") return isObject(v);
+  if (kind === "array") return Array.isArray(v);
+  if (kind === "strings") return Array.isArray(v) && v.every((x) => typeof x === "string");
+  return typeof v === "string" && (SUBJECT_TYPES.includes(v) || NAMESPACED.test(v));
+}
+
+// Missing, mistyped and undefined members of one object, in a fixed order.
+function memberProblems(obj, where, kind, required = []) {
+  const shape = SHAPES[kind];
+  const prefix = where === "profile" ? "" : where + ".";
+  const problems = required.filter((name) => !has(obj, name)).map((name) => `${where} is missing required member ${name}`);
+  for (const [name, want] of Object.entries(shape)) {
+    if (want !== CHECKED && has(obj, name) && !hasType(obj[name], want)) problems.push(`${prefix}${name} must be ${TYPE_WORDS[want]}`);
+  }
+  if (Object.keys(obj).some((k) => !has(shape, k) && !k.startsWith("x_") && !NAMESPACED.test(k))) {
+    problems.push(`${where} has a member the schema does not define`);
+  }
+  return problems;
+}
+
+// The schema's member rules, object by object, in document order of kinds.
+function shapeProblems(raw) {
+  const problems = memberProblems(raw, "profile", "profile");
+  for (const kind of ["author", "taxonomy"]) {
+    if (isObject(member(raw, kind))) problems.push(...memberProblems(raw[kind], kind, kind));
+  }
+  if (isObject(member(raw, "scope"))) problems.push(...memberProblems(raw.scope, "scope", "scope", ["intended_use"]));
+  for (const [key, kind] of [["scored_signals", "signal"], ["hard_rules", "rule"], ["standing_bands", "band"], ["assurance_mapping", "assurance"]]) {
+    const items = member(raw, key);
+    (Array.isArray(items) ? items : []).forEach((item, i) => {
+      if (isObject(item)) problems.push(...memberProblems(item, `${key}[${i}]`, kind, kind === "assurance" ? ["framework"] : []));
+      else if (kind === "assurance") problems.push(`${key}[${i}] must be an object`);
+    });
+  }
+  if (isObject(member(raw, "drift"))) problems.push(...memberProblems(raw.drift, "drift", "drift"));
+  const req = member(raw, "required_standing");
+  if (isObject(req)) {
+    problems.push(...memberProblems(req, "required_standing", "required_standing"));
+    const rbs = member(req, "response_bands");
+    (Array.isArray(rbs) ? rbs : []).forEach((rb, i) => {
+      if (isObject(rb)) problems.push(...memberProblems(rb, `required_standing.response_bands[${i}]`, "response_band"));
+    });
+  }
+  return problems;
+}
+
+// Every rule the profile breaks, in a fixed order, as short messages. The
+// Python evaluator runs the same checks in the same order and writes the same
+// messages, so both refuse the same profiles.
+function checkProfile(raw) {
+  if (!isObject(raw)) return ["profile must be a JSON object"];
+  const problems = [];
+  for (const name of REQUIRED_MEMBERS) {
+    if (!has(raw, name)) problems.push(`missing required member ${name}`);
+  }
+  if (has(raw, "trp_id") && !(typeof raw.trp_id === "string" && TRP_ID.test(raw.trp_id))) {
+    problems.push("trp_id must match [a-z0-9][a-z0-9-]*");
+  }
+  if (has(raw, "spec_version") && !(typeof raw.spec_version === "string" && raw.spec_version)) {
+    problems.push("spec_version must be a non-empty string");
+  }
+  if (has(raw, "version") && !(typeof raw.version === "string" && VERSION.test(raw.version))) {
+    problems.push("version must be MAJOR.MINOR.PATCH");
+  }
+  if (has(raw, "authority") && typeof raw.authority !== "string") problems.push("authority must be a string");
+  if (has(raw, "scope") && !isObject(raw.scope)) problems.push("scope must be an object");
+
+  const signalNames = new Set();
+  let signals = has(raw, "scored_signals") ? raw.scored_signals : [];
+  if (!Array.isArray(signals)) {
+    problems.push("scored_signals must be an array");
+    signals = [];
+  }
+  let rules = has(raw, "hard_rules") ? raw.hard_rules : [];
+  if (!Array.isArray(rules)) {
+    problems.push("hard_rules must be an array");
+    rules = [];
+  }
+  if (signals.length === 0 && rules.length === 0) {
+    problems.push("profile must declare at least one scored signal or hard rule");
+  }
+  signals.forEach((s, i) => {
+    const where = `scored_signals[${i}]`;
+    if (!isObject(s)) {
+      problems.push(`${where} must be an object`);
+      return;
+    }
+    const name = member(s, "signal");
+    if (typeof name !== "string") problems.push(`${where}.signal must be a string`);
+    else if (signalNames.has(name)) problems.push(`${where}.signal repeats the name ${name}`);
+    else signalNames.add(name);
+    const weight = member(s, "weight");
+    if (!(isNumber(weight) && weight >= 0)) problems.push(`${where}.weight must be a finite number of at least 0`);
+    const direction = member(s, "direction");
+    if (!SIGNAL_DIRECTIONS.includes(direction)) {
+      problems.push(`${where}.direction must be higher_is_unsafe or lower_is_unsafe`);
+    }
+    let thresholdsOk = true;
+    for (const t of ["warning_threshold", "critical_threshold"]) {
+      if (!isNumber(member(s, t))) {
+        problems.push(`${where}.${t} must be a finite number`);
+        thresholdsOk = false;
+      }
+    }
+    if (thresholdsOk && SIGNAL_DIRECTIONS.includes(direction)) {
+      const w = s.warning_threshold;
+      const c = s.critical_threshold;
+      if ((direction === "higher_is_unsafe" && c < w) || (direction === "lower_is_unsafe" && c > w)) {
+        problems.push(`${where}.critical_threshold must be at least as far ` +
+          "in the unsafe direction as warning_threshold");
+      }
+    }
+    if (has(s, "on_missing") && !ON_MISSING.includes(s.on_missing)) {
+      problems.push(`${where}.on_missing must be ignore, critical or incomplete`);
+    }
+    if (has(s, "unit") && typeof s.unit !== "string") problems.push(`${where}.unit must be a string`);
+  });
+
+  const ruleNames = new Set();
+  rules.forEach((r, i) => {
+    const where = `hard_rules[${i}]`;
+    if (!isObject(r)) {
+      problems.push(`${where} must be an object`);
+      return;
+    }
+    const name = member(r, "rule");
+    if (!(typeof name === "string" && RULE_ID.test(name))) {
+      problems.push(`${where}.rule must match [A-Za-z0-9][A-Za-z0-9_-]*`);
+    } else if (ruleNames.has(name)) {
+      problems.push(`${where}.rule repeats the name ${name}`);
+    } else {
+      ruleNames.add(name);
+    }
+    if (typeof member(r, "field") !== "string") problems.push(`${where}.field must be a string`);
+    if (!CONDITIONS.includes(member(r, "condition"))) problems.push(`${where}.condition is not a defined condition`);
+    if (!ACTIONS.includes(member(r, "action"))) {
+      problems.push(`${where}.action must be halt, block_startup or require_review`);
+    }
+    if (has(r, "value") && !["string", "number", "boolean"].includes(valueType(r.value))) {
+      problems.push(`${where}.value must be a string, a finite number within 2^53 or a boolean`);
+    }
+  });
+
+  const bands = has(raw, "standing_bands") ? raw.standing_bands : undefined;
+  const bandNames = new Set();
+  const severities = new Set();
+  if (has(raw, "standing_bands") && !(Array.isArray(bands) && bands.length > 0)) {
+    problems.push("standing_bands must be an array with at least one band");
+  }
+  (Array.isArray(bands) ? bands : []).forEach((b, i) => {
+    const where = `standing_bands[${i}]`;
+    if (!isObject(b)) {
+      problems.push(`${where} must be an object`);
+      return;
+    }
+    const name = member(b, "band");
+    if (typeof name !== "string") problems.push(`${where}.band must be a string`);
+    else if (bandNames.has(name)) problems.push(`${where}.band repeats the name ${name}`);
+    else bandNames.add(name);
+    const sev = member(b, "severity");
+    if (!(isInteger(sev) && sev >= 0 && sev <= 10)) problems.push(`${where}.severity must be an integer from 0 to 10`);
+    else if (severities.has(sev)) problems.push(`${where}.severity repeats the severity ${sev}`);
+    else severities.add(sev);
+  });
+
+  if (has(raw, "required_standing")) {
+    const req = raw.required_standing;
+    if (!isObject(req)) {
+      problems.push("required_standing must be an object");
+    } else {
+      const floor = member(req, "minimum_acceptable_band");
+      if (typeof floor !== "string") {
+        problems.push("required_standing.minimum_acceptable_band must be a string");
+      } else if (!bandNames.has(floor)) {
+        problems.push(`required_standing.minimum_acceptable_band names the undeclared band ${floor}`);
+      }
+      let rbs = has(req, "response_bands") ? req.response_bands : [];
+      if (!Array.isArray(rbs)) {
+        problems.push("required_standing.response_bands must be an array");
+        rbs = [];
+      }
+      rbs.forEach((rb, i) => {
+        const where = `required_standing.response_bands[${i}]`;
+        if (!isObject(rb)) {
+          problems.push(`${where} must be an object`);
+          return;
+        }
+        const band = member(rb, "band");
+        if (typeof band !== "string") problems.push(`${where}.band must be a string`);
+        else if (!bandNames.has(band)) problems.push(`${where}.band names the undeclared band ${band}`);
+        if (!RESPONSES.includes(member(rb, "response"))) {
+          problems.push(`${where}.response must be full, restricted, suspended or revoked`);
+        }
+      });
+    }
+  }
+
+  if (has(raw, "drift")) {
+    const drift = raw.drift;
+    if (!isObject(drift)) {
+      problems.push("drift must be an object");
+    } else {
+      const window = member(drift, "window");
+      if (!(isInteger(window) && window >= 2)) problems.push("drift.window must be an integer of at least 2");
+      let names = member(drift, "signals");
+      if (!Array.isArray(names)) {
+        problems.push("drift.signals must be an array");
+        names = [];
+      }
+      names.forEach((n, i) => {
+        if (typeof n !== "string") problems.push(`drift.signals[${i}] must be a string`);
+        else if (!signalNames.has(n)) problems.push(`drift.signals[${i}] names the undeclared signal ${n}`);
+      });
+    }
+  }
+
+  const start = instant(member(raw, "valid_from"));
+  const end = instant(member(raw, "valid_to"));
+  for (const [name, value] of [["valid_from", start], ["valid_to", end]]) {
+    if (has(raw, name) && value === null) problems.push(`${name} must be an RFC 3339 date-time`);
+  }
+  if (start !== null && end !== null) {
+    const width = Math.max(start[1].length, end[1].length);
+    const a = start[1].padEnd(width, "0");
+    const b = end[1].padEnd(width, "0");
+    if (end[0] < start[0] || (end[0] === start[0] && b < a)) problems.push("valid_to must be at or after valid_from");
+  }
+  problems.push(...shapeProblems(raw));
+  return problems;
 }
 
 // A profile from an already parsed profile document.
 function profileFromObject(raw, filePath = "profile") {
-  if (Object.prototype.hasOwnProperty.call(raw, "extends")) {
+  if (isObject(raw) && has(raw, "extends")) {
     throw new UnsupportedProfileError(
       `${filePath}: profile uses 'extends', which this reference evaluator ` +
       "does not support. Section 7 requires rejecting the profile. " +
       "Resolve the inheritance into a single profile before evaluating."
     );
+  }
+  const problems = checkProfile(raw);
+  if (problems.length > 0) {
+    throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
   }
 
   const scoredSignals = (raw.scored_signals || []).map((s) => ({
@@ -280,6 +702,7 @@ function canonicalJson(value) {
 }
 
 function evaluate(profile, signals, driftDetector) {
+  if (!isObject(signals)) throw new InvalidEvidenceError("evidence must be a JSON object of named values");
   const result = {
     trp_id: profile.trpId,
     trp_version: profile.version,
@@ -522,7 +945,7 @@ function main() {
   try {
     profile = loadProfile(filePaths[0]);
   } catch (err) {
-    if (err instanceof UnsupportedProfileError) {
+    if (err instanceof UnsupportedProfileError || err instanceof InvalidProfileError || err instanceof InvalidJsonError) {
       console.error(`error: ${err.message}`);
       process.exit(2);
     }
@@ -539,16 +962,37 @@ function main() {
     process.exit(1);
   }
 
-  const signals = JSON.parse(fs.readFileSync(filePaths[1], "utf-8"));
+  let signals;
+  try {
+    signals = loadJson(filePaths[1]);
+  } catch (err) {
+    if (err instanceof InvalidJsonError) {
+      console.error(`error: ${err.message}`);
+      process.exit(2);
+    }
+    throw err;
+  }
   let driftDetector = null;
   if (profile.driftWindow > 0) {
     driftDetector = new DriftDetector(profile.driftWindow, profile.driftSignals);
   }
 
-  const result = evaluate(profile, signals, driftDetector);
+  let result;
+  try {
+    result = evaluate(profile, signals, driftDetector);
+  } catch (err) {
+    if (err instanceof InvalidEvidenceError) {
+      console.error(`error: ${err.message}`);
+      process.exit(2);
+    }
+    throw err;
+  }
   console.log(JSON.stringify(result, null, 2));
 }
 
 if (require.main === module) main();
 
-module.exports = { loadProfile, profileFromObject, evaluate, generateSample, roundHalfEven, canonicalJson, UnsupportedProfileError };
+module.exports = {
+  loadProfile, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
+  parseJson, loadJson, UnsafeInteger, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
+};

@@ -34,6 +34,7 @@ const fail = (m) => { throw new VTRError(m); };
 // RFC 8785: JSON.stringify gives ECMAScript number and string forms, and keys sort by UTF-16 code units.
 function canonical(v) {
   if (v === null || typeof v === "boolean") return JSON.stringify(v);
+  if (v instanceof trp.UnsafeInteger) fail("integers beyond 2^53 cannot be canonicalized exactly");
   if (typeof v === "number") { if (!Number.isFinite(v)) fail("NaN and infinity have no JSON form"); return JSON.stringify(v); }
   if (typeof v === "string") return JSON.stringify(v);
   if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
@@ -226,7 +227,7 @@ module.exports = { canonical, digest, thumbprint, verify, verifyBatched, determi
 if (require.main === module) {
   const a = process.argv.slice(2);
   const opt = (n) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : null; };
-  const read = (f) => (f ? JSON.parse(fs.readFileSync(f, "utf8")) : null);
+  const read = (f) => (f ? trp.loadJson(f) : null);  // strict UTF-8, and integers beyond 2^53 kept exact
   const target = a[0];
   if (!target || !opt("--jwks")) { console.error("usage: vtr_verify.js RECEIPT --jwks JWKS [--profile P --evidence E] [--allow-eddsa]"); process.exit(2); }
   const text = fs.readFileSync(target, "utf8").trim();

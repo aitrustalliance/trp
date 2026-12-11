@@ -25,7 +25,7 @@ def main():
     ap.add_argument("--evidence")
     ap.add_argument("--allow-eddsa", action="store_true", help="accept Ed25519 signatures")
     a = ap.parse_args()
-    read = lambda p: json.loads(Path(p).read_text()) if p else None  # noqa: E731
+    read = lambda p: vtr.trp.load_json(p) if p else None  # noqa: E731  strict UTF-8, no NaN or Infinity
     text = Path(a.receipt).read_text().strip()
     kw = dict(profile=read(a.profile), evidence=read(a.evidence), allow_eddsa=a.allow_eddsa)
     ok, reason = (vtr.verify_batched(json.loads(text), read(a.jwks), **kw) if text.startswith("{")

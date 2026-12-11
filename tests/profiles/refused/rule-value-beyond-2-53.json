@@ -1,0 +1,35 @@
+{
+  "x_test_description": "MUST be refused by both evaluators though the schema accepts it: a hard rule compares against 9007199254740993, an integer beyond 2^53 that Section 3.4 calls malformed as a rule value.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "rule-value-beyond-2-53",
+  "spec_version": "0.5",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "tenant-not-allowed",
+      "field": "tenant_id",
+      "condition": "not_equals",
+      "value": 9007199254740993,
+      "action": "halt"
+    }
+  ]
+}

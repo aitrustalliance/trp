@@ -6,7 +6,62 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+The next release is 0.7.0. Both reference evaluators now refuse invalid
+profiles, which changes their output for those profiles, and Section 3.3 now
+forbids a profile with no requirement. Under `docs/VERSIONING.md` a breaking
+change during major version zero increments MINOR.
+
+### Security
+- Integers beyond 2^53 no longer change hard rule outcomes. The Node.js
+  evaluator rounded such an integer to the nearest double, so a tenant
+  identifier one past 2^53 could match an allowlist entry it differs from and
+  rate good with full access while the Python evaluator halted it. Sections
+  3.3 and 3.4 now make an integer whose magnitude is greater than 2^53 a type
+  mismatch in evidence and malformed as a rule's value. Both evaluators and
+  both receipt verifiers read these integers exactly, on Node.js 18 and
+  later, and neither receipt library gives one a canonical form.
+- Both evaluators check a profile before they evaluate it and exit with code
+  2 when it breaks a rule of Sections 3 and 4. Before this change a typo in an
+  enum value or a repeated signal name with weight 0 could evaluate to a
+  better standing than the author meant. The evaluators refuse every profile
+  the schema refuses, and also refuse repeated names, repeated band
+  severities, bands and drift signals the profile never declares, and a
+  critical threshold on the safe side of its warning threshold. The two evaluators write the same
+  messages in the same order.
+
+### Changed
+- Section 3.3 requires at least one scored signal or one hard rule, and the
+  schema matches. A profile with neither rated any evidence good.
+- Both evaluators read profiles and evidence as strict UTF-8 JSON with no NaN
+  or Infinity, and refuse nesting deeper than 256 levels. Evidence must be a
+  JSON object. A file that breaks any of these now exits with code 2 and the
+  same message in both evaluators, where Python used to stop with a
+  traceback.
+- Name checks in both evaluators use sets, so a profile with 30,000 signals
+  is checked in a fraction of a second.
+- `tools/README.md` no longer says `evaluate.py` validates with jsonschema,
+  which it never imported, and describes the profile checks.
+
+### Changed Output
+- A profile that breaks one of these rules now exits with code 2 where 0.6.0
+  evaluated it. Every profile in `examples/` and `adapters/` gives the same
+  output and the same result_hash as under 0.6.0 for every evidence sample in
+  `tests/evidence/`.
+- Three profiles in `tests/profiles/valid/`, `minimal.json` among them, each
+  gained a scored signal to meet Section 3.3, so their outputs changed. Ten profiles in `tests/profiles/invalid/` gained the
+  same signal so that each fails for the one reason its description names.
+- Evidence with an integer beyond 2^53 in a scored signal or hard rule field
+  makes that requirement inconclusive in both evaluators.
+
 ### Added
+- `tests/profiles/refused/` holds nine profiles the schema accepts and the
+  specification forbids. Section 7 of `tests/run_conformance.py` requires
+  both evaluators to refuse every profile in `tests/profiles/invalid/` and
+  `tests/profiles/refused/`, and six kinds of unreadable evidence, with exit
+  code 2 and identical messages.
+- `tests/profiles/valid/tenant-allowlist.json` with the evidence samples
+  `integer-at-2-53.json` and `integer-beyond-2-53.json` cover the boundary
+  at 2^53.
 - An NVIDIA OpenShell adapter in `adapters/openshell/`. `trp_openshell.py`
   writes an OpenShell sandbox policy from a TRP profile and a deployment file,
   with a coverage report that names every requirement OpenShell carries and

@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 try:
@@ -311,6 +313,65 @@ def test_unsupported_extends(results: Results, verbose: bool):
             results.ok(name, verbose)
 
 
+def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
+    """Sections 3 and 4: a consumer MUST reject an invalid document. Both
+    evaluators must exit with code 2 on every profile in
+    tests/profiles/invalid/, which the schema refuses, and on every profile in
+    tests/profiles/refused/, which the schema accepts but the specification
+    forbids. Both must report the same problems."""
+    evidence = PROJECT_ROOT / "tests" / "evidence" / "all-healthy.json"
+    commands = {
+        "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
+        "node": ["node", str(PROJECT_ROOT / "tools" / "evaluate.js")],
+    }
+    for folder in ("invalid", "refused"):
+        for path in sorted((PROJECT_ROOT / "tests" / "profiles" / folder).glob("*.json")):
+            name = f"refuse/{folder}/{path.name}"
+            if folder == "refused":
+                with open(path) as f:
+                    errors = validate_profile(json.load(f), schema)
+                if errors:
+                    results.fail(name, f"the schema should accept it but says: {errors[0]}", verbose)
+                    continue
+            runs = {lang: subprocess.run(cmd + [str(path), str(evidence)], capture_output=True, text=True)
+                    for lang, cmd in commands.items()}
+            codes = {lang: r.returncode for lang, r in runs.items()}
+            messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+            if set(codes.values()) != {2}:
+                results.fail(name, f"exit codes {codes}, expected 2 from both", verbose)
+            elif messages["python"] != messages["node"]:
+                results.fail(name, f"messages differ: {messages}", verbose)
+            else:
+                results.ok(name, verbose)
+
+    # Evidence must be a JSON object, and both files must be strict UTF-8 JSON
+    # with no NaN or Infinity.
+    profile = PROJECT_ROOT / "tests" / "profiles" / "valid" / "minimal.json"
+    bad_evidence = {
+        "array": b"[1]",
+        "nan": b'{"error_rate": NaN}',
+        "infinity": b'{"error_rate": Infinity}',
+        "invalid-utf8": b'{"error_rate": 0.1, "note": "\xff"}',
+        "byte-order-mark": b'\xef\xbb\xbf{"error_rate": 0.1}',
+        "trailing-comma": b'{"error_rate": 0.1,}',
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        for label, data in bad_evidence.items():
+            path = Path(tmp) / f"{label}.json"
+            path.write_bytes(data)
+            runs = {lang: subprocess.run(cmd + [str(profile), str(path)], capture_output=True, text=True)
+                    for lang, cmd in commands.items()}
+            codes = {lang: r.returncode for lang, r in runs.items()}
+            messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+            name = f"refuse/evidence/{label}"
+            if set(codes.values()) != {2}:
+                results.fail(name, f"exit codes {codes}, expected 2 from both", verbose)
+            elif messages["python"] != messages["node"]:
+                results.fail(name, f"messages differ: {messages}", verbose)
+            else:
+                results.ok(name, verbose)
+
+
 def test_extension_registry(results: Results, verbose: bool):
     """extensions/registry.json: keys start with x_, are unique, and carry
     a known status."""
@@ -378,6 +439,9 @@ def main():
 
     print("\n6. Extension registry")
     test_extension_registry(results, args.verbose)
+
+    print("\n7. Invalid profiles (both evaluators must refuse them)")
+    test_evaluators_refuse(schema, results, args.verbose)
 
     # Summary
     print("\n" + "=" * 50)
