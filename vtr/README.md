@@ -25,7 +25,7 @@ python vtr/tools/vtr_verify.py receipt.jws --jwks jwks.json --profile examples/m
 node vtr/tools/vtr_verify.js receipt.jws --jwks jwks.json --profile examples/manufacturing-safety/trp.json --evidence evidence.json
 ```
 
-The TRP gate in `adapters/gate` signs a receipt for every tool call and tool result it judges. Pass `--receipts receipts.jws --receipt-key issuer.pem` to the MCP checkpoint, or `receipts=` and `receipt_key=` to `make_gate` in `adapters/frameworks`.
+The TRP gate in `adapters/gate` signs a receipt for every tool call and tool result it judges. Pass `--receipts receipts.jws --receipt-key issuer.pem` to the Model Context Protocol (MCP) checkpoint, or `receipts=` and `receipt_key=` to `make_gate` in `adapters/frameworks`.
 
 ## Checks
 

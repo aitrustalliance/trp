@@ -1,18 +1,18 @@
-[![CI](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml/badge.svg)](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE) [![Spec](https://img.shields.io/badge/Spec-v0.6.0_Draft-orange.svg)](spec/trp-spec.md) [![Release](https://img.shields.io/badge/Release-v0.6.0-blue.svg)](https://github.com/aitrustalliance/trp/releases) [![Schema](https://img.shields.io/badge/Schema-Draft_2020--12-green.svg)](schema/trp.schema.json) [![Conformance](https://img.shields.io/badge/Conformance-60%2F60_passing-brightgreen.svg)](tests/run_conformance.py) [![Evaluators](https://img.shields.io/badge/Evaluators-Python_%7C_Node.js-blue.svg)](tools/) [![Cross--evaluator](https://img.shields.io/badge/Cross--evaluator-verified-brightgreen.svg)](.github/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22099403.svg)](https://doi.org/10.5281/zenodo.22099403)
+[![CI](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml/badge.svg)](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE) [![Spec](https://img.shields.io/badge/Spec-v0.7.0_Draft-orange.svg)](spec/trp-spec.md) [![Release](https://img.shields.io/badge/Release-v0.7.0-blue.svg)](https://github.com/aitrustalliance/trp/releases) [![Schema](https://img.shields.io/badge/Schema-Draft_2020--12-green.svg)](schema/trp.schema.json) [![Conformance](https://img.shields.io/badge/Conformance-128%2F128_passing-brightgreen.svg)](tests/run_conformance.py) [![Evaluators](https://img.shields.io/badge/Evaluators-Python_%7C_Node.js-blue.svg)](tools/) [![Cross--evaluator](https://img.shields.io/badge/Cross--evaluator-verified-brightgreen.svg)](.github/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22099403.svg)](https://doi.org/10.5281/zenodo.22099403)
 
 # Trust Requirements Profile (TRP)
 
 **An open standard for stating and verifying the trust requirements of AI and autonomous systems.**
 
-The promise of AI, from breakthroughs in medicine to broad economic opportunity, depends on trust. The question is whether we solve standardization and interoperability across the AI ecosystem, or leave it fragmented inside a handful of closed platforms. Trust is the enablement layer for a broad and inclusive AI economy, yet today the greatest developments in AI are concentrated in fewer than ten companies. That creates technical uncertainty, economic co-dependence, and concentrates risk in a way that narrows who can participate. Trust cannot be solved in a vacuum. This is the Trust Gap: the absence of shared, open infrastructure for declaring and verifying trust across the AI ecosystem. Ecosystems are built on standards, primitives, and collaborative development among all participants.
+The promise of AI, from breakthroughs in medicine to broad economic opportunity, depends on trust, and the question is whether we solve standardization and interoperability across the AI ecosystem or leave it fragmented inside a handful of closed platforms. Trust is the enablement layer for a broad and inclusive AI economy, yet today the greatest developments in AI are concentrated in fewer than ten companies, and that concentration of risk creates technical uncertainty and economic co-dependence that narrow who can participate. Trust cannot be solved in a vacuum, and the absence of shared, open infrastructure for declaring and verifying trust across the AI ecosystem is the Trust Gap. Ecosystems are built on shared standards and primitives developed collaboratively among all participants.
 
-Remarkable research and transformational capabilities are sitting on the sidelines, waiting for a trusted path to mainstream use. At the same time, companies reshape their AI strategies around cost, access, control, and ownership of their data, models, weights, and infrastructure. We believe open standards that invite greater investment, sovereign development, and collaborative innovation open the door to economic inclusion and human flourishing. Open trust standards are the pathway to democratized access and adoption of the world's most promising technology.
+Remarkable research and new capabilities are sitting on the sidelines, waiting for a trusted path to mainstream use. At the same time, companies reshape their AI strategies around cost, access, control, and ownership of their data, models, weights, and infrastructure. We believe open trust standards that invite greater investment and sovereign, collaborative development open the door to economic inclusion and human flourishing through democratized access to and adoption of the world's most promising technology.
 
-Trust infrastructure is the foundation of the AI economy. TRP is the standard that lets every part of the AI ecosystem operate with openly shared and enforced trust requirements, opening the door to more participants and to inference that is more specialized, more efficient, and closer to the value creators. We are building and recruiting into an open ecosystem to put the promise of AI within everyone's reach, starting with the foundational Trust Requirements Profile (TRP) standard.
+Trust infrastructure is the foundation of the AI economy, and TRP is the standard that lets every part of the AI ecosystem operate with openly shared and enforced trust requirements, opening the door to more participants and to more specialized, efficient inference closer to the value creators. We are building and recruiting into an open ecosystem to put the promise of AI within everyone's reach, starting with the foundational Trust Requirements Profile (TRP) standard.
 
-Trust requirements for AI will be defined with or without an open standard. Without an open standard, authority over those requirements follows resources and utility comes second. TRP exists to prevent that outcome.
+Trust requirements for AI will be defined with or without an open standard, and without one, authority over those requirements follows resources and utility comes second, which is the outcome TRP exists to prevent.
 
-Specification version 0.6.0, public working draft. Field names and normative requirements may still change before 1.0.
+Specification version 0.7.0, public working draft. Field names and normative requirements may still change before 1.0.
 
 Licensed under the Apache License 2.0. Copyright 2026 Striv AI.
 
@@ -20,21 +20,21 @@ Licensed under the Apache License 2.0. Copyright 2026 Striv AI.
 
 ## Technical Overview
 
-A Trust Requirements Profile (TRP) is a universal trust taxonomy and machine-readable contract that specifies the operating requirements and trust boundaries for any subject, system, agent, model, workflow, or data source in a given domain, along with the criteria that decide its standing. A domain expert authors the profile. Any qualified evaluation source reads that contract, assesses a subject against it, and produces a standing.
+A Trust Requirements Profile (TRP) is a universal trust taxonomy and machine-readable contract that specifies the operating requirements and trust boundaries for any subject, system, agent, model, workflow, or data source in a given domain, along with the criteria that decide its standing. A domain expert authors the profile, and any qualified evaluation source reads that contract and assesses a subject against it to produce a standing.
 
 The standard defines the profile and the requirements it carries, along with the vocabulary of outcomes. Any qualified evaluation source can assess against a profile, so one source can serve any domain by loading a different profile, and independent implementations interoperate because they share the format. Practitioners who understand a domain are best positioned to define what trustworthy behavior means in it.
 
-TRP follows a document-based governance model: simple, declarative, machine-readable documents that carry trust requirements across organizational boundaries, the same pattern that has proven most durable for coordination at scale.
+TRP follows a document-based governance model, in which declarative, machine-readable documents carry trust requirements across organizational boundaries, the same pattern that has proven most durable for coordination at scale.
 
 A TRP states what trust requires and how outcomes are expressed, in a form any machine can read and verify. It is defined tightly enough that any conforming evaluation source acting on the same profile reaches the same result, which makes trust checkable and portable across the ecosystem with no dependence on one vendor's tooling. The standard is open, and the engines and services built on it to act on a profile form the ecosystem.
 
 ## The Trust Requirements Layer
 
-Trust is not a property of any single part of the stack. It lives in the interactions between parts: between a model and the data it draws on, between a workflow and the service it calls, and between an agent and the system it acts upon. Each of these is a point where one element must trust another to do what is required and stay within bounds. Identity establishes who or what each party is, and authorization defines what it may access. Still, neither describes the terms of the interaction itself, and neither leaves a shared record of whether those terms were met.
+Trust lives in the interactions between parts of the stack, such as between a model and the data it draws on, or between a workflow or agent and the service or system it acts upon. Each of these is a point where one element must trust another to do what is required and stay within bounds. Identity establishes who or what each party is and authorization defines what it may access, but neither describes the terms of the interaction itself or leaves a shared record of whether those terms were met.
 
-A trust requirement is that missing piece: a portable contract of interaction requirements that any two parties can read, describing how they are allowed to interact and holding the evidence of whether they did. It is not limited to behavior, and it is not limited to agents. A profile can specify what may pass between parties (payload), where it may go (region), how long it may run (dwell time), the ceilings it must stay under (limits such as token counts), and how far conditions may drift before the interaction is no longer trusted (drift tolerance), along with whatever else a domain demands. The requirements run both ways, so each side knows what it is agreeing to and is measured against the same terms. That is what makes trust portable across the whole stack instead of something argued over at every boundary.
+A trust requirement is a portable contract of interaction requirements that any two parties can read, describing how they are allowed to interact and recording the evidence of whether they did, and it covers more than behavior and more than agents. A profile can specify what may pass between parties (payload), where it may go (region), how long it may run (dwell time), the ceilings it must stay under (limits such as token counts), and how far conditions may drift before the interaction is no longer trusted (drift tolerance), along with whatever else a domain demands. The requirements run both ways, so each side knows what it is agreeing to and is measured against the same terms, and trust becomes portable across the stack instead of something argued over at every boundary.
 
-A trust requirement cannot belong to any single platform. When the definition of a trusted interaction lives inside one company's system, every other participant has to trust that company, and the record is the company's to shape. Good intentions do not change this, so the problem is structural. A large part of the trust gap in AI comes from trust being compartmentalized inside individual platforms and fragmented into private formats and protocols that cannot agree across parties. An open standard confronts that fragmentation and breaks platform lock-in. The core problem is trust orchestration, ensuring every party in an interaction can prove it met the requirements, and TRP is built to solve it. TRP integrates with identity, authorization and enforcement systems, and it must be open because it depends on shared agreement across the ecosystem.
+A trust requirement cannot belong to any single platform. When the definition of a trusted interaction lives inside one company's system, every other participant has to trust that company and the record is the company's to shape, a structural problem that good intentions do not change. A large part of the trust gap in AI comes from trust being compartmentalized inside individual platforms and fragmented into private formats and protocols that cannot agree across parties. An open standard confronts that fragmentation and breaks platform lock-in. TRP is built to solve the core problem of trust orchestration, which is letting every party in an interaction prove it met the requirements. TRP integrates with identity, authorization and enforcement systems, and it must be open because it depends on shared agreement across the ecosystem.
 
 ## Zero Trust
 
@@ -127,9 +127,9 @@ python3 tools/evaluate.py examples/manufacturing-safety/trp.json sample.json
 
 The evaluator loads the profile, checks hard rules, scores signals against thresholds, tracks drift, and assigns a standing from the profile's declared bands. See `tools/README.md` for full documentation.
 
-## Use TRP In A Running Agent
+## Agent Adapters
 
-`adapters/` connects a TRP profile to the agent frameworks and protocols teams already run. Put the MCP checkpoint in front of any MCP server, or add the adapter for LangChain, LangGraph, the OpenAI Agents SDK, Google ADK, CrewAI or AG2. Each one judges every tool call before it runs and every tool result before the model sees it. The A2A (Agent2Agent protocol) adapter does the same for delegation between agents. It judges each message before it goes to another agent and each answer before the caller uses it. [INTEGRATIONS.md](INTEGRATIONS.md) lists each adapter and the versions it was checked against.
+`adapters/` connects a TRP profile to the agent frameworks and protocols teams already run. Put the Model Context Protocol (MCP) checkpoint in front of any MCP server, or add the adapter for LangChain, LangGraph, the OpenAI Agents SDK, Google ADK, CrewAI or AG2. Each one judges every tool call before it runs and every tool result before the model sees it. The A2A (Agent2Agent protocol) adapter does the same for delegation between agents, judging each message before it goes to another agent and each answer before the caller uses it. [INTEGRATIONS.md](INTEGRATIONS.md) lists each adapter and the versions it was checked against.
 
 ```bash
 python adapters/mcp/trp_mcp_checkpoint.py \
@@ -139,7 +139,7 @@ python adapters/mcp/trp_mcp_checkpoint.py \
 
 ## Conformance Testing
 
-Conformance has two levels. A *valid* profile satisfies the structural and referential rules in the specification and validates against the schema. A *conformant* profile is a valid profile whose values reflect the requirements of a real domain and were set by a qualified author. Validation is automatic, and whether a valid profile is also conformant is a judgment for the authoring authority and any reviewing body. A validator does not make that call. See the specification for the full definitions.
+Conformance has two levels. A *valid* profile satisfies the structural and referential rules in the specification and validates against the schema. A *conformant* profile is a valid profile whose values reflect the requirements of a real domain and were set by a qualified author. Validation is automatic, and whether a valid profile is also conformant is a judgment for the authoring authority and any reviewing body. See the specification for the full definitions.
 
 The repository includes a conformance test suite that validates all profiles against the schema, verifies that intentionally malformed profiles are correctly rejected, and checks that the reference evaluator produces deterministic results for known inputs.
 
@@ -152,21 +152,19 @@ python tests/run_conformance.py --verbose
 
 ## Governance
 
-Striv AI authored TRP and stewards the core, including the decision to promote extensions into it, during the standard's formative stage. Stewardship transfers to the AI Trust Alliance, an independent nonprofit standards body, once the Alliance's governance is formalized. The Ohio State University is a founding participant. [GOVERNANCE.md](GOVERNANCE.md) describes the stewardship model and the transfer to the Alliance. Openness under this standard covers the TRP core and its published profiles. Implementations built on it may be licensed however their authors choose.
+Striv AI authored TRP and stewards the core, including the decision to promote extensions into it, during the standard's formative stage. Stewardship transfers to the AI Trust Alliance, an independent nonprofit standards body, once the Alliance's governance is formalized. The Ohio State University is a founding participant. [GOVERNANCE.md](GOVERNANCE.md) describes the stewardship model and the transfer to the Alliance. Openness under this standard covers the TRP core and its published profiles, and implementations built on it may be licensed however their authors choose.
 
 ## Your Contribution
 
 The defining technology of our time is being designed and distributed now, and the standards that decide access and interoperability will set the boundaries of the AI economy and shape its impact. Trust between every participant and every layer of that economy is the most critical challenge facing the AI industry and its greatest opportunity.
 
-Join a growing consortium of leaders, industry practitioners, academic and technical researchers, and those driven to bring the power of autonomy to novel challenges. Bring your technical depth, your industry expertise, or the perspective only your vantage point can offer. What you help build stays open to everyone, and your work remains your own.
+Join a growing consortium of leaders, industry practitioners, academic and technical researchers, and those driven to bring the power of autonomy to novel challenges. Bring your technical or industry expertise and the perspective only your vantage point can offer. What you help build stays open to everyone, and your work remains your own.
 
-To take part, see [CONTRIBUTING.md](CONTRIBUTING.md) for how to submit profiles, propose spec changes, or improve tooling. Profiles you contribute carry their own author, version, license, and taxonomy, so your work stays attributed, versioned, and yours.
-
-TRP is a foundational element of the trust infrastructure the AI economy requires.
+To take part, see [CONTRIBUTING.md](CONTRIBUTING.md) for how to submit profiles, propose spec changes, or improve tooling. Profiles you contribute carry their own author, version, license, and taxonomy.
 
 ## Status
 
-This is an early public draft. It is complete enough to author and validate profiles against, and unfinished enough that field names and requirements will likely change before 1.0. See [ROADMAP.md](ROADMAP.md) for planned work. Feedback from practitioners at any and all levels is our top priority.
+This is an early public draft, complete enough to author and validate profiles against and unfinished enough that field names and requirements will likely change before 1.0. See [ROADMAP.md](ROADMAP.md) for planned work. Feedback from practitioners at any level is our top priority.
 
 ## License
 

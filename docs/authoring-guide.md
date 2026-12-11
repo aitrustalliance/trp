@@ -2,7 +2,7 @@
 
 A practical guide for domain experts, including compliance professionals, and the engineers who build on their profiles.
 
-## What This Guide Is For
+## Purpose
 
 A Trust Requirements Profile (TRP) encodes what trust means in your domain
 as a machine-readable document. This guide walks you through writing one from
@@ -12,18 +12,18 @@ experience with JSON Schema or trust frameworks is required.
 By the end, you will have a working profile that any conforming evaluator can
 read and enforce.
 
-## Before You Start
+## Prerequisites
 
 You need three things:
 
-1. **Domain knowledge.** You understand the trust requirements for your use
-   case, including what to measure, where the thresholds sit, and which
-   conditions should halt operations. This is the hard part, and it is yours.
+1. **Domain knowledge** You understand the trust requirements for your use
+   case, including the signals to measure with their thresholds and the
+   conditions that should halt operations.
 
-2. **A text editor.** Any editor that handles JSON (VS Code, Sublime,
+2. **A text editor** Any editor that handles JSON (VS Code, Sublime,
    Notepad++, vim).
 
-3. **Python 3.10+ with jsonschema installed.**
+3. **Python 3.10+ with jsonschema installed**
    ```bash
    pip install jsonschema
    ```
@@ -35,9 +35,9 @@ called `my-profile.json`:
 
 ```json
 {
-  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
   "trp_id": "my-use-case",
-  "spec_version": "0.6",
+  "spec_version": "0.7",
   "version": "1.0.0",
   "authority": "your-organization.com",
   "scope": {
@@ -50,7 +50,7 @@ called `my-profile.json`:
 }
 ```
 
-This is already a valid profile. You can verify it right now:
+This skeleton is already a valid profile, and you can verify it now:
 
 ```bash
 python -c "
@@ -77,8 +77,8 @@ No output other than "Valid." means your profile conforms to the schema.
 
 ## Step 2: Define Your Standing Bands
 
-Standing bands are the possible outcomes of an evaluation. Think of them as
-grades. Most profiles use two or three:
+Standing bands are the possible outcomes of an evaluation, comparable to
+grades, and most profiles use two or three:
 
 ```json
 "standing_bands": [
@@ -101,9 +101,9 @@ grades. Most profiles use two or three:
 ```
 
 Choose names that make sense in your domain. A manufacturing profile might
-use `operational`, `restricted`, `shutdown`. A financial services profile
-might use `cleared`, `flagged`, `blocked`. The names are yours. The
-severity numbers determine ordering: lower is better.
+use `operational`, `restricted`, `shutdown`, and a financial services profile
+might use `cleared`, `flagged`, `blocked`. The severity numbers determine
+the order, and a lower number is better.
 
 ## Step 3: Add Scored Signals
 
@@ -111,8 +111,8 @@ Scored signals are the measurable indicators that contribute to a trust
 evaluation. Each signal has a name, a weight, a direction, and two
 thresholds (warning and critical).
 
-Ask yourself: **What would I measure to decide whether this system is
-trustworthy?**
+Ask yourself what you would measure to decide whether this system is
+trustworthy.
 
 Here is a signal for a healthcare AI system:
 
@@ -130,32 +130,32 @@ Here is a signal for a healthcare AI system:
 ]
 ```
 
-### How To Choose Values
+### Field Values
 
 **signal**: A descriptive, lowercase name. This is the key that evidence
 data will use to report a measurement.
 
-**weight**: How much this signal matters relative to others. Weights don't
-need to sum to 100. They express relative importance: a signal with weight
+**weight**: How much this signal matters relative to others. Weights express
+relative importance and don't need to sum to 100, so a signal with weight
 30 is three times more significant than a signal with weight 10.
 
 **direction**: Which way is dangerous?
-- `"lower_is_unsafe"` - higher values are better (accuracy, confidence,
-  coverage). Crossing below the threshold is bad.
-- `"higher_is_unsafe"` - lower values are better (latency, error rate,
-  bias score). Crossing above the threshold is bad.
+- `"lower_is_unsafe"`: higher values are better (accuracy, coverage), and
+  crossing below the threshold is bad.
+- `"higher_is_unsafe"`: lower values are better (latency, error rate), and
+  crossing above the threshold is bad.
 
-**warning_threshold**: The value where you start paying attention. Not yet
-dangerous, but trending the wrong way.
+**warning_threshold**: The value where the signal is trending the wrong way
+before it becomes dangerous.
 
-**critical_threshold**: The value where trust is broken. Beyond this point,
-the system should not be trusted for this signal.
+**critical_threshold**: The value beyond which the system should not be
+trusted for this signal.
 
 **unit**: Optional but recommended. Documents what the number means
 (`"ratio"`, `"ms"`, `"hours"`, `"count"`).
 
 **reason**: Optional but strongly recommended. Explains *why* this threshold
-matters in your domain. This is where your expertise lives.
+matters in your domain.
 
 **on_missing**: What happens if this signal has no data? Options:
 - `"incomplete"` (default): Treat as incomplete evidence.
@@ -224,7 +224,7 @@ Hard rules are pass/fail conditions that override scored signals. When a
 hard rule fires, the evaluation immediately produces the worst standing
 regardless of how good the signal scores are.
 
-Ask yourself: **What conditions should immediately stop this system?**
+Ask yourself which conditions should immediately stop this system.
 
 ```json
 "hard_rules": [
@@ -272,8 +272,8 @@ Ask yourself: **What conditions should immediately stop this system?**
 
 ## Step 5: Add Optional Metadata
 
-These fields are optional but add value for discoverability, governance,
-and compliance mapping:
+These fields are optional and support discoverability and compliance
+mapping:
 
 ```json
 "name": "Financial AI Chatbot Trust Requirements",
@@ -317,7 +317,8 @@ profile for.
 | `service` | A callable service, such as an application programming interface (API), a tool server or an inference endpoint. |
 | `other` | A subject none of the values above describes. |
 
-When no value fits, use an `https://` URI or a `urn:` URN under a namespace
+When no value fits, use an `https://` Uniform Resource Identifier (URI) or a
+`urn:` Uniform Resource Name (URN) under a namespace
 your organization controls, for example
 `https://your-organization.com/trp/subject-types/robot-cell`. Leave the field
 out when the profile applies to more than one kind of subject. The field is
@@ -336,9 +337,9 @@ requirements:
 ]
 ```
 
-Note: This does not change what your profile requires. It does document why your
-signals and thresholds exist, creating a traceable link between your trust
-requirements and the regulatory framework they implement.
+The mapping documents why your signals and thresholds exist and links your
+trust requirements to the regulatory frameworks they implement, without
+changing what the profile requires.
 
 ## Step 6: Add Drift Detection
 
@@ -411,10 +412,9 @@ triggered. If you don't, check your thresholds and signal directions.
 
 ### Test Edge Cases
 
-Edit `sample.json` to push signals into warning and critical ranges.
-Verify that the evaluator produces the standing you expect. This is how
-you confirm that your thresholds are calibrated correctly before
-publishing.
+Edit `sample.json` to push signals into warning and critical ranges, and
+verify that the evaluator produces the standing you expect before you
+publish.
 
 ### Run The Conformance Suite
 
@@ -438,33 +438,31 @@ examples/
 ```
 
 Submit a pull request. Your profile carries its own author, version,
-license, and taxonomy. Your work stays attributed and yours.
+license, and taxonomy, so the work stays attributed to you.
 
 ## Extension Fields
 
 ### Signal Naming And Evidence Mapping
 
-Signal names in a TRP profile are chosen by the profile author. The evaluator
+The profile author chooses the signal names in a TRP profile, and the evaluator
 treats them as opaque keys matched against evidence data. There is no global
-signal registry. A healthcare profile uses `deidentification_confidence`. A
-manufacturing profile uses `human_distance_m`. A financial profile uses
-`pii_detection_accuracy`. Each domain speaks its own language.
+signal registry, so a healthcare profile uses `deidentification_confidence`
+and a manufacturing profile uses `human_distance_m`.
 
-This is deliberate. Forcing every domain to adopt a universal signal vocabulary
-would slow adoption and produce names too generic to be useful. The profile
-author is the domain expert. They name the signals. The evaluator matches keys.
+A universal signal vocabulary would slow adoption and produce names too generic
+to be useful, so the profile author, as the domain expert, names the signals
+and the evaluator only matches keys.
 
 For organizations connecting TRP to existing telemetry (Prometheus, CloudWatch,
 Splunk, Datadog), the mapping between your internal metric names and TRP signal
 names happens in the evidence adapter, and the profile never sees it. A simple
 adapter pulls the relevant values from your monitoring system and passes them to
-the evaluator using the signal names the profile expects. The evaluator does not
-need to know where the data came from.
+the evaluator using the signal names the profile expects.
 
 Naming conventions that help:
 
 - Use lowercase words joined by `_`, for example `response_latency_ms`. Avoid camel case such as `ResponseLatencyMs`.
-- Include the unit in the name when it clarifies meaning: `latency_ms`, `distance_m`, `age_days`.
+- Include the unit in the name when it clarifies meaning, for example `latency_ms` or `distance_m`.
 - Use the domain terms your practitioners already know.
 - Document the expected source in the `reason` field so integrators know where to find the data.
 
@@ -534,33 +532,28 @@ Before publishing, verify:
       frameworks.
 - [ ] `author` identifies the domain expert responsible for the profile.
 
-## What Makes A Good Profile
+## Profile Quality
 
-A valid profile passes the schema. A good profile earns the trust of the
-practitioners who depend on it.
+Scope the profile tightly. A scope of "AI system trust requirements" is too
+broad to be useful, and "Trust requirements for customer-facing AI chatbots
+handling account inquiries in US retail banking" tells a reader when this
+profile applies and when it does not.
 
-Scope it tightly. "AI system trust requirements" is too broad to be useful.
-"Trust requirements for customer-facing AI chatbots handling account
-inquiries in US retail banking" tells a reader exactly when this profile
-applies and when it does not.
+Put your expertise in the `reason` fields. Compare "0.95" to "Below 0.95
+confidence, protected health information (PHI) may leak into model outputs
+per the Health Insurance Portability and Accountability Act (HIPAA) Safe
+Harbor §164.514(b)." An auditor can trace the second version and a developer
+can act on it.
 
-Put your expertise in the `reason` fields. A threshold without a reason is
-a number without context. Compare "0.95" to "Below 0.95 confidence, PHI
-may leak into model outputs per HIPAA Safe Harbor §164.514(b)." The second
-version is one an auditor can trace, a developer can act on, and an
-evaluator can enforce.
+Prefer five signals with justified thresholds to fifteen with arbitrary
+numbers, and add signals in later versions as you need them.
 
-Five signals with justified thresholds beat fifteen with arbitrary numbers.
-You can add signals in later versions. You cannot undo confusion from a
-profile that tried to measure everything at once.
+Test adversarially by pushing every signal to its boundaries and triggering
+every hard rule. The evaluator is deterministic, so when a threshold produces
+a surprising result, fix the threshold.
 
-Test adversarially. Push every signal to its boundaries. Trigger every hard
-rule. If a threshold produces a surprising result, fix the threshold. The
-evaluator is deterministic, so a surprise comes from the profile.
-
-Version deliberately. Changing a threshold is a MINOR bump. Adding or
-removing a signal is a MAJOR bump. Consumers of your profile depend on
-that stability.
+Changing a threshold is a MINOR version bump, and adding or removing a
+signal is a MAJOR bump.
 
 ## Next Steps
 

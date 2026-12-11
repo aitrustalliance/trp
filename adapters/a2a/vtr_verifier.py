@@ -26,11 +26,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vtr" / "tools"))
-from trp_a2a import ReceiptContext, origin
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
+    from ..vtr import vtr
+    from .trp_a2a import ReceiptContext, origin
+else:  # run from the source tree
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vtr" / "tools"))
+    from trp_a2a import ReceiptContext, origin
 
-import vtr
+    import vtr
 
 __all__ = ["SUBJECT_PREFIX", "TrustFileError", "TrustedAgent", "VTRVerifier"]
 

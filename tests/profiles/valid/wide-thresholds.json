@@ -1,0 +1,32 @@
+{
+  "trp_id": "wide-thresholds",
+  "spec_version": "0.6",
+  "version": "1.0.0",
+  "authority": "TRP conformance tests",
+  "scope": {
+    "intended_use": "Checks that thresholds whose difference is beyond the largest double still score correctly (Section 3.3)."
+  },
+  "scored_signals": [
+    {
+      "signal": "load",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": -1e308,
+      "critical_threshold": 1e308
+    }
+  ],
+  "hard_rules": [],
+  "standing_bands": [
+    { "band": "good", "severity": 0 },
+    { "band": "review", "severity": 5 },
+    { "band": "failing", "severity": 10 }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "good",
+    "response_bands": [
+      { "band": "good", "response": "full" },
+      { "band": "review", "response": "restricted" },
+      { "band": "failing", "response": "revoked" }
+    ]
+  }
+}

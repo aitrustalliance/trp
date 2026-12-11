@@ -51,7 +51,7 @@ OSCAL_VERSION = "1.2.3"
 OSCAL_NS = "http://csrc.nist.gov/ns/oscal"
 TRP_NS = "https://aitrustalliance.com/ns/trp"
 UUID_NS = uuid.uuid5(uuid.NAMESPACE_URL, TRP_NS)  # every UUID this tool writes is a version 5 UUID under this namespace
-TRP_SCHEMA_URI = "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json"
+TRP_SCHEMA_URI = "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json"
 TRP_SPEC_VERSION = "0.6"
 CATALOG_MEDIA_TYPE = "application/oscal.catalog+json"
 

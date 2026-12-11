@@ -1,0 +1,10 @@
+{
+  "_test_description": "A profile with one band. The pii-detected halt rule fires, the only band is acceptable with response full, and governing_action reports halt (Section 3.4).",
+  "_profile": "single-band.json",
+  "_expected_standing": "acceptable",
+  "_expected_response": "full",
+  "_expected_hard_override": true,
+  "_expected_governing_action": "halt",
+  "error_rate": 0.01,
+  "pii_detected": true
+}

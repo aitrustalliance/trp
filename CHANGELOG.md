@@ -6,11 +6,163 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
+Both reference evaluators now refuse invalid
+profiles, which changes their output for those profiles, and Section 3.3 now
+forbids a profile with no requirement. Under `docs/VERSIONING.md` a breaking
+change during major version zero increments MINOR.
+
+### Security
+- Integers beyond 2^53 no longer change hard rule outcomes. The Node.js
+  evaluator rounded such an integer to the nearest double, so a tenant
+  identifier one past 2^53 could match an allowlist entry it differs from and
+  rate good with full access while the Python evaluator halted it. Sections
+  3.3 and 3.4 now make an integer whose magnitude is greater than 2^53 a type
+  mismatch in evidence and malformed as a rule's value. Both evaluators and
+  both receipt verifiers read these integers exactly, on Node.js 18 and
+  later, and neither receipt library gives one a canonical form.
+- Both evaluators and both receipt verifiers refuse JSON in which an object
+  repeats a member name. Parsers keep different values for a repeated name,
+  so one document could read one way to an author and another way to an
+  evaluator. Section 2 of the TRP specification and the Verifiable Trust Receipt
+  (VTR) specification now require the refusal.
+- The receipt libraries now sign ES256 with S in the lower half of the
+  group order, and the VTR specification now requires it of issuers. A
+  receipt's JSON Web Signature (JWS) text can be changed without the key by replacing S, so the
+  VTR specification now requires relying parties to identify a receipt by the
+  digest of its claims. Both verifiers still accept either form, so receipts
+  issued earlier keep verifying.
+- Both receipt verifiers refuse a JSON Web Key whose `alg` does not match its
+  key type, whose `use` is not `sig` or whose `key_ops` does not include
+  `verify`.
+- Section 3.4 now says an evaluation source SHOULD report the governing
+  action apart from the standing. With one band, a triggered halt rule
+  reported the response full and nothing else.
+- Section 3.4 now says string conditions compare exact code points with no
+  Unicode normalization, that an author who blocks a value SHOULD allow the
+  one permitted value with not_equals, and that an evaluation source SHOULD
+  emit Unicode Normalization Form C (NFC).
+- Both evaluators check a profile before they evaluate it and exit with code
+  2 when it breaks a rule of Sections 3 and 4. Before this change a typo in an
+  enum value or a repeated signal name with weight 0 could evaluate to a
+  better standing than the author meant. The evaluators refuse every profile
+  the schema refuses, and also refuse repeated names, repeated band
+  severities, bands and drift signals the profile never declares, and a
+  critical threshold on the safe side of its warning threshold. The two evaluators write the same
+  messages in the same order.
+- The two receipt verifiers give the same answer on every receipt from the
+  December 2026 security review except an ES256 signature and its high-S
+  twin, which both accept. The Node.js verifier read signal results through
+  the JavaScript prototype chain, so for a profile with a signal named
+  `constructor` it refused an honest receipt and accepted one that claimed
+  the signal satisfied. Python accepted base64url text that was not
+  canonical, results sorted by code point, a negative or boolean `leaf_index`
+  and lone surrogates, and Node.js accepted an `iat` beyond 2^53 and `risk`
+  as an empty array. VTR now requires canonical base64url, an `iat` whose
+  magnitude is below 2^53, `risk` as null or an empty object and a
+  non-negative integer `leaf_index`, and refuses a lone surrogate.
+- Band, signal and drift names that match JavaScript object members, such as
+  `constructor` and `__proto__`, now work in the Node.js evaluator. A band
+  named `constructor` with no response crashed it, a band named `__proto__`
+  gave the response `{}`, and a drift or sample signal named `__proto__`
+  dropped out of its output.
+
+### Changed
+- The specification and the schema are version 0.7.0. Both evaluators read
+  profiles that declare `spec_version` 0.5, 0.6 or 0.7, and the schema `$id`
+  moves to `https://aitrustalliance.com/schema/trp/0.7/trp.schema.json`
+  because the schema now refuses a profile with no requirement. Starter
+  profiles and the Open Security Controls Assessment Language (OSCAL) export
+  name the 0.7 schema. Receipts stay at VTR 0.6,
+  and the Python receipt library records evaluator version 0.7.0.
+- Cleanup and clarity for documentation.
+- `SECURITY.md` supports the 0.7 series only, since the fixes above are not
+  released for 0.6.
+- Section 3.3 requires at least one scored signal or one hard rule, and the
+  schema matches. A profile with neither rated any evidence good.
+- Both evaluators read profiles and evidence as strict UTF-8 JSON with no NaN
+  or Infinity, and refuse nesting deeper than 256 levels. Evidence must be a
+  JSON object. A file that breaks any of these now exits with code 2 and the
+  same message in both evaluators, where Python used to stop with a
+  traceback.
+- Name checks and drift lookups in both evaluators use sets, so a profile
+  with 30,000 signals is checked and evaluated in a fraction of a second.
+- Section 2 now says a string that contains a lone surrogate, half of a UTF-16
+  character pair with no partner, has no UTF-8 form.
+  Both evaluators refuse a profile or evidence that contains one with exit code
+  2, where Python crashed while hashing the result and Node.js evaluated it.
+- The Node.js evaluator sets its exit code and returns where it called
+  `process.exit`, so a long error message reaches a pipe whole.
+- `tests/run_conformance.py` refuses an evidence file whose `_profile` is an
+  absolute path or climbs out of its directory, so the harness never reads a
+  file outside the repository.
+- `tools/README.md` no longer says `evaluate.py` validates with jsonschema,
+  which it never imported, and describes the profile checks.
+
+### Changed Output
+- A profile that breaks one of these rules now exits with code 2 where 0.6.0
+  evaluated it. Apart from the new `governing_action` member, every profile
+  in `examples/` and `adapters/` gives the same output as under 0.6.0 for
+  every evidence sample in `tests/evidence/`.
+- Every output gains `governing_action`, the most restrictive action among
+  the triggered hard rules, or null when none triggered. It is part of the
+  determination, so `result_hash` changes for every evaluation. The receipt
+  claim `result_digest` leaves it out, so every receipt issued under 0.6.0
+  still verifies.
+- The `evaluation` member gains `in_force`, which reports whether the time of
+  the run falls inside the profile's `valid_from` and `valid_to`. The
+  `evaluation` member stays outside `result_hash`.
+- A profile or evidence document in which an object repeats a member name,
+  and a profile whose `spec_version` is not 0.5, 0.6 or 0.7, now exit with
+  code 2.
+- Three profiles in `tests/profiles/valid/`, `minimal.json` among them, each
+  gained a scored signal to meet Section 3.3, so their outputs changed. Ten profiles in `tests/profiles/invalid/` gained the
+  same signal so that each fails for the one reason its description names.
+- Evidence with an integer beyond 2^53 in a scored signal or hard rule field
+  makes that requirement inconclusive in both evaluators.
+- When the thresholds of a signal lie so far apart that a difference
+  overflows to infinity, both evaluators take the severity ratio over halves
+  of each value, which gives the same result wherever no difference
+  overflows. Before this change Node.js crashed on such a profile and a value
+  between the thresholds could score as safe. A severity that is still not a
+  number counts as 1.
+
 ### Added
+- A draft binding for the Workload Authorization Grant (WAG), the Internet
+  Engineering Task Force (IETF) Internet-Draft `draft-carleton-workload-authz-grant-02`, in
+  `docs/drafts/WAG_BINDING.md`. It tells an authorization server that accepts
+  a grant how to derive a TRP subject from the grant, find the profile that
+  subject must meet, check a current receipt, and issue or refuse a token. It
+  adds an optional `trp_ref` claim to a grant and no field to a TRP or a VTR.
+  `tests/wag_binding_check.py` runs 37 vectors.
+- `docs/VERSIONING.md`, a draft versioning and compatibility policy for 1.0,
+  published for comment.
+- `docs/security/evaluator-review-2026-12/`, the security review of both
+  reference evaluators and both receipt verifiers, with the scripts that
+  reproduce each finding. Every finding is fixed in this release, and the
+  review lists the one compatibility exception that stays.
+- `tests/profiles/refused/` has twelve profiles the schema accepts and the
+  specification forbids. Section 7 of `tests/run_conformance.py` requires
+  both evaluators to refuse every profile in `tests/profiles/invalid/` and
+  `tests/profiles/refused/`, and eight kinds of unreadable evidence, with exit
+  code 2 and identical messages. Section 8 checks the `_profile` path rule, and
+  Section 9 checks `in_force` across four validity windows.
+- `tests/profiles/valid/single-band.json` with the evidence sample
+  `single-band-halt.json` covers a triggered halt rule in a profile with one
+  band.
+- `tests/profiles/valid/prototype-names.json` and
+  `tests/profiles/valid/wide-thresholds.json`, with four evidence samples,
+  cover names that match JavaScript object members and thresholds whose
+  difference overflows. `tests/vtr_check.py` checks that both receipt
+  verifiers answer alike on the receipts from the security review.
+- `tests/profiles/valid/tenant-allowlist.json` with the evidence samples
+  `integer-at-2-53.json` and `integer-beyond-2-53.json` cover the boundary
+  at 2^53.
 - An NVIDIA OpenShell adapter in `adapters/openshell/`. `trp_openshell.py`
   writes an OpenShell sandbox policy from a TRP profile and a deployment file,
   with a coverage report that names every requirement OpenShell carries and
-  every one that stays with the TRP gate, and turns the OCSF records of
+  every one that stays with the TRP gate, and turns the Open Cybersecurity Schema Framework (OCSF) records of
   OpenShell's sandbox supervisor into evidence the reference evaluator judges.
   The reference profile `openshell-egress` covers unapproved destinations and
   writes without approval. `tests/openshell_check.py` runs it on NVIDIA's own
@@ -18,6 +170,126 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
   `adapters/openshell/fixtures/live-run`, where TRP agreed with OpenShell 0.1.8
   on 18 of 18 decisions. `.github/workflows/record-openshell.yml` records a new
   live run on GitHub's servers.
+- `pyproject.toml` builds the evaluator, the Verifiable Trust Receipt library,
+  the gate, the framework adapters, the Model Context Protocol (MCP) checkpoint and the Agent2Agent (A2A) adapter
+  into one wheel named `trust-requirements-profile`. Each framework is an
+  optional extra, so a plain install has no dependencies. See
+  `adapters/frameworks/README.md`. The package is not published.
+- Adapter modules import their neighbours as package members when installed
+  and as before when run from the source tree. Every existing check passes
+  unchanged from the source tree.
+- Adapter modules take the installed-package imports only when imported inside
+  trust_requirements_profile, so a checkout with `adapters` on the path still
+  imports. `tests/import_guard_check.py` covers it.
+- `TRP_INSTALLED_PACKAGE=1` makes the framework checks read the adapters from
+  the installed package.
+- `adapters/frameworks/temporal_trp.py` gates each Temporal activity before it
+  runs and records a receipt after it. The `temporal` extra installs temporalio.
+- `integrations/n8n-node` has a community node for n8n that asks a gate for a
+  verdict before an item moves on, routes a refused item to a second output and
+  stores the receipt on the item. The gate interface it needs is proposed in the
+  node's README and no gate serves it yet. The node is not published.
+- `adapters/msagt/msagt_trp.py`, an evidence adapter that turns Microsoft
+  Agent Governance Toolkit flight recorder rows, audit entries, the policy
+  decisions inside them and Studio trust score items into TRP evidence. It
+  recomputes the flight recorder's chain and content hashes and the Agent Mesh
+  hash chain, and it reads the toolkit's trust score as one scored signal. The
+  example profile `adapters/msagt/profiles/msagt-governed-agent.trp.json` and
+  `tests/msagt_check.py` run it through both evaluators and both VTR verifiers
+  on every row the toolkit's own `FlightRecorder` wrote in one run at commit
+  6b2e03f and on samples copied verbatim from the toolkit's documentation at
+  the same commit. INTEGRATIONS.md lists the flight recorder format as Proven
+  and the documented formats as Built. Kill switch records are not read,
+  because the toolkit documentation shows no serialized form for them.
+- `adapters/garak/garak_trp.py`, an evidence adapter that turns a report
+  from garak, NVIDIA's open source scanner that probes a model for
+  weaknesses, into TRP evidence. It reads the highest attack success rate,
+  the rate for each probe family, the unscored share, the age of the scan and
+  whether it finished. The example profile
+  `adapters/garak/profiles/garak-red-team.trp.json` blocks startup when a
+  model follows injected instructions in more than 5 percent of promptinject
+  attempts and reports garak's upper confidence bound at weight 0.
+  `tests/garak_check.py` runs both evaluators and both VTR verifiers on a
+  report garak 0.17.1 wrote and on edited copies of it. INTEGRATIONS.md lists
+  the adapter as Proven.
+- `adapters/csa/csa_trp.py`, an evidence adapter that reads an agent record
+  from a registry following the Cloud Security Alliance (CSA) Agent Registry
+  Specification, draft dated 2026-03-27, with the CSA Trust Profile the
+  registry keeps for the agent. It writes the agent's registry status, its
+  certification level and expiry, the results of its capability assessments
+  and its known limitations as TRP evidence, and it matches the CSA Trust
+  Profile to the agent record's `trustProfileRef`.
+  - A CSA Trust Profile is the registry's certification record for one agent,
+    and a TRP profile states the requirements a relying party judges evidence
+    against. The adapter reads the first.
+  - The starter TRP profile `adapters/csa/profiles/csa-registered-agent.trp.json`
+    halts an agent the registry no longer lists as active and blocks startup on
+    a lapsed certification or a contradicted capability.
+  - The adapter reads only fields the specification names. The specification
+    names no member inside a capability assessment, so the adapter reads the
+    one documented result value among an entry's members.
+    `adapters/csa/README.md` lists every gap of that kind.
+  - `tests/csa_check.py` runs the adapter on the specification's own Section 2
+    example and on 24 more cases, among them an expired certification and a
+    malformed CSA Trust Profile, along with agent records that have missing or
+    malformed fields. Both evaluators
+    must agree and every receipt must verify in both verifiers (281 checks).
+    CI runs it in the `evidence-adapters` job. INTEGRATIONS.md lists the adapter as
+    Built, since no record from a running registry was available.
+- `adapters/aarm/aarm_trp.py`, an adapter for AARM, the Autonomous Action
+  Runtime Management specification, read from the `aarm-dev/docs` repository
+  at commit `8eff208` and from arXiv 2602.09433v1. `docs/aarm-alignment.md`
+  maps the AARM components onto TRP and VTR and names where TRP covers more.
+  It also lists what AARM has that TRP lacks as candidate additions.
+  - `evidence` reads AARM receipts, normalized actions, decision records and
+    `aarm.action` and `aarm.decision` telemetry events into TRP evidence. It
+    checks Ed25519 receipt signatures by the method the AARM documentation
+    shows and checks delegation chains against the action time. It copies no
+    parameter value, principal, approver or delegation party.
+  - `receipts` signs one VTR per AARM record. The AARM decision becomes the
+    VTR `outcome`, a decided `STEP_UP` becomes `escalation`, the receipts
+    chain through `prev`, and `mode` is `observed`.
+  - `decision` writes a TRP evaluation as an AARM decision record. A met halt
+    rule gives `DENY`, a met review rule or a restricted standing gives
+    `STEP_UP`, an incomplete assessment gives `DEFER` and a full response gives
+    `ALLOW`.
+  - The starter profile `adapters/aarm/profiles/aarm-mediated-action.trp.json`
+    halts the agent when a receipt shows an action that ran without
+    authorization or a signature that fails. A broken delegation halts it too.
+  - The AARM documentation is under the MIT License with a template's
+    copyright notice, and the arXiv paper is under CC BY 4.0. The fixtures are
+    the published JSON examples copied byte for byte with the license beside
+    them, and no AARM prose is copied. `adapters/aarm/fixtures/sources.json`
+    records the finding.
+  - `tests/aarm_check.py` runs the six published examples and 22 edited copies
+    through both evaluators and both receipt verifiers, and checks the export
+    and its reading back (404 checks). CI runs it in the `evidence-adapters` job.
+    INTEGRATIONS.md lists the adapter as Built, since no record from a running
+    AARM system was available.
+- `adapters/drata/drata_trp.py`, an evidence adapter that reads Drata API
+  (Application Programming Interface) V2 responses for the controls,
+  frameworks, monitoring tests and evidence items that cover an AI agent. It
+  writes the framework mapping status Drata reports for those controls, with
+  the state and age of their monitoring tests and evidence.
+  - Drata announced AI Agent Governance on 2026-06-10 and documents no API,
+    export format, schema or field name for it. The adapter reads only
+    objects the API reference documents with samples, and it writes no agent
+    inventory, policy decision, Trust Ladder stage, trust score or drift
+    flag. `fixtures/sources.json` records every page read with its retrieval
+    date.
+  - The starter TRP profile `adapters/drata/profiles/drata-governed-agent.trp.json`
+    requires those agent records as well. It blocks startup when a policy that
+    governs the agent sits below the Active stage of Drata's Trust Ladder, and
+    it reports the Drata trust score at weight 0. A receipt built from public
+    Drata records alone is incomplete or does not meet the profile.
+  - `tests/drata_check.py` runs the adapter on the 200 response samples of
+    four Drata API operations and on 51 cases in all. They cover stale
+    evidence and tests, malformed and missing fields, a trust score that never
+    moves the band and an agent whose policies are in Training. Both
+    evaluators must agree and every receipt must verify in both verifiers
+    (654 checks). CI runs it in the `evidence-adapters` job. INTEGRATIONS.md lists the
+    adapter as Built, since no response from a running Drata workspace was
+    available.
 
 ## [0.6.0] - 2026-11-11
 

@@ -1,0 +1,25 @@
+{
+  "event_type": "aarm.decision",
+  "timestamp": "2025-02-04T10:31:00.456Z",
+  "severity": "HIGH",
+  
+  "action": {
+    "action_id": "act_007",
+    "tool": "email",
+    "operation": "send",
+    "destination": "external"
+  },
+  
+  "decision": {
+    "result": "DENY",
+    "classification": "context_dependent_deny",
+    "reason": "Sending externally after accessing PII",
+    "policy_id": "email-after-sensitive-read"
+  },
+  
+  "context": {
+    "prior_actions": ["database.query"],
+    "data_classifications_accessed": ["PII"],
+    "semantic_distance": 0.65
+  }
+}

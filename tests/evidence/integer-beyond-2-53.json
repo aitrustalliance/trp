@@ -1,0 +1,12 @@
+{
+  "_test_description": "tenant_id arrives as 9007199254740993, one past 2^53. A double cannot hold it, and before 0.7 the Node.js evaluator rounded it to 9007199254740992, so the not_equals rule passed and the subject rated good with full access while the Python evaluator halted it. Sections 3.3 and 3.4 make an integer beyond 2^53 a type mismatch, so the rule is inconclusive in both evaluators. Expected standing failing without hard override.",
+  "_profile": "tenant-allowlist.json",
+  "_expected_standing": "failing",
+  "_expected_response": "revoked",
+  "_expected_hard_override": false,
+  "_expected_inconclusive_rules": [
+    "tenant-not-allowed"
+  ],
+  "tenant_id": 9007199254740993,
+  "error_rate": 0.01
+}

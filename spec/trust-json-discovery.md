@@ -13,24 +13,24 @@ file to discover what trust requirements the service enforces, before initiating
 a governed interaction.
 
 The pattern follows established conventions: `robots.txt` for crawlers,
-`security.txt` (RFC 9116) for vulnerability reporting, `.well-known/openid-configuration`
+`security.txt` (Request for Comments 9116, or RFC 9116) for vulnerability reporting, `.well-known/openid-configuration`
 for identity providers, and `auth.md` for agent authentication. `trust.json`
 extends this model to trust requirements.
 
 ## Motivation
 
-Identity protocols tell you who is calling. Authorization protocols tell you
-what they may access. Neither tells you the conditions under which the
+Identity protocols tell you who is calling and authorization protocols tell you
+what the caller may access, but neither states the conditions under which the
 interaction itself is acceptable.
 
-Trust requirements today take the form of legal contracts, compliance questionnaires,
-and vendor assessments. None of these are machine-readable. An AI agent that
-can authenticate in milliseconds still cannot programmatically determine
-whether it meets a service's operational trust requirements.
+Trust requirements today take the form of legal contracts and the compliance
+questionnaires of vendor assessments, none of which are machine-readable, so an
+AI agent that can authenticate in milliseconds still cannot programmatically
+determine whether it meets a service's operational trust requirements.
 
-`trust.json` fills that gap. A service publishes its trust requirements at a
-known location. A client checks its own evidence against them and knows
-whether to proceed before the first API call.
+With `trust.json`, a service publishes its trust requirements at a known
+location, and a client checks its own evidence against them to decide whether
+to proceed before the first API call.
 
 ## Specification
 
@@ -42,7 +42,8 @@ A `trust.json` file MUST be served at the root of a domain:
 https://example.com/trust.json
 ```
 
-Alternatively, it MAY be served at the IETF well-known URI path:
+Alternatively, it MAY be served at the Internet Engineering Task Force (IETF) well-known
+Uniform Resource Identifier (URI) path:
 
 ```
 https://example.com/.well-known/trust.json
@@ -152,30 +153,30 @@ The file MUST be served with `Content-Type: application/json`.
    If not: halt, remediate, or request exception
 ```
 
-### Relationship to Other Discovery Protocols
+### Relationship To Other Discovery Protocols
 
 | Protocol | Discovers | trust.json Complements |
 |----------|-----------|----------------------|
 | `robots.txt` | Crawl permissions | trust.json governs what conditions apply beyond access |
 | `security.txt` | Vulnerability reporting | trust.json governs operational trust requirements |
-| `.well-known/openid-configuration` | Identity provider endpoints | trust.json governs what trust evidence the IdP requires |
+| `.well-known/openid-configuration` | Identity provider endpoints | trust.json governs what trust evidence the identity provider requires |
 | `auth.md` | Agent authentication flows | trust.json governs what trust requirements apply after authentication |
 | `trust.json` | Trust requirements | The requirements layer of the stack |
 
-### Interaction with auth.md
+### Interaction With auth.md
 
 When a domain publishes both `auth.md` and `trust.json`, the interaction
 sequence is:
 
 1. The agent discovers authentication requirements via `auth.md`.
-2. The agent authenticates using the specified flow (OAuth 2.1, ID-JAG, etc.).
+2. The agent authenticates using the specified flow (OAuth 2.1, Identity Assertion JWT Authorization Grant (ID-JAG), etc.).
 3. The agent discovers trust requirements via `trust.json`.
 4. The agent evaluates its evidence against the applicable TRP profile.
 5. If both authentication and trust requirements are met, the governed
    interaction proceeds.
 
-Authentication establishes identity. Trust requirements establish the
-conditions of the interaction. An interaction needs both, and neither is sufficient alone.
+Authentication establishes identity and trust requirements establish the
+conditions of the interaction, so an interaction needs both.
 
 ## Security Considerations
 
@@ -183,7 +184,7 @@ A `trust.json` file describes the trust requirements a service enforces. It
 never grants access or tokens and never bypasses authorization. Fetching a
 `trust.json` file is a read-only discovery operation.
 
-The file MUST be served over HTTPS. Clients MUST verify TLS certificates. A
+The file MUST be served over HTTPS. Clients MUST verify Transport Layer Security (TLS) certificates. A
 `trust.json` file served over HTTP MUST be ignored.
 
 Profile URLs referenced in the `profiles` array SHOULD be on the same domain

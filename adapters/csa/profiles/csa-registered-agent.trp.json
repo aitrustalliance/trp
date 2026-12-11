@@ -1,0 +1,177 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
+  "$id": "https://aitrustalliance.com/profiles/csa-registered-agent/1.0.0/trp.json",
+  "trp_id": "csa-registered-agent",
+  "spec_version": "0.6",
+  "version": "1.0.0",
+  "name": "Agent registered in a CSA Agent Registry",
+  "description": "Starter Trust Requirements Profile for an AI agent listed in a registry that follows the Cloud Security Alliance (CSA) Agent Registry Specification. It reads the evidence adapters/csa/csa_trp.py writes from the agent record and from the CSA Trust Profile, the registry's certification record for the agent. A CSA Trust Profile is evidence, and this TRP profile states the requirements that evidence is judged against. The threshold values are illustrative drafts.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance reference templates",
+    "role": "Reference profile author"
+  },
+  "created_at": "2026-11-04T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "agent-registry-evidence"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Trust requirements for one AI agent, judged from its registry status and from the certification the registry records for it, including whether that certification still matches the agent record.",
+    "boundary": "One agent record and the CSA Trust Profile the registry keeps for that agent, each read from the registry and never from the agent's operator alone.",
+    "out_of_scope": [
+      "How a certification authority assesses an agent before it writes the CSA Trust Profile",
+      "Checking the Verifiable Credential proof of the CSA Trust Profile, which the adapter does not read",
+      "Which capabilities an agent may declare, which the registry's controlled vocabulary decides",
+      "How a halt or other action is enforced"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "csa_certification_level",
+      "weight": 30,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 0,
+      "unit": "level",
+      "on_missing": "incomplete",
+      "reason": "Level of the certification the registry records. The adapter writes 0 for none and 1 for a self-assessment. Either Level 2 status the specification lists counts as 2. A self-assessment sends the agent to review, and no certification fails it."
+    },
+    {
+      "signal": "csa_certification_days_remaining",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 30,
+      "critical_threshold": 0,
+      "unit": "days",
+      "on_missing": "incomplete",
+      "reason": "Days until the certification lapses. Inside 30 days the operator should already be renewing it."
+    },
+    {
+      "signal": "csa_capabilities_verified_ratio",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 0.5,
+      "unit": "ratio",
+      "on_missing": "incomplete",
+      "reason": "Share of assessed capabilities the certification verified in full. A partly verified or unverified capability is one the agent may use without evidence that it works as declared."
+    },
+    {
+      "signal": "csa_capabilities_unassessed",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": 2,
+      "unit": "capabilities",
+      "on_missing": "incomplete",
+      "reason": "Capabilities the agent record declares beyond the number the certification assessed. The specification lists capability expansion as a reason to certify again."
+    },
+    {
+      "signal": "csa_known_limitations",
+      "weight": 0,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 0,
+      "unit": "limitations",
+      "on_missing": "ignore",
+      "reason": "Limitations the certification recorded. An assessment that found none says little about where the agent fails. Reported for review and never moves the band."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "agent_not_active",
+      "field": "csa_agent_active",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "certification_expired",
+      "field": "csa_certification_expired",
+      "condition": "is_true",
+      "action": "block_startup"
+    },
+    {
+      "rule": "capability_contradicted",
+      "field": "csa_capabilities_contradicted",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "block_startup"
+    },
+    {
+      "rule": "no_trust_profile_reference",
+      "field": "csa_trust_profile_referenced",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "trust_profile_not_from_reference",
+      "field": "csa_trust_profile_ref_matches",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "record_changed_after_certification",
+      "field": "csa_record_modified_after_certification",
+      "condition": "is_true",
+      "action": "require_review"
+    },
+    {
+      "rule": "agent_record_problems",
+      "field": "csa_record_problems",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review"
+    },
+    {
+      "rule": "trust_profile_problems",
+      "field": "csa_trust_profile_problems",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "good",
+      "severity": 0,
+      "range": "The agent is active with a current certification that verified every capability it declares, and the record has not changed since."
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "A signal is in its warning range. A self-assessment does that, and so does a certification inside 30 days of lapsing. A person reviews the agent before it takes on new work."
+    },
+    {
+      "band": "failing",
+      "severity": 2,
+      "range": "A signal is in its critical range or a hard rule is met. The agent does not start, and an agent the registry no longer lists as active stops."
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "The evaluation source should read the agent record and the CSA Trust Profile from the registry, and pass the URL it fetched the CSA Trust Profile from so the adapter can match it to trustProfileRef.",
+    "response_bands": [
+      {
+        "band": "good",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "failing",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "A CSA Trust Profile is the registry's certification record for an agent. This document is a TRP profile, the requirements a relying party judges that record against. The two are different documents with different authors.",
+    "The certification signals and rules read the CSA Trust Profile, so an agent record read alone leaves them missing or inconclusive and the assessment incomplete, unless a hard rule is met first.",
+    "csa_capabilities_unassessed compares counts, since the specification gives no member that ties an assessment to a declared capability.",
+    "Threshold values are illustrative drafts."
+  ]
+}

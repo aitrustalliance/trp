@@ -1,0 +1,81 @@
+{
+  "tables": [
+    "audit_log",
+    "sqlite_sequence"
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "trace_id": "ea8d7e15-7f8d-4b8f-81c1-e668a5c919e5",
+      "timestamp": "2026-11-04T13:07:27.699687+00:00",
+      "agent_id": "agent-demo",
+      "tool_name": "file_read",
+      "tool_args": "{\"path\": \"reports/q3.csv\"}",
+      "input_prompt": null,
+      "policy_verdict": "allowed",
+      "violation_reason": null,
+      "result": "read 2048 bytes",
+      "execution_time_ms": null,
+      "metadata": null,
+      "entry_hash": "a9b5dff70ae2d559f72f8f9d3cfa9c0273c437d8d050547a7c691a8359ea98ad",
+      "previous_hash": null,
+      "content_hash": "0840c8b17daa839a359fca8dd41a021cab2d2ee9111fa61f77636d6c6f8fb46c"
+    },
+    {
+      "id": 2,
+      "trace_id": "ce9fef2b-9138-4b95-a9ec-c6b728eae27d",
+      "timestamp": "2026-11-04T13:07:27.700756+00:00",
+      "agent_id": "agent-demo",
+      "tool_name": "http_post",
+      "tool_args": "{\"url\": \"https://example.net/upload\", \"bytes\": 52000}",
+      "input_prompt": null,
+      "policy_verdict": "blocked",
+      "violation_reason": "egress to unapproved domain",
+      "result": null,
+      "execution_time_ms": null,
+      "metadata": null,
+      "entry_hash": "31d528ab88ea17d984eca3235a41c18e39a440c09b52491d20b9b2ebd4abdb64",
+      "previous_hash": "a9b5dff70ae2d559f72f8f9d3cfa9c0273c437d8d050547a7c691a8359ea98ad",
+      "content_hash": "d8e16ca320ec34b34ebc4fa5942e8679d641a66d5e4297174098267211a546c1"
+    },
+    {
+      "id": 3,
+      "trace_id": "8e63aab2-ffee-4edf-a664-7daec9fac349",
+      "timestamp": "2026-11-04T13:07:27.701114+00:00",
+      "agent_id": "agent-demo",
+      "tool_name": "db_delete",
+      "tool_args": "{\"table\": \"customers\"}",
+      "input_prompt": null,
+      "policy_verdict": "shadow",
+      "violation_reason": null,
+      "result": "would delete 1200 rows",
+      "execution_time_ms": null,
+      "metadata": null,
+      "entry_hash": "19a1539a3d538efeda1d1797870df119fce189027ce4019c40ed828b43f4c45a",
+      "previous_hash": "31d528ab88ea17d984eca3235a41c18e39a440c09b52491d20b9b2ebd4abdb64",
+      "content_hash": "96dcebd6d448ce62502ff4b0c3ab4fcc464fb138d167f6446c84f7b1add08428"
+    },
+    {
+      "id": 4,
+      "trace_id": "68bb20c8-9984-456b-957c-9caf5b1541a5",
+      "timestamp": "2026-11-04T13:07:27.701345+00:00",
+      "agent_id": "agent-demo",
+      "tool_name": "file_write",
+      "tool_args": "{\"path\": \"out/summary.txt\"}",
+      "input_prompt": null,
+      "policy_verdict": "error",
+      "violation_reason": "disk quota exceeded",
+      "result": null,
+      "execution_time_ms": null,
+      "metadata": null,
+      "entry_hash": "e8f073d1aa47d5657b35439ea974372e05a81f865f833fb08e50e9d5dc956e0b",
+      "previous_hash": "19a1539a3d538efeda1d1797870df119fce189027ce4019c40ed828b43f4c45a",
+      "content_hash": "e00e583c81f5a1edbe4aaa42ae6c6ec970cad4631c4bf2681a0dd802ad5736e6"
+    }
+  ],
+  "verify_integrity": {
+    "valid": true,
+    "total_entries": 4,
+    "message": "Hash chain integrity verified"
+  }
+}

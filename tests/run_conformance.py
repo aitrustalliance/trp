@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 try:
@@ -201,11 +203,10 @@ def test_evaluator_determinism(results: Results, verbose: bool):
 
         case_profile = profile
         if "_profile" in data:
-            # A bare file name is a valid test profile. A path with a slash,
-            # such as examples/manufacturing-safety/trp.json, is relative to the
-            # repository root.
-            name = data["_profile"]
-            other = (PROJECT_ROOT / name) if "/" in name else (profiles_dir / name)
+            other = case_profile_path(data["_profile"], profiles_dir)
+            if other is None:
+                results.fail(f"evidence/{path.name}", f"_profile {data['_profile']} is outside its directory", verbose)
+                continue
             if not other.exists():
                 results.fail(f"evidence/{path.name}", f"_profile {data['_profile']} not found", verbose)
                 continue
@@ -242,6 +243,24 @@ def test_evaluator_determinism(results: Results, verbose: bool):
             results.fail(
                 test_name,
                 f"hard_override: expected {expected_hard}, got {result.get('hard_override')}",
+                verbose,
+            )
+            continue
+
+        # Check the governing action, the most restrictive action among the
+        # rules that fired, or null when none fired (Section 3.4)
+        if "_expected_governing_action" in data:
+            expected_action = data["_expected_governing_action"]
+        elif not result.get("hard_rules_triggered"):
+            expected_action = None
+        else:
+            expected_action = result.get("governing_action")
+        if "governing_action" not in result or \
+                result["governing_action"] != expected_action:
+            results.fail(
+                test_name,
+                f"governing_action: expected {expected_action}, "
+                f"got {result.get('governing_action')}",
                 verbose,
             )
             continue
@@ -311,6 +330,145 @@ def test_unsupported_extends(results: Results, verbose: bool):
             results.ok(name, verbose)
 
 
+def case_profile_path(name, profiles_dir: Path) -> Path | None:
+    """The profile an evidence file names in `_profile`, or None when the name
+    reaches outside its directory. A bare file name is a valid test profile. A
+    path with a slash, such as examples/manufacturing-safety/trp.json, is
+    relative to the repository root. An absolute path, or one that climbs out
+    with ../, never reads a file outside the repository."""
+    if not isinstance(name, str) or not name or Path(name).is_absolute():
+        return None
+    base = (PROJECT_ROOT if "/" in name else profiles_dir).resolve()
+    other = (base / name).resolve()
+    return other if other.is_relative_to(base) else None
+
+
+def test_case_profile_paths(results: Results, verbose: bool):
+    """An evidence file's `_profile` stays inside the repository."""
+    valid = PROJECT_ROOT / "tests" / "profiles" / "valid"
+    cases = {
+        "minimal.json": valid / "minimal.json",
+        "examples/manufacturing-safety/trp.json": PROJECT_ROOT / "examples" / "manufacturing-safety" / "trp.json",
+        "/etc/passwd": None,
+        "../../../README.md": None,
+        "examples/../../outside.json": None,
+        "..": None,
+        "": None,
+        7: None,
+    }
+    for name, expected in cases.items():
+        got = case_profile_path(name, valid)
+        label = f"case_profile_path/{name!r}"
+        if got != (expected.resolve() if expected else None):
+            results.fail(label, f"resolved to {got}, expected {expected}", verbose)
+        else:
+            results.ok(label, verbose)
+
+
+def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
+    """Sections 3 and 4: a consumer MUST reject an invalid document. Both
+    evaluators must exit with code 2 on every profile in
+    tests/profiles/invalid/, which the schema refuses, and on every profile in
+    tests/profiles/refused/, which the schema accepts but the specification
+    forbids. Both must report the same problems."""
+    evidence = PROJECT_ROOT / "tests" / "evidence" / "all-healthy.json"
+    commands = {
+        "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
+        "node": ["node", str(PROJECT_ROOT / "tools" / "evaluate.js")],
+    }
+    for folder in ("invalid", "refused"):
+        for path in sorted((PROJECT_ROOT / "tests" / "profiles" / folder).glob("*.json")):
+            name = f"refuse/{folder}/{path.name}"
+            if folder == "refused":
+                with open(path) as f:
+                    errors = validate_profile(json.load(f), schema)
+                if errors:
+                    results.fail(name, f"the schema should accept it but says: {errors[0]}", verbose)
+                    continue
+            runs = {lang: subprocess.run(cmd + [str(path), str(evidence)], capture_output=True, text=True)
+                    for lang, cmd in commands.items()}
+            codes = {lang: r.returncode for lang, r in runs.items()}
+            messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+            if set(codes.values()) != {2}:
+                results.fail(name, f"exit codes {codes}, expected 2 from both", verbose)
+            elif messages["python"] != messages["node"]:
+                results.fail(name, f"messages differ: {messages}", verbose)
+            else:
+                results.ok(name, verbose)
+
+    # Evidence must be a JSON object, and both files must be strict UTF-8 JSON
+    # with no NaN or Infinity.
+    profile = PROJECT_ROOT / "tests" / "profiles" / "valid" / "minimal.json"
+    bad_evidence = {
+        "array": b"[1]",
+        "nan": b'{"error_rate": NaN}',
+        "infinity": b'{"error_rate": Infinity}',
+        "invalid-utf8": b'{"error_rate": 0.1, "note": "\xff"}',
+        "byte-order-mark": b'\xef\xbb\xbf{"error_rate": 0.1}',
+        "trailing-comma": b'{"error_rate": 0.1,}',
+        "lone-surrogate": b'{"error_rate": 0.1, "note": "\\ud800"}',
+        "duplicate-member": b'{"error_rate": 0.1, "error_rate": 0.9}',
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        for label, data in bad_evidence.items():
+            path = Path(tmp) / f"{label}.json"
+            path.write_bytes(data)
+            runs = {lang: subprocess.run(cmd + [str(profile), str(path)], capture_output=True, text=True)
+                    for lang, cmd in commands.items()}
+            codes = {lang: r.returncode for lang, r in runs.items()}
+            messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+            name = f"refuse/evidence/{label}"
+            if set(codes.values()) != {2}:
+                results.fail(name, f"exit codes {codes}, expected 2 from both", verbose)
+            elif messages["python"] != messages["node"]:
+                results.fail(name, f"messages differ: {messages}", verbose)
+            else:
+                results.ok(name, verbose)
+
+
+def test_validity_window(results: Results, verbose: bool):
+    """Section 3.1: a profile is not in force before valid_from or after
+    valid_to. Both evaluators report this as in_force in their evaluation
+    member, which result_hash does not cover, so the window never changes the
+    result or its hash."""
+    base = json.loads((PROJECT_ROOT / "tests" / "profiles" / "valid" / "minimal.json").read_text())
+    windows = {
+        "no-window": ({}, True),
+        "open-window": ({"valid_from": "2000-01-01T00:00:00Z", "valid_to": "2999-12-31T23:59:59Z"}, True),
+        "expired": ({"valid_to": "2001-01-01T00:00:00.5+01:00"}, False),
+        "not-yet": ({"valid_from": "2999-01-01T00:00:00Z"}, False),
+    }
+    commands = {
+        "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
+        "node": ["node", str(PROJECT_ROOT / "tools" / "evaluate.js")],
+    }
+    hashes = set()
+    with tempfile.TemporaryDirectory() as tmp:
+        evidence = Path(tmp) / "evidence.json"
+        evidence.write_text(json.dumps({"error_rate": 0.01}))
+        for label, (window, expected) in windows.items():
+            path = Path(tmp) / f"{label}.json"
+            path.write_text(json.dumps(dict(base, **window)))
+            name = f"validity-window/{label}"
+            got = {}
+            for lang, cmd in commands.items():
+                run = subprocess.run(cmd + [str(path), str(evidence)], capture_output=True, text=True)
+                if run.returncode != 0:
+                    got[lang] = f"exit {run.returncode}"
+                    continue
+                out = json.loads(run.stdout)
+                got[lang] = out["evaluation"]["in_force"]
+                hashes.add(out["evaluation"]["result_hash"])
+            if got != {"python": expected, "node": expected}:
+                results.fail(name, f"in_force {got}, expected {expected} from both", verbose)
+            else:
+                results.ok(name, verbose)
+    if len(hashes) == 1:
+        results.ok("validity-window/result-hash-unchanged", verbose)
+    else:
+        results.fail("validity-window/result-hash-unchanged", f"{len(hashes)} different result hashes", verbose)
+
+
 def test_extension_registry(results: Results, verbose: bool):
     """extensions/registry.json: keys start with x_, are unique, and carry
     a known status."""
@@ -378,6 +536,15 @@ def main():
 
     print("\n6. Extension registry")
     test_extension_registry(results, args.verbose)
+
+    print("\n7. Invalid profiles (both evaluators must refuse them)")
+    test_evaluators_refuse(schema, results, args.verbose)
+
+    print("\n8. Evidence files name profiles inside the repository")
+    test_case_profile_paths(results, args.verbose)
+
+    print("\n9. Validity window (in_force reported, result unchanged)")
+    test_validity_window(results, args.verbose)
 
     # Summary
     print("\n" + "=" * 50)

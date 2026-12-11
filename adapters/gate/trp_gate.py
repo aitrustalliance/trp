@@ -47,8 +47,11 @@ from pathlib import Path
 from urllib.parse import unquote_plus, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
-import evaluate as trp  # noqa: E402  the reference evaluator in tools/evaluate.py
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
+    from ..tools import evaluate as trp
+else:  # run from the source tree
+    sys.path.insert(0, str(ROOT / "tools"))
+    import evaluate as trp  # noqa: E402  the reference evaluator in tools/evaluate.py
 
 try:
     import fcntl  # POSIX file locks for a session file shared by several checkpoints
@@ -350,8 +353,11 @@ class ReceiptIssuer:
     """
 
     def __init__(self, key_path, iss, out, subject=None, mode="enforced"):
-        sys.path.insert(0, str(ROOT / "vtr" / "tools"))
-        import vtr  # the VTR reference library in vtr/tools/vtr.py
+        if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
+            from ..vtr import vtr
+        else:  # run from the source tree
+            sys.path.insert(0, str(ROOT / "vtr" / "tools"))
+            import vtr  # the VTR reference library in vtr/tools/vtr.py
         self.vtr = vtr
         self.key = vtr.Key.load(key_path)
         self.iss = iss

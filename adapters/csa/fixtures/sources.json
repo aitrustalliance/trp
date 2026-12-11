@@ -1,0 +1,41 @@
+{
+  "specification": {
+    "name": "Cloud Security Alliance Agent Registry Specification",
+    "url": "https://labs.cloudsecurityalliance.org/agentic/agentic-agent-registry-specification-v1/",
+    "page_header": "White Paper | 2026-03-27 | Status: draft",
+    "version": "The page carries no version number. Its URL names v1, and the $schema of its own Section 2 example names agent-profile v1.0.",
+    "published": "2026-04-02T21:43:26+00:00",
+    "modified": "2026-05-20T15:52:29+00:00",
+    "retrieved": "2026-11-04",
+    "retrieval": "Read with a web fetch tool, which reports a page's content in its own words and declined to copy the Section 2 example block verbatim. The network proxy of the build environment refused a direct download of the page, so no copy of the page is kept here.",
+    "sections_used": [
+      "The field table and the JSON example of 2. Agent Profile Schema",
+      "The field table of 3. Trust Profiles with its certificationStatus values, and the CapabilityAssessment result values in its prose",
+      "The trust-profile endpoints of 6. API Specification, where only certification authorities may write",
+      "The pseudonymization option for ownerEmail in 7. Privacy and Data Protection"
+    ]
+  },
+  "fixtures": {
+    "agent-profile-contract-review.json": {
+      "kind": "specification example",
+      "section": "2. Agent Profile Schema, the example introduced as 'The following JSON Schema excerpt illustrates the structure of a complete Agent Profile conforming to this specification'",
+      "copy": "Rebuilt leaf by leaf from the 41 values the fetch tool reported for the example, in the order it reported them. A second fetch confirmed agentId, frameworkVersion, foundationModelVersion, behavioralFingerprints[0].resultHash, permissionBoundaries.maxSessionDuration, both timestamps and $schema as written, and confirmed that every leaf of the example is a string. The fetch tool reported the dash in displayName as U+2014. The whitespace and key order of the original are not confirmed.",
+      "leaves": 41,
+      "sha256": "7bb89c5de3390ecad0e79052771d97bf72e3470c404ebcc00f0a9ba08d2b8bb9"
+    },
+    "agent-profile-contract-review-referenced.json": {
+      "kind": "derived",
+      "from": "agent-profile-contract-review.json",
+      "change": "Adds trustProfileRef, an optional field Section 2 defines, with the placeholder URL https://registry.example.com/trust-profiles/contract-review-prod. Every other member is unchanged.",
+      "sha256": "93b454fa55944c476dc713d5c371c749beab32ba6cced843b0902676427f2d3b"
+    },
+    "trust-profile-contract-review.json": {
+      "kind": "built",
+      "note": "The specification shows no instance of a CSA Trust Profile. This one uses only field names from the Section 3 table, with values written for the check. The specification names no member inside a CapabilityAssessment entry, so the entries use capabilityType from the CapabilityDeclaration of Section 2 and result, a word from the Section 3 prose. The adapter reads neither member by name. recertificationTriggers lists the five trigger categories in the words of the Section 3 prose, since the specification gives them no identifiers.",
+      "sha256": "ff17520d1ba73534894d95f59d732b2761fe8d81eff7bbf7e9b605d7b7eaa9a9"
+    }
+  },
+  "notes": [
+    "The specification example's foundationModelId names a specific vendor model. The fixtures replace it with the neutral value example-provider/example-model-1. Every other value is as reconstructed from the specification."
+  ]
+}

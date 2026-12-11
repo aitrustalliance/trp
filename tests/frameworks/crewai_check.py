@@ -3,13 +3,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from harness import Check, scratch  # noqa: E402
+from harness import Check, adapter, scratch  # noqa: E402
 
 from crewai import Agent, Crew, Task  # noqa: E402
 from crewai.llms.base_llm import BaseLLM  # noqa: E402
 from crewai.tools import tool  # noqa: E402
 
-import crewai_trp  # noqa: E402
+crewai_trp = adapter("crewai_trp")
 
 TURNS = [
     'Thought: I should read the plan.\nAction: read_text_file\nAction Input: {"path": "notes/plan.txt"}',

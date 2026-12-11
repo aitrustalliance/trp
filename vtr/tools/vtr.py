@@ -22,14 +22,18 @@ import base64
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tools"))
-import evaluate as trp  # noqa: E402  the reference evaluator in tools/evaluate.py
+if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
+    from ..tools import evaluate as trp
+else:  # run from the source tree
+    ROOT = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(ROOT / "tools"))
+    import evaluate as trp  # noqa: E402  the reference evaluator in tools/evaluate.py
 
 VTR_VERSION = "0.6"  # the version of every receipt this library signs
 VERSIONS = ("0.5", "0.6")  # the versions a verifier accepts
@@ -37,7 +41,7 @@ LEGACY_EDDSA_VERSION = "0.5"  # the only version on which the deprecated JOSE id
 ALGS = ("ES256", "Ed25519", "EdDSA")
 TYP = "vtr+jwt"
 BATCH_TYP = "vtr-batch+jwt"
-EVALUATOR = {"implementation": "trp-reference-python", "version": "0.6.0"}
+EVALUATOR = {"implementation": "trp-reference-python", "version": "0.7.0"}
 KINDS = {"evaluation", "conformance", "drill", "variance"}
 MODES = {"enforced", "test", "shadow", "observed"}
 OUTCOMES = {"satisfied", "warning", "violated", "inconclusive"}
@@ -95,13 +99,29 @@ def canonical(v):
     if isinstance(v, (int, float)):
         return _number(v)
     if isinstance(v, str):
+        _utf8(v)
         return json.dumps(v, ensure_ascii=False)
     if isinstance(v, (list, tuple)):
         return "[" + ",".join(canonical(x) for x in v) + "]"
     if isinstance(v, dict):
-        keys = sorted(v, key=lambda k: k.encode("utf-16-be"))
+        keys = sorted(v, key=_utf16)
+        for k in keys:
+            _utf8(k)
         return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + canonical(v[k]) for k in keys) + "}"
     raise VTRError(f"{type(v).__name__} is not a JSON value")
+
+
+def _utf16(text):
+    """The sort key RFC 8785 and VTR use for strings, UTF-16 code units."""
+    return text.encode("utf-16-be")
+
+
+def _utf8(text):
+    if not isinstance(text, str) or trp.has_lone_surrogate(text):
+        raise VTRError("a lone surrogate has no UTF-8 form")
+
+
+_B64U = re.compile(r"[A-Za-z0-9_-]*")
 
 
 def b64u(data):
@@ -109,9 +129,15 @@ def b64u(data):
 
 
 def unb64u(text):
+    """Strict base64url without padding (RFC 4648 section 5), so each value has exactly one text form."""
     if not isinstance(text, str) or "=" in text:
         raise VTRError("base64url text must not carry padding")
-    return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+    if not _B64U.fullmatch(text) or len(text) % 4 == 1:
+        raise VTRError("base64url text is not canonical")
+    data = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+    if b64u(data) != text:
+        raise VTRError("base64url text is not canonical")
+    return data
 
 
 def digest(v):
@@ -125,10 +151,12 @@ def evaluator_output(profile_raw, evidence):
     """The reference evaluator's output with no drift history and without its `evaluation` member.
 
     The `evaluation` member carries the evaluation time, which differs from run to run, and the evaluator's name, which
-    differs between the Python and Node.js evaluators. Every other member is the same in both.
+    differs between the Python and Node.js evaluators. Every other member is the same in both. `governing_action`
+    came after VTR 0.6 fixed the members it digests, and the standing already reports a fired rule as does_not_meet, so
+    it is left out too and receipts issued before it stay verifiable.
     """
     r = trp.evaluate(trp.profile_from_dict(profile_raw), evidence)
-    return {k: v for k, v in r.items() if k != "evaluation"}
+    return {k: v for k, v in r.items() if k not in ("evaluation", "governing_action")}
 
 
 def standing_of(profile_raw, out):
@@ -178,7 +206,7 @@ def determination(profile_raw, evidence):
         name = h["rule"]
         outcome = "inconclusive" if name in inconclusive else "violated" if name in triggered else "satisfied"
         results.append({"clause": f"rule:{name}", "outcome": outcome})
-    results.sort(key=lambda x: x["clause"])
+    results.sort(key=lambda x: _utf16(x["clause"]))
     checked = sum(1 for x in results if x["outcome"] != "inconclusive")  # a check is made only when it has an outcome
     total = len(results)
     coverage = 1.0 if total == 0 else float(Decimal(checked / total).quantize(Decimal("0.0001"), rounding=ROUND_HALF_EVEN))
@@ -225,7 +253,7 @@ def check_claims(c):
             raise VTRError(f"unknown claim {k}")
     if c["vtr_version"] not in VERSIONS:
         raise VTRError("vtr_version must be " + " or ".join(VERSIONS))
-    if not isinstance(c["iat"], int) or isinstance(c["iat"], bool):
+    if not isinstance(c["iat"], int) or isinstance(c["iat"], bool) or abs(c["iat"]) >= trp.SAFE_INTEGER:
         raise VTRError("iat must be integer Unix seconds")
     for k in ("iss", "sub", "evidence_digest", "result_digest"):
         if not isinstance(c[k], str) or not c[k]:
@@ -246,7 +274,9 @@ def check_claims(c):
         raise VTRError("each result must carry exactly clause and outcome")
     if any(x["outcome"] not in OUTCOMES for x in res):
         raise VTRError("result outcome must be satisfied, warning, violated or inconclusive")
-    if [x["clause"] for x in res] != sorted(x["clause"] for x in res):
+    if any(not isinstance(x["clause"], str) for x in res):
+        raise VTRError("each result clause must be a string")
+    if [x["clause"] for x in res] != sorted((x["clause"] for x in res), key=_utf16):
         raise VTRError("results must be sorted by clause")
     ev = c["evaluator"]
     if not isinstance(ev, dict) or not {"implementation", "version", "spec_version"} <= set(ev):
@@ -275,6 +305,12 @@ def check_standing(s):
 
 
 # ---------------------------------------------------------------- keys and signatures
+
+# The order of the P-256 group. An ES256 signature (r, s) and its twin (r, n - s) both verify. The library signs only
+# the form whose s is in the lower half. A verifier still accepts both, since receipts issued before this rule carry
+# either form, and a receipt is identified by its claims digest, which the twin shares.
+P256_ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
+
 
 class Key:
     """An ES256 (P-256) or Ed25519 signing key, or a public key from a JWK. `alg` is the identifier the key signs
@@ -340,6 +376,7 @@ class Key:
         from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
         if self.alg == "ES256":
             r, s = decode_dss_signature(self.private.sign(data, ec.ECDSA(hashes.SHA256())))
+            s = min(s, P256_ORDER - s)  # the low-S form, the only one a verifier accepts
             return r.to_bytes(32, "big") + s.to_bytes(32, "big")  # RFC 7518 section 3.4, R then S
         return self.private.sign(data)
 
@@ -359,6 +396,18 @@ class Key:
             return True
         except InvalidSignature:
             return False
+
+
+def check_jwk(jwk, alg):
+    """Refuses a key whose own `alg`, `use` or `key_ops` member rules out verifying an ES256 or Ed25519 signature."""
+    allowed = ("ES256",) if alg == "ES256" else ("Ed25519", "EdDSA")
+    if "alg" in jwk and jwk["alg"] not in allowed:
+        raise VTRError("the key's alg does not match its key type")
+    if "use" in jwk and jwk["use"] != "sig":
+        raise VTRError("the key's use must be sig")
+    ops = jwk.get("key_ops")
+    if "key_ops" in jwk and not (isinstance(ops, list) and "verify" in ops):
+        raise VTRError("the key's key_ops must include verify")
 
 
 def thumbprint(jwk):
@@ -390,9 +439,11 @@ def _open(jws, jwks, typ, allow_eddsa):
     if len(parts) != 3:
         raise VTRError("not a compact JWS")
     try:
-        header = json.loads(unb64u(parts[0]))
-        payload = json.loads(unb64u(parts[1]))
+        header = trp.parse_json(unb64u(parts[0]).decode("utf-8"))  # strict UTF-8, no repeated member name
+        payload = trp.parse_json(unb64u(parts[1]).decode("utf-8"))
         sig = unb64u(parts[2])
+    except VTRError:
+        raise
     except (ValueError, TypeError) as err:
         raise VTRError(f"malformed JWS ({err})") from None
     if not isinstance(header, dict) or set(header) != {"alg", "kid", "typ"}:
@@ -411,6 +462,7 @@ def _open(jws, jwks, typ, allow_eddsa):
     if thumbprint(jwk) != header["kid"]:
         raise VTRError("kid is not the RFC 7638 thumbprint of its key")
     key = Key.from_jwk(jwk)
+    check_jwk(jwk, key.alg)
     if key.alg != ("Ed25519" if header["alg"] == "EdDSA" else header["alg"]):  # EdDSA on VTR 0.5 is an Ed25519 signature
         raise VTRError("alg does not match the key type")
     if not key.check((parts[0] + "." + parts[1]).encode("ascii"), sig):
@@ -500,7 +552,7 @@ def sign_batch(claims_list, key, iss, iat=None):
 
 def _root_from_path(index, size, leaf_hash, path):
     """RFC 9162 section 2.1.3.2: recomputes the root from an inclusion proof, or None when the proof is malformed."""
-    if index >= size:
+    if any(not isinstance(n, int) or isinstance(n, bool) for n in (index, size)) or not 0 <= index < size:
         return None
     fn, sn, r = index, size - 1, leaf_hash
     for p in path:

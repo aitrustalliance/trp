@@ -1,0 +1,9 @@
+{
+  "_test_description": "accuracy 0.85 is in the warning range, so the middle band applies, and that band is named constructor. Its response is restricted. The __proto__ signal is a drift signal and appears in the drift output.",
+  "_profile": "prototype-names.json",
+  "_expected_standing": "constructor",
+  "_expected_response": "restricted",
+  "_expected_hard_override": false,
+  "accuracy": 0.85,
+  "__proto__": 0.5
+}

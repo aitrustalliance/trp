@@ -1,0 +1,24 @@
+{
+  "entry_id": "audit_a1b2c3d4e5f67890",
+  "timestamp": "2025-05-17T14:32:00Z",
+  "event_type": "tool_invocation",
+  "agent_did": "did:web:mesh.example.com:agents:alpha",
+  "action": "invoke_tool",
+  "resource": "knowledge_base:search",
+  "target_did": null,
+  "data": {
+    "tool_name": "search",
+    "arguments": {"query": "latest governance policies"},
+    "result_status": "success"
+  },
+  "outcome": "success",
+  "policy_decision": "allow",
+  "matched_rule": "tool_allowlist_v2",
+  "previous_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "entry_hash": "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a",
+  "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "session_id": "session-2025-05-17-001",
+  "sandbox_id": "sandbox-east-42",
+  "environment": "production",
+  "compute_driver": "azure-container-instances"
+}

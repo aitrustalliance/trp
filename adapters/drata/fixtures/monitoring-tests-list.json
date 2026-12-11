@@ -1,0 +1,52 @@
+{
+  "data": [
+    {
+      "id": 1,
+      "name": "A Version Control System is being Used",
+      "description": "Inspected Drata's version control system...",
+      "checkResultStatus": "PASSED",
+      "checkStatus": "ENABLED",
+      "testSource": "DRATA",
+      "draft": false,
+      "testId": 1,
+      "parentTestId": null,
+      "createdAt": "2025-07-01T16:45:55.246Z",
+      "updatedAt": "2025-07-01T16:45:55.246Z",
+      "lastPassedAt": "2025-07-01T16:45:55.246Z",
+      "failedSince": "2025-07-01T16:45:55.246Z",
+      "monitorInstances": [
+        {
+          "id": 1,
+          "checkResultStatus": "PASSED",
+          "collectionDescription": "Curl call to the website",
+          "createdAt": "2025-07-01T16:45:55.246Z",
+          "updatedAt": "2025-07-01T16:45:55.246Z",
+          "checkTypes": [
+            "INFRASTRUCTURE"
+          ]
+        }
+      ],
+      "disabledByUser": {
+        "id": 1,
+        "firstName": "Sally",
+        "lastName": "Smith",
+        "createdAt": "2025-07-01T16:45:55.246Z",
+        "updatedAt": "2025-07-01T16:45:55.246Z"
+      },
+      "controls": [
+        {
+          "id": 1,
+          "code": "AC-1",
+          "name": "Access Control",
+          "isReady": true,
+          "createdAt": "2025-07-01T16:45:55.246Z",
+          "updatedAt": "2025-07-01T16:45:55.246Z"
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "cursor": "string",
+    "totalCount": 0
+  }
+}

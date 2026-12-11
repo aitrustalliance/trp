@@ -1,0 +1,26 @@
+{
+  "x_test_description": "MUST be refused by both evaluators though the schema accepts it: the critical threshold of a higher_is_unsafe signal sits below its warning threshold, and Section 3.3 places it at least as far in the unsafe direction.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "critical-on-safe-side",
+  "spec_version": "0.5",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.2,
+      "critical_threshold": 0.05
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ]
+}

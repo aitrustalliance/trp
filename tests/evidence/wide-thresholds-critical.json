@@ -1,0 +1,8 @@
+{
+  "_test_description": "load 1e308 equals the critical threshold, so the worst band applies, and severity is 1.",
+  "_profile": "wide-thresholds.json",
+  "_expected_standing": "failing",
+  "_expected_response": "revoked",
+  "_expected_hard_override": false,
+  "load": 1e308
+}

@@ -1,0 +1,34 @@
+    TrustScoreItem:
+      type: object
+      required:
+        - agent_did
+        - trust_score
+        - trust_level
+      properties:
+        agent_did:
+          type: string
+          description: Agent DID
+          example: "did:mesh:abc123"
+        trust_score:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Numeric trust score (0-1000)
+          example: 750
+        trust_level:
+          type: string
+          enum:
+            - untrusted
+            - probationary
+            - standard
+            - trusted
+            - verified_partner
+          description: >-
+            Categorical trust level derived from the score. Mirrors
+            trust_level_for_score in agentmesh.trust.levels (the single source
+            of truth used by the trust engine and CLI).
+          example: "trusted"
+        last_updated:
+          type: string
+          format: date-time
+          description: Timestamp of the most recent score change

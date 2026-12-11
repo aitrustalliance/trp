@@ -1,0 +1,8 @@
+{
+  "_test_description": "load 1e307 lies 55 percent of the way from the warning threshold -1e308 to the critical threshold 1e308. Both differences overflow a double, and severity is still 0.55, so the middle band applies.",
+  "_profile": "wide-thresholds.json",
+  "_expected_standing": "review",
+  "_expected_response": "restricted",
+  "_expected_hard_override": false,
+  "load": 1e307
+}

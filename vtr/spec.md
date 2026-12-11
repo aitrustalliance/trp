@@ -15,7 +15,7 @@ The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RE
 
 A Verifiable Trust Receipt is a signed statement that one evaluation of an entity against a TRP happened, and what it found. A relying party can check a receipt without trusting the party that issued it. It confirms the signature against the issuer's published key and confirms which profile was applied from the profile's digest. When it also has the evidence, it runs the evaluation again and must get the same answer.
 
-A receipt records a determination. It carries no score, and no member of a receipt may hold a numeric rating of the entity.
+A receipt records a determination with no score, and no member of a receipt may contain a numeric rating of the entity.
 
 ## Roles
 
@@ -53,7 +53,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 |---|---|---|---|
 | `vtr_version` | string | Yes | `"0.6"`, or `"0.5"` on a receipt a version 0.5 issuer signed, as Versions describes |
 | `iss` | string | Yes | The issuer, resolvable to a key set |
-| `iat` | integer | Yes | Issue time in Unix seconds |
+| `iat` | integer | Yes | Issue time in Unix seconds, with a magnitude below 2^53 |
 | `sub` | string | Yes | The entity evaluated, as a URI |
 | `kind` | string | Yes | `evaluation`, `conformance`, `drill` or `variance` |
 | `mode` | string | Yes | `enforced`, `test`, `shadow` or `observed` |
@@ -67,7 +67,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 | `window` | object | When time-based | `{start, end}` in RFC 3339, REQUIRED when any requirement was evaluated over a time window |
 | `nonce` | string | No | A value a challenger supplied, echoed for freshness |
 | `prev` | string | No | The digest of the issuer's previous claims for the same `sub` |
-| `risk` | object | No | Reserved. It MUST be empty in versions 0.5 and 0.6 |
+| `risk` | object | No | Reserved. It MUST be null or an empty object in versions 0.5 and 0.6 |
 | `evaluators` | array | No | `{name, version, decision}` for each detector or evaluator that contributed |
 | `build` | string | No | The digest of the evaluator's build image |
 | `fallback` | object | No | `{from, to, trp_clause}` when the system fell back to a safer state |
@@ -86,7 +86,7 @@ The receipt payload is a JSON object. It MUST carry every required member and MA
 
 ## Determination
 
-An issuer computes the determination from the profile and the evidence with a conforming TRP evaluator. The reference evaluators in `tools/` are conforming. The issuer runs the evaluator with no drift history.
+An issuer computes the determination from the profile and the evidence with a conforming TRP evaluator, run with no drift history. The reference evaluators in `tools/` are conforming.
 
 **Results** Each scored signal produces one result with clause `signal:<signal>`. The outcome is `inconclusive` when the evidence lacks the signal, `violated` when the value is in the critical range, `warning` when it is in the warning range and `satisfied` otherwise. Each hard rule produces one result with clause `rule:<rule>`. The outcome is `inconclusive` when the evaluator reports the rule inconclusive, `violated` when the rule triggered and `satisfied` otherwise. Results MUST be sorted by clause in ascending order of their UTF-16 code units.
 
@@ -106,7 +106,7 @@ A triggered hard rule is a known violation, and a known violation is never repor
 
 A scored signal whose value is in its critical range is a critical condition, and so is a missing signal whose `on_missing` is `critical`, because TRP Section 3.3 treats that absence as one. The evaluator assigns its worst band for a critical condition whatever other evidence is missing. When no hard rule triggered and a critical condition is present, the result is `does_not_meet` with the band and the response whenever that band does not meet the profile, even when a required signal is also missing or a hard rule is inconclusive. A missing signal whose `on_missing` is `critical` still has the outcome `inconclusive` in `results` since the evidence lacks it, so it does not count toward coverage.
 
-TRP Section 3.3 accepts only a finite JSON number as the value of a scored signal. A scored signal whose value has any other type is never scored and counts as a missing signal everywhere in this section. Its `on_missing` governs the standing. Its outcome in `results` is `inconclusive`, so it does not count toward coverage.
+TRP Section 3.3 accepts only a finite JSON number as the value of a scored signal. A scored signal whose value has any other type is never scored and counts as a missing signal everywhere in this section. Its `on_missing` governs the standing, and its outcome in `results` is `inconclusive`, so it does not count toward coverage.
 
 Otherwise the result is `incomplete` if a scored signal is missing from the evidence and its `on_missing` is `incomplete`, which is the default. The result is also `incomplete` if any hard rule is inconclusive, because TRP Section 3.4 gives an inconclusive rule the same outcome. An incomplete result prevents `meets`, and an incomplete standing carries a `null` band and a `null` response.
 
@@ -116,7 +116,7 @@ A scored signal with weight 0 is informational under TRP Section 3.3. Its outcom
 
 A verifier MUST NOT read `incomplete` as `meets` or as `does_not_meet`, and a relying party applies its own policy to an incomplete result. Standing does not depend on coverage.
 
-**Evaluator Output** The evaluator output is the object the TRP reference evaluator returns, with its `evaluation` member removed. The `evaluation` member describes the run itself, and its values change from one run to the next and from one implementation to another. A conforming evaluator MUST produce every other member exactly as the reference evaluators do for the same profile and evidence.
+**Evaluator Output** The evaluator output is the object the TRP reference evaluator returns, with its `evaluation` and `governing_action` members removed. The `evaluation` member describes the run itself, and its values change from one run to the next and from one implementation to another. The reference evaluators added `governing_action` after version 0.6 was published, and leaving it out keeps the digest of every receipt issued before then unchanged. A conforming evaluator MUST produce every other member exactly as the reference evaluators do for the same profile and evidence.
 
 | Member | Meaning |
 |---|---|
@@ -131,11 +131,11 @@ A verifier MUST NOT read `incomplete` as `meets` or as `does_not_meet`, and a re
 
 The evaluator runs with no drift history, so the output carries no `drift` member. `tools/README.md` shows an example.
 
-**Result Digest** `result_digest` is the digest of the evaluator output. A verifier that has the profile and the evidence runs either reference evaluator again and compares one digest, so a receipt cannot be detached from the evaluation it describes. A verifier without the evidence cannot recompute `result_digest`, and the issuer's signature binds it to the other claims. The evaluator's own `result_hash` is the SHA-256 of the same canonical form written in hexadecimal, so for an evaluation with no drift history it is the same hash as `result_digest` in another encoding. `result_hash` is not part of the receipt.
+**Result Digest** `result_digest` is the digest of the evaluator output. A verifier that has the profile and the evidence runs either reference evaluator again and compares one digest, so a receipt cannot be detached from the evaluation it describes. A verifier without the evidence cannot recompute `result_digest`, and the issuer's signature binds it to the other claims. The evaluator's own `result_hash` is the SHA-256 of the canonical form of its output without the `evaluation` member, written in hexadecimal. That form keeps `governing_action`, so `result_hash` and `result_digest` are different hashes. `result_hash` is not part of the receipt.
 
 ## Canonical Form And Digests
 
-Every digest in this specification is computed over the RFC 8785 JSON Canonicalization Scheme form of a JSON value, encoded as UTF-8, hashed with SHA-256 and encoded as base64url without padding (RFC 4648 section 5). A digest is therefore 43 characters long.
+Every digest in this specification is computed over the RFC 8785 JSON Canonicalization Scheme form of a JSON value, encoded as UTF-8, hashed with SHA-256 and encoded as base64url without padding (RFC 4648 section 5). A digest is therefore 43 characters long. A string that contains a lone surrogate has no UTF-8 form, so a verifier MUST refuse a receipt whose claims contain one. Every base64url value in a receipt MUST be the one text form its bytes encode to, and a verifier MUST refuse text with characters outside the base64url alphabet or with unused bits set.
 
 The profile digest in `trp_ref` is computed over the profile document exactly as published. A relying party that has the profile recomputes the digest and compares it with `trp_ref.digest`.
 
@@ -149,8 +149,11 @@ A single receipt is a JSON Web Signature (JWS) under RFC 7515 in compact seriali
 - `EdDSA` is the polymorphic identifier of RFC 8037, which RFC 9864 deprecates. An issuer MUST NOT sign a version 0.6 receipt with `EdDSA`. A verifier MUST refuse `EdDSA` on any receipt whose `vtr_version` is not `"0.5"`, and on a version 0.5 receipt it treats `EdDSA` as it treats `Ed25519`.
 - `kid` MUST be the RFC 7638 thumbprint of the signing key's public JSON Web Key.
 - The payload MUST be the canonical form of the claims.
-- An ES256 signature is the 64 bytes of R followed by S, each 32 bytes, as RFC 7518 section 3.4 requires.
+- An ES256 signature is the 64 bytes of R followed by S, each 32 bytes, as RFC 7518 section 3.4 requires. For any valid signature, the pair R and n minus S, where n is the order of the P-256 group, is a second valid signature over the same payload. An issuer MUST sign with S no greater than n divided by 2. A verifier accepts either form in version 0.6, because receipts issued before this requirement may carry the other one.
+- A relying party MUST identify a receipt by the digest of its claims, which `prev` and the batch leaves already use, and MUST NOT identify it by its JWS text, which a third party can change without the key by replacing S.
 - An Ed25519 key is the same JSON Web Key under `Ed25519` and under `EdDSA`. When the key carries `alg`, its value is `Ed25519`, as RFC 9864 Section 5 describes.
+- A verifier MUST refuse a key that carries an `alg` other than `ES256` on a P-256 key or other than `Ed25519` or `EdDSA` on an Ed25519 key, a key whose `use` is present with a value other than `sig`, or whose `key_ops` is present and is not an array that includes `verify`.
+- A verifier MUST refuse a header or payload in which any object repeats a member name.
 
 A JWS receipt in any other serialization, or with a header or payload that is not in canonical form, is invalid. An informative profile later in this document registers the same claims with a supply chain transparency service. Selective Disclosure JSON Web Tokens are reserved for a later credential profile.
 
@@ -167,7 +170,7 @@ An issuer MUST sign every new receipt and every new batch statement as version 0
 
 ## Key Discovery
 
-The issuer MUST publish its public keys as a JSON Web Key Set (RFC 7517) at `/.well-known/jwks.json` under the origin of `iss` when `iss` is an `https` URI. Each key MUST carry its RFC 7638 thumbprint as `kid`. An issuer that is not an `https` URI MUST make its key set available to relying parties by other means, and receipts from it are verifiable only by parties that hold that key set. A verifier MUST select the key by `kid` and MUST confirm that `kid` equals the thumbprint of the key it selected.
+The issuer MUST publish its public keys as a JSON Web Key Set (RFC 7517) at `/.well-known/jwks.json` under the origin of `iss` when `iss` is an `https` URI. Each key MUST carry its RFC 7638 thumbprint as `kid`. An issuer that is not an `https` URI MUST make its key set available to relying parties by other means, and receipts from it are verifiable only by parties that have that key set. A verifier MUST select the key by `kid` and MUST confirm that `kid` equals the thumbprint of the key it selected.
 
 ## Batches
 
@@ -176,7 +179,7 @@ An issuer MAY sign many receipts with one signature by signing the root of a Mer
 - The leaves are the digests of each receipt's claims, in the order the issuer chooses.
 - A leaf hash is SHA-256 of the byte 0x00 followed by the 32 bytes of the receipt digest. A node hash is SHA-256 of the byte 0x01 followed by its left child hash and its right child hash. A tree of n leaves splits at the largest power of two smaller than n. This is the Merkle tree hash of RFC 9162 section 2.1.1.
 - The batch statement is a compact JWS with `typ` `vtr-batch+jwt` over the canonical form of `{vtr_version, iss, iat, tree_size, root}`, with `root` encoded as base64url without padding. It follows the same header and algorithm rules as a single receipt, and its `vtr_version` MUST equal the `vtr_version` of every receipt in the batch.
-- Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
+- Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `leaf_index` is a non-negative integer below `tree_size`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
 
 A verifier recomputes the root from the claims and the proof with the algorithm of RFC 9162 section 2.1.3.2 and compares it with the signed root. The prefixes 0x00 and 0x01 keep an interior node from verifying as a leaf. The batch statement's `iss` MUST equal the receipt's `iss`, and the proof's `tree_size` MUST equal the signed `tree_size`.
 
@@ -235,7 +238,7 @@ The issuer signs with a key from the key set it publishes under Key Discovery, a
 
 ## Security Considerations
 
-A receipt proves that the holder of the issuer's key signed a determination. It does not prove the evidence was measured honestly. A relying party that needs that assurance SHOULD require receipts from an evaluator independent of the entity, and MAY require `build` and `evaluators` to identify the code that ran.
+A receipt proves that the holder of the issuer's key signed a determination and does not prove the evidence was measured honestly. A relying party that needs that assurance SHOULD require receipts from an evaluator independent of the entity, and MAY require `build` and `evaluators` to identify the code that ran.
 
 The receipt binds the profile by digest, so an issuer cannot later claim a different version of a profile with the same identifier and version. A relying party SHOULD fetch the profile from a source it trusts and compare digests.
 
@@ -245,7 +248,7 @@ Keys used only to sign the test vectors in `vtr/vectors/keys` are public and MUS
 
 ## Privacy Considerations
 
-A receipt carries digests of the evidence and of the inputs, never their content. Evidence with low entropy, such as a small set of possible values, can be guessed from its digest. An issuer SHOULD keep such evidence private and SHOULD consider adding a random member to it before hashing. `sub`, `principal` and `on_behalf_of` identify parties. An issuer SHOULD use pairwise identifiers where a relying party does not need a stable one.
+A receipt carries digests of the evidence and of the inputs and does not carry their content. Evidence with low entropy, such as a small set of possible values, can be guessed from its digest. An issuer SHOULD keep such evidence private and SHOULD consider adding a random member to it before hashing. `sub`, `principal` and `on_behalf_of` identify parties. An issuer SHOULD use pairwise identifiers where a relying party does not need a stable one.
 
 ## Relationship To Other Work
 
@@ -254,7 +257,7 @@ A receipt carries digests of the evidence and of the inputs, never their content
 | The SCITT architecture in RFC 9943 and COSE Receipts in RFC 9942 | The SCITT And COSE Profile registers a VTR with a SCITT transparency service as the payload of a COSE_Sign1 signed statement and checks the registration with a COSE Receipt |
 | RFC 9334 and Entity Attestation Token results | VTR takes its roles from RFC 9334 and is an attestation result whose appraisal policy is a TRP profile |
 | Individual drafts for AI agent action receipts, 2026 | Those drafts record agent actions with hash chains and signatures. A VTR also binds each decision to a content-addressed, versioned requirement profile and records a result for every requirement, along with the evaluation's coverage and mode |
-| in-toto and SLSA provenance | Those record how an artifact was built. A VTR records how a running system was judged |
+| in-toto and Supply-chain Levels for Software Artifacts (SLSA) provenance | Those record how an artifact was built. A VTR records how a running system was judged |
 
 ## Conformance
 

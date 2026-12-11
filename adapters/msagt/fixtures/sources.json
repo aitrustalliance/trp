@@ -1,0 +1,53 @@
+{
+  "toolkit": "Microsoft Agent Governance Toolkit",
+  "toolkit_version": "5.0.0",
+  "commit": "6b2e03f835f413f17fd505718baa67eb2b5de8fc",
+  "commit_date": "2026-11-03T07:40:53-08:00",
+  "site": "https://microsoft.github.io/agent-governance-toolkit/",
+  "site_source": "The site is built from the docs/ folder of the repository, per docs_dir in mkdocs.yml at the commit above.",
+  "fixtures": {
+    "agent-os-audit-entry-governance-decision.json": {
+      "url": "https://github.com/microsoft/agent-governance-toolkit/blob/6b2e03f835f413f17fd505718baa67eb2b5de8fc/docs/specs/AUDIT-COMPLIANCE-1.0.md#L1972-L1985",
+      "section": "Appendix A.1 Agent OS Audit Entry (Governance Decision)",
+      "copy": "verbatim",
+      "recorded_from_running_system": false
+    },
+    "agent-os-audit-entry-policy-violation.json": {
+      "url": "https://github.com/microsoft/agent-governance-toolkit/blob/6b2e03f835f413f17fd505718baa67eb2b5de8fc/docs/specs/AUDIT-COMPLIANCE-1.0.md#L1991-L2004",
+      "section": "Appendix A.2 Agent OS Audit Entry (Policy Violation)",
+      "copy": "verbatim",
+      "recorded_from_running_system": false
+    },
+    "agent-mesh-audit-entry.json": {
+      "url": "https://github.com/microsoft/agent-governance-toolkit/blob/6b2e03f835f413f17fd505718baa67eb2b5de8fc/docs/specs/AUDIT-COMPLIANCE-1.0.md#L2010-L2033",
+      "section": "Appendix A.3 Agent Mesh Audit Entry",
+      "copy": "verbatim",
+      "note": "previous_hash is the SHA-256 of empty input and entry_hash is the SHA3-256 of empty input. Neither is the hash Section 4.4 computes for this entry, so the chain check reports it as not intact.",
+      "recorded_from_running_system": false
+    },
+    "trust-score-item.openapi.yaml": {
+      "url": "https://github.com/microsoft/agent-governance-toolkit/blob/6b2e03f835f413f17fd505718baa67eb2b5de8fc/docs/studio/openapi.yaml#L1043-L1076",
+      "section": "components.schemas.TrustScoreItem in the AGT Studio Engine API OpenAPI 3.1 contract",
+      "copy": "verbatim",
+      "note": "The documentation shows no complete TrustScoreItem instance. tests/msagt_check.py builds one from the example value of each property in this excerpt, the way OpenAPI tools build a response example, and adds no value of its own.",
+      "recorded_from_running_system": false
+    },
+    "flight-recorder-audit-log.json": {
+      "url": "https://github.com/microsoft/agent-governance-toolkit/blob/6b2e03f835f413f17fd505718baa67eb2b5de8fc/agent-governance-python/agent-os/modules/control-plane/src/agent_control_plane/flight_recorder.py",
+      "section": "Every audit_log row FlightRecorder wrote in one scripted run for agent-demo, and the result of its own verify_integrity()",
+      "copy": "verbatim recording",
+      "recorded_from_running_system": true,
+      "recorded_at": "2026-11-04T13:07:27Z",
+      "toolkit_file": "agent-governance-python/agent-os/modules/control-plane/src/agent_control_plane/flight_recorder.py",
+      "runner": "flight-recorder-runner.py",
+      "runner_command": "python flight-recorder-runner.py <path to flight_recorder.py at the commit above> <SQLite database path> <output JSON path>",
+      "note": "The runner loads flight_recorder.py by path and needs only the Python standard library. It records four traces with FlightRecorder(enable_batching=False), file_read allowed with a result, http_post blocked with the reason egress to unapproved domain, db_delete in shadow execution and file_write ending in an error, then calls verify_integrity() and dumps every audit_log row. The file is the runner's output, byte for byte."
+    },
+    "flight-recorder-runner.py": {
+      "url": null,
+      "section": "The script that produced flight-recorder-audit-log.json. It is not toolkit code and no check runs it.",
+      "copy": "verbatim runner",
+      "recorded_from_running_system": false
+    }
+  }
+}

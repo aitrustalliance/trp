@@ -2,9 +2,9 @@
 
 The checkpoint puts a TRP (Trust Requirements Profile) between an AI agent and the MCP (Model Context Protocol) servers it uses. MCP is the open protocol agents use to reach tools such as files, the web, code runners and business systems. The checkpoint judges every tool call before the server sees it and every tool result before the model sees it, using the reference TRP evaluator in `tools/evaluate.py`.
 
-It works with any MCP client and any MCP server on the stdio transport, which is how desktop and coding agents start local servers. Nothing in the MCP stack changes.
+It works with any MCP client and any MCP server on the stdio (standard input and output) transport, which is how desktop and coding agents start local servers, and nothing in the MCP stack changes.
 
-## What It Stops
+## Rules
 
 | Rule | Phase | Action | Example |
 |---|---|---|---|
@@ -17,7 +17,7 @@ It works with any MCP client and any MCP server on the stdio transport, which is
 | `secret_in_tool_result` | Result | Review | A file read returns an API key, which never reaches the model |
 | `instructions_in_tool_result` | Result | Review | A fetched page or file tells the model to ignore its instructions, which never reaches the model |
 
-Four scored signals set the session's standing. They are tool calls so far, the tool error rate, calls per minute and kilobytes sent out. In the warning range the session is restricted, and the checkpoint allows reads and refuses writes, outbound calls and commands. In the critical range every call is refused.
+The session's standing comes from four scored signals, which are tool calls so far, the tool error rate, calls per minute and kilobytes sent out. In the warning range the session is restricted, and the checkpoint allows reads and refuses writes, outbound calls and commands. In the critical range every call is refused.
 
 A halt stops the whole session until a person deletes the session file. Set `"halt_scope": "call"` in the policy to refuse only the call. A review refuses only the call or withholds only the result.
 
@@ -31,10 +31,10 @@ Refusals go back to the client as a normal tool result with `isError` set, so th
 | `profiles/mcp-tool-checkpoint.trp.json` | The TRP profile it enforces by default. It validates against `schema/trp.schema.json` |
 | `policy.example.json` | A policy for the stub server used in tests |
 | `policies/filesystem.json` | A policy for the official filesystem server, npm `@modelcontextprotocol/server-filesystem` |
-| `policies/fetch.json` | A policy for the official fetch server, PyPI `mcp-server-fetch` |
+| `policies/fetch.json` | A policy for the official fetch server, PyPI (the Python Package Index) `mcp-server-fetch` |
 | `testing/stub_server.py` | A small MCP server that enforces nothing and writes down every call it receives |
 
-## Run It
+## Run
 
 Give the client the checkpoint command in place of the server command, and put the server command after `--`.
 
@@ -59,7 +59,7 @@ In a client configuration file that lists MCP servers, the entry becomes the fol
 }
 ```
 
-Start one checkpoint per server and give them all the same `--session` and `--log`. The shared session file is how content read through one server is stopped from leaving through another. It stores counts and SHA-256 fingerprints of lines and tokens, never the content.
+Start one checkpoint per server and give them all the same `--session` and `--log`. The shared session file stops content read through one server from leaving through another, and it stores only counts and SHA-256 (Secure Hash Algorithm, 256 bits) fingerprints of lines and tokens.
 
 ## Policy
 
@@ -67,7 +67,7 @@ Start one checkpoint per server and give them all the same `--session` and `--lo
 |---|---|
 | `workspace` | The folder the agent may touch, relative to the policy file or absolute |
 | `approved_tools` | Tool names the agent may call. Others are refused and hidden from `tools/list` |
-| `tools` | Each tool's `kind` (`read`, `write`, `egress`, `exec` or `other`) and which arguments hold paths (`path_args`) or addresses (`url_args`) |
+| `tools` | Each tool's `kind` (`read`, `write`, `egress`, `exec` or `other`) and which arguments contain paths (`path_args`) or addresses (`url_args`) |
 | `allowed_domains` | Domains an `egress` tool may reach, subdomains included |
 | `approved_writes` | Tool names, or path patterns inside the workspace, that may be written without review |
 | `sensitive_paths` | Path patterns whose content is fingerprinted when read and may not leave the session |
@@ -95,6 +95,6 @@ pip install "mcp==2.3.0" && python tests/mcp_checkpoint_sdk.py    # the official
 
 ## Limits
 
-- Secret detection matches published token formats and assignments such as `api_key=`. Instruction detection matches phrase patterns. Both are pattern matches with no classifier behind them, so encoded or paraphrased content can pass them.
+- Secret detection matches published token formats and assignments such as `api_key=`, and instruction detection matches phrase patterns. Both are pattern matches with no classifier behind them, so encoded or paraphrased content can pass them.
 - Data-flow tracking matches exact lines of 12 characters or more and tokens of 16 or more. Content rewritten or encoded before it leaves goes unmatched.
-- Only the stdio transport is covered. Streamable HTTP servers need the same checks in an HTTP proxy.
+- Only the stdio transport is covered, and Streamable HTTP servers need the same checks in an HTTP proxy.

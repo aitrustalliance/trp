@@ -1,0 +1,36 @@
+{
+  "receipt_id": "rct_7f8a9b2c3d4e",
+  "version": "1.0",
+  
+  "action": {
+    "action_id": "act_1a2b3c4d",
+    "timestamp": "2025-01-15T10:30:00.000Z",
+    "tool": "email",
+    "operation": "send",
+    "parameters": {
+      "to": "external@partner.com",
+      "subject": "Report"
+    },
+    "identity": {
+      "human": "alice@company.com",
+      "service": "agent-svc",
+      "session": "sess_xyz"
+    }
+  },
+  
+  "decision": {
+    "result": "DENY",
+    "policy_id": "block-pii-external",
+    "reason": "Cannot send PII to external recipients"
+  },
+  
+  "approval": null,
+  
+  "execution": null,
+  
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "aarm-signing-2025-01",
+    "value": "base64-encoded-signature"
+  }
+}

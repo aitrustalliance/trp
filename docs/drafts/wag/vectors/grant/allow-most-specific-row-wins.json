@@ -1,0 +1,109 @@
+{
+  "draft": true,
+  "name": "allow-most-specific-row-wins",
+  "description": "Two rows match. The row with more match keys wins, so the strict profile applies and its receipt is required.",
+  "now": 1796990400,
+  "registry": {
+    "https://wag-issuer.example/issuers/iss-a": {
+      "subject_mode": "issuer-scoped",
+      "sub_template": "wimse://td.example/tenants/{tenant}/agents/{agent_id}",
+      "required_claims": [
+        "tenant",
+        "agent_id",
+        "platform"
+      ],
+      "trusts_trp_ref": false,
+      "max_receipt_age_seconds": 300,
+      "bindings": [
+        {
+          "match": {
+            "tenant": "t-100"
+          },
+          "trp": {
+            "id": "wag-agent-baseline",
+            "version": "1.0.0",
+            "digest": "ueyujMMpBpxPithzaukpEx4FfA7JBnfWPvk7XotJRYg"
+          }
+        },
+        {
+          "match": {
+            "tenant": "t-100",
+            "agent_id": "agent-7"
+          },
+          "trp": {
+            "id": "wag-agent-strict",
+            "version": "1.0.0",
+            "digest": "0zbda_ONDnvBDe7FmKgSF6MrMg20XsUX9sa-EoaNQKg"
+          }
+        }
+      ]
+    }
+  },
+  "profiles": [
+    "profiles/agent-baseline.trp.json",
+    "profiles/agent-strict.trp.json"
+  ],
+  "receipts": [
+    {
+      "vtr_version": "0.6",
+      "iss": "https://receipts.example/",
+      "iat": 1796990340,
+      "sub": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8",
+      "kind": "evaluation",
+      "mode": "enforced",
+      "trp_ref": {
+        "id": "wag-agent-strict",
+        "version": "1.0.0",
+        "digest": "0zbda_ONDnvBDe7FmKgSF6MrMg20XsUX9sa-EoaNQKg"
+      },
+      "standing": {
+        "result": "meets",
+        "band": "good",
+        "response": "full"
+      },
+      "coverage": 1.0,
+      "results": [
+        {
+          "clause": "rule:no-unreviewed-credential-use",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:tool_denied_rate",
+          "outcome": "satisfied"
+        }
+      ],
+      "evidence_digest": "_XW4A8tlDKhzcY7uOY_EGZcGdmZzHbmNaBecxOHqFy4",
+      "result_digest": "AeWmnBhPajqLsCabCTEm63QdbCvYdpA3KJ0HCUu_Eo0",
+      "evaluator": {
+        "implementation": "trp-reference-python",
+        "version": "0.7.0",
+        "spec_version": "0.6"
+      }
+    }
+  ],
+  "grant": {
+    "iss": "https://wag-issuer.example/issuers/iss-a",
+    "sub": "wimse://td.example/tenants/t-100/agents/agent-7",
+    "aud": "https://as.example/",
+    "iat": 1796990395,
+    "nbf": 1796990395,
+    "exp": 1796990440,
+    "jti": "jti-0001",
+    "tenant": "t-100",
+    "workspace": "ws-1",
+    "agent_id": "agent-7",
+    "platform": "managed_agents",
+    "nickname": "Invoice helper"
+  },
+  "expect": {
+    "decision": "allow",
+    "reason": "standing_met",
+    "subject": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8",
+    "trp_ref": {
+      "id": "wag-agent-strict",
+      "version": "1.0.0",
+      "digest": "0zbda_ONDnvBDe7FmKgSF6MrMg20XsUX9sa-EoaNQKg"
+    },
+    "ttl_cap_seconds": 240
+  }
+}

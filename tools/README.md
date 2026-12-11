@@ -1,10 +1,10 @@
 # Reference Evaluators
 
-Two independent reference implementations that load a TRP profile and
+Two independent reference implementations that load a Trust Requirements Profile (TRP) and
 evaluate a data sample against it. The Python and Node.js evaluators share
 no code. Both produce identical standings, hard-override decisions, and
-response actions for the same profile and evidence, proving that the
-specification is independently implementable. Both also write the same
+response actions for the same profile and evidence, which shows that the
+specification can be implemented independently. Both also write the same
 `result_hash`, the SHA-256 of the RFC 8785 canonical JSON form of the output
 without its `evaluation` member.
 
@@ -15,8 +15,14 @@ sources run on their own implementations.
 
 | File | Language | Dependencies |
 |------|----------|-------------|
-| `evaluate.py` | Python 3.10+ | `jsonschema` (optional, for schema validation) |
+| `evaluate.py` | Python 3.10+ | None |
 | `evaluate.js` | Node.js 18+ | None |
+
+## Profile Checks
+
+Both evaluators check a profile before they evaluate it and exit with code 2 when it breaks a rule. They refuse every profile that `schema/trp.schema.json` refuses, with checks written into each evaluator so neither needs a schema library. The checks also cover rules the schema cannot express and refuse a repeated name, a repeated band severity, a band or drift signal the profile never declares, a critical threshold on the safe side of its warning threshold, and an integer beyond 2^53, which neither language represents exactly. The two evaluators write identical messages in the same order.
+
+Evidence must be a JSON object. Both files are read as strict UTF-8, and NaN, Infinity, nesting deeper than 256 levels or a lone surrogate, half of a UTF-16 character pair with no partner, in either file is an error.
 
 ## Quick Start
 
@@ -51,11 +57,12 @@ node tools/evaluate.js examples/manufacturing-safety/trp.json sample.json
   "missing_signals": [],
   "standing": "good",
   "hard_override": false,
-  "response": "full"
+  "response": "full",
+  "governing_action": null
 }
 ```
 
-## How It Maps to the Specification
+## Specification Mapping
 
 | Spec Concept | Evaluator Behavior |
 |---|---|
@@ -68,6 +75,10 @@ node tools/evaluate.js examples/manufacturing-safety/trp.json sample.json
 | Weight 0 (Section 3.3) | The signal is informational. It is reported in `signal_results` or `missing_signals` and never moves the band, whatever its value or on_missing |
 | Standing bands with severity order | Bands sorted by severity and assigned from the worst active condition. A triggered hard rule comes first, then a critical condition, then an incomplete assessment, then a warning. A critical condition sets the worst band whatever other evidence is missing |
 | Required standing and response bands | Response action mapped from the assigned band |
+| Governing action (Section 3.4) | `governing_action` names the most restrictive action among the triggered hard rules, halt before block_startup before require_review, and is null when none triggered. A profile whose bands give a triggered rule no worse band still shows the rule's action here |
+| Validity window (Section 3.1) | `evaluation.in_force` reports whether the time of the run falls inside `valid_from` and `valid_to`. It sits in the `evaluation` member, so it never changes `result_hash` |
+| Repeated member names (Section 2) | A profile or evidence document in which any object repeats a member name is refused with exit code 2 |
+| Specification version (Section 3.1) | A profile whose `spec_version` is not 0.5, 0.6 or 0.7 is refused with exit code 2 |
 | Drift over a window | Moving average tracked per signal across consecutive evaluations. The `drift_detected` field is a placeholder that both reference evaluators always report as `false`, because the specification leaves the method for judging drift to the evaluation source |
 
 ## Limitations
@@ -84,4 +95,4 @@ python3 tools/trp_oscal.py validate out/*.json
 python3 tools/trp_oscal.py import out/my-profile.oscal-profile.json
 ```
 
-`docs/oscal.md` documents the namespace, the encoding of each TRP member and the `x_oscal` extension.
+`docs/oscal.md` documents the namespace and the `x_oscal` extension, and gives the encoding of each TRP member.

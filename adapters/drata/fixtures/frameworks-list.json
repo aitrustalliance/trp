@@ -1,0 +1,27 @@
+{
+  "data": [
+    {
+      "id": 123,
+      "name": "SOC 2",
+      "description": "Report on controls at a Service Organization",
+      "slug": "soc-2",
+      "tag": "SOC_2",
+      "pill": "SOC 2",
+      "numInScopeControls": 42,
+      "numInScopeRequirements": 42,
+      "numReadyInScopeRequirements": 35,
+      "isReady": true,
+      "isEnabled": true,
+      "color": "#174880",
+      "bgColor": "#E8F4FF",
+      "activeLogo": "https://cdn.acme.com/frameworks/soc2-active.svg",
+      "inactiveLogo": "https://cdn.acme.com/frameworks/soc2-inactive.svg",
+      "createdAt": "2025-07-01T16:45:55.246Z",
+      "updatedAt": "2025-07-01T16:45:55.246Z"
+    }
+  ],
+  "pagination": {
+    "cursor": "string",
+    "totalCount": 0
+  }
+}

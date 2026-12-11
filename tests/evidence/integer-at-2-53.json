@@ -1,0 +1,9 @@
+{
+  "_test_description": "tenant_id arrives as 9007199254740992, which is exactly 2^53 and the largest integer both evaluators hold exactly. It equals the allowed tenant, so the not_equals rule is not met. Expected standing good with full access.",
+  "_profile": "tenant-allowlist.json",
+  "_expected_standing": "good",
+  "_expected_response": "full",
+  "_expected_hard_override": false,
+  "tenant_id": 9007199254740992,
+  "error_rate": 0.01
+}

@@ -12,9 +12,9 @@ python adapters/otel/trp_otel.py check receipts.otlp.json
 curl -X POST -H "Content-Type: application/json" --data @receipts.otlp.json http://localhost:4318/v1/logs
 ```
 
-`receipts` reads one compact JSON Web Signature (JWS) per line, the file the TRP gate writes with `--receipts`, or JSON with one receipt or an array of them. A JSON receipt can be a compact JWS string or a batched receipt with `claims` and `proof`, and a bare claims object is read too. `evaluation` runs the reference evaluator on the evidence and exports the determination a receipt of the same evaluation would carry. That record has no issuer and no signature. `check` rebuilds every digest in an export and exits 1 when one differs. The output of `receipts` and `evaluation` is an OTLP `ExportTraceServiceRequest` or `ExportLogsServiceRequest` in JSON, ready to post to the `/v1/traces` or `/v1/logs` path of any OTLP receiver over the Hypertext Transfer Protocol (HTTP).
+`receipts` reads one compact JSON Web Signature (JWS) per line, the file the TRP gate writes with `--receipts`, or JSON with one receipt or an array of them. A JSON receipt can be a compact JWS string or a batched receipt with `claims` and `proof`, and a bare claims object is read too. `evaluation` runs the reference evaluator on the evidence and exports the determination a receipt of the same evaluation would carry, in a record with no issuer and no signature. `check` rebuilds every digest in an export and exits 1 when one differs. The output of `receipts` and `evaluation` is an OTLP `ExportTraceServiceRequest` or `ExportLogsServiceRequest` in JSON, ready to post to the `/v1/traces` or `/v1/logs` path of any OTLP receiver over the Hypertext Transfer Protocol (HTTP).
 
-The adapter checks each receipt's claims against the VTR claim rules and refuses a receipt that breaks one. It does not check the signature. Run `vtr/tools/vtr_verify.py` on a receipt before a backend treats its span as proof of anything.
+The adapter checks each receipt's claims against the VTR claim rules and refuses a receipt that breaks one, and it does not check the signature. Run `vtr/tools/vtr_verify.py` on a receipt before a backend treats its span as proof of anything.
 
 ## Signals
 
@@ -23,13 +23,13 @@ The adapter checks each receipt's claims against the VTR claim rules and refuses
 | `--signal traces`, the default | One span of kind `INTERNAL` (1) per record. The span has no duration and no status | `trp.evaluate <profile id>` | The receipt's `iat`, or `--at` for an evaluation |
 | `--signal logs` | One log record per record, carrying `eventName` | `trp.vtr.receipt` for a receipt and `trp.evaluation.result` for an evaluation | The same time as the span, in `timeUnixNano` and `observedTimeUnixNano` |
 
-The span status stays unset for every standing. A standing of `does_not_meet` is a finding about the subject, and the evaluation that produced it succeeded. A log record carries severity `INFO` (9) when the standing meets the profile and `WARN` (13) when it does not meet or is incomplete.
+The span status stays unset for every standing, since a standing of `does_not_meet` is a finding about the subject and the evaluation that produced it succeeded. A log record carries severity `INFO` (9) when the standing meets the profile and `WARN` (13) when it does not meet or is incomplete.
 
-Without `--trace-id`, each span gets a trace identifier and a span identifier derived from the Secure Hash Algorithm SHA-256 digest of its record, so the same receipt always becomes the same span and a backend can drop a duplicate. `--trace-id` with `--parent-span-id` places every span under an existing span, such as the tool call span of the agent the receipt judged, and ties every log record to that span. OTLP JSON writes identifiers in hexadecimal. The adapter writes them in lowercase and refuses an identifier of all zeroes.
+Without `--trace-id`, each span gets a trace identifier and a span identifier derived from the Secure Hash Algorithm SHA-256 digest of its record, so the same receipt always becomes the same span and a backend can drop a duplicate. `--trace-id` with `--parent-span-id` places every span under an existing span, such as the tool call span of the agent the receipt judged, and ties every log record to that span. OTLP JSON writes identifiers in hexadecimal, and the adapter writes them in lowercase and refuses an identifier of all zeroes.
 
 ## Attributes
 
-Attribute names follow the OpenTelemetry semantic conventions where a registered name fits. Every other name sits under the `trp.` namespace. Digests and canonical JSON follow the JSON Canonicalization Scheme of Request for Comments (RFC) 8785, as every VTR digest does. The resource carries `service.name`, set with `--service-name` and `trp-evaluator` by default, and the instrumentation scope is `trp-otel-export` version 0.6.0.
+Attribute names follow the OpenTelemetry semantic conventions where a registered name fits, and every other name goes under the `trp.` namespace. Digests and canonical JSON follow the JSON Canonicalization Scheme of Request for Comments (RFC) 8785, as every VTR digest does. The resource carries `service.name`, set with `--service-name` and `trp-evaluator` by default, and the instrumentation scope is `trp-otel-export` version 0.6.0.
 
 | Attribute | Type | Carries | Written For |
 |---|---|---|---|
@@ -75,7 +75,7 @@ Attribute names follow the OpenTelemetry semantic conventions where a registered
 | `trp.vtr.cost.input_tokens` | int | `cost.tokens.input` | Receipts that carry it |
 | `trp.vtr.cost.output_tokens` | int | `cost.tokens.output` | Receipts that carry it |
 | `trp.vtr.cost.amount` | string | `cost.money.amount`, a decimal string | Receipts that carry it |
-| `trp.vtr.cost.currency` | string | `cost.money.currency`, an ISO 4217 code | Receipts that carry it |
+| `trp.vtr.cost.currency` | string | `cost.money.currency`, an International Organization for Standardization (ISO) 4217 code | Receipts that carry it |
 | `trp.vtr.fallback.from` | string | `fallback.from` | Receipts that carry it |
 | `trp.vtr.fallback.to` | string | `fallback.to` | Receipts that carry it |
 | `trp.vtr.fallback.trp_clause` | string | `fallback.trp_clause` | Receipts that carry it |
@@ -104,13 +104,13 @@ The registered names come from two sources that `fixtures/sources.json` pins to 
 | Name | Source | Stability |
 |---|---|---|
 | `service.name` | OpenTelemetry semantic conventions v1.45.0 | Stable |
-| `gen_ai.agent.id`, `gen_ai.agent.version`, `gen_ai.provider.name`, `gen_ai.tool.name` | OpenTelemetry GenAI semantic conventions repository at commit `633cbb0`, which has no release yet | Development |
+| `gen_ai.agent.id`, `gen_ai.agent.version`, `gen_ai.provider.name`, `gen_ai.tool.name` | OpenTelemetry GenAI (generative AI) semantic conventions repository at commit `633cbb0`, which has no release yet | Development |
 
 Semantic conventions v1.45.0 marks every `gen_ai.*` name as moved to the GenAI repository, so the names above come from that repository's `model/gen-ai/registry.yaml`. Development stability means a later release can rename them, and a change there means a change to the table in `trp_otel.py`.
 
 Some registered names were read and left out.
 
-- The `gen_ai.evaluation.result` event and its `gen_ai.evaluation.*` attributes describe an evaluation of output from generative artificial intelligence (AI) for quality or accuracy, with an optional numeric score. A TRP evaluation judges a subject's evidence against a profile, and a VTR carries no numeric rating of the subject, so the export writes its own event names.
+- The `gen_ai.evaluation.result` event and its `gen_ai.evaluation.*` attributes describe an evaluation of generative AI output for quality or accuracy, with an optional numeric score. A TRP evaluation judges a subject's evidence against a profile, and a VTR carries no numeric rating of the subject, so the export writes its own event names.
 - `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens` belong on the inference span that consumed the tokens. A backend that sums them across spans would count a receipt's `cost` twice, so the receipt's token counts stay under `trp.vtr.cost`.
 - `gen_ai.request.model` and `gen_ai.response.model` name a model, and the receipt's `model.version` names a version, so it stays under `trp.vtr.model`.
 - The `security_rule.*` attributes describe the one rule that raised an event. A TRP evaluation reports every requirement of a profile at once.
@@ -137,7 +137,7 @@ records = [trp_otel.receipt_record(c, h) for c, h in trp_otel.read_receipts(open
 trp_otel.emit_spans(records, provider, trace_id=None, parent_span_id=None)
 ```
 
-`emit_spans()` needs `opentelemetry-api` and uses the global `TracerProvider` when none is passed. Each span matches its JSON export in name and attributes and starts and ends at the same time. Span identifiers come from the provider. `sdk_tracer_provider()` builds an SDK `TracerProvider` with `service.name` set. Log records go out through the OTLP JSON path only, because the Python logs application programming interface (API) in 1.45.2 is still the private module `opentelemetry._logs`. An SDK configured with a limit on attribute value length truncates long `trp.vtr.json.<claim>` values, and a truncated value no longer rebuilds its digest.
+`emit_spans()` needs `opentelemetry-api` and uses the global `TracerProvider` when none is passed. Each span matches its JSON export in name and attributes and starts and ends at the same time, and its span identifiers come from the provider. `sdk_tracer_provider()` builds an SDK `TracerProvider` with `service.name` set. Log records go out through the OTLP JSON path only, because the Python logs application programming interface (API) in 1.45.2 is still the private module `opentelemetry._logs`. An SDK configured with a limit on attribute value length truncates long `trp.vtr.json.<claim>` values, and a truncated value no longer rebuilds its digest.
 
 ## Fixtures
 
@@ -162,9 +162,9 @@ pip install jsonschema cryptography && python tests/otel_check.py
 pip install "opentelemetry-sdk==1.45.2" "opentelemetry-proto==1.45.2" && python tests/otel_sdk_check.py
 ```
 
-`tests/otel_check.py` needs no OpenTelemetry package. It regenerates each golden file and compares it byte for byte. It checks the field names and value encodings OTLP JSON requires. It rebuilds the digest of all 29 valid receipt vectors through both signals and of 15 claim sets built to reach every shape the VTR schema allows, and it catches edited exports. It exports evidence carrying marker values and confirms none appears without the flag, and that every value in a receipt export comes from the receipt itself. It also confirms the SDK path reports a missing package. `python tests/otel_check.py --write` rewrites the golden files after a deliberate change.
+`tests/otel_check.py` needs no OpenTelemetry package. It regenerates each golden file, compares it byte for byte and checks the field names and value encodings OTLP JSON requires. It rebuilds the digest of all 29 valid receipt vectors through both signals and of 15 claim sets built to reach every shape the VTR schema allows, and it catches edited exports. It exports evidence carrying marker values and confirms none appears without the flag, and that every value in a receipt export comes from the receipt itself. It also confirms the SDK path reports a missing package. `python tests/otel_check.py --write` rewrites the golden files after a deliberate change.
 
-`tests/otel_sdk_check.py` parses every golden file with the OTLP message classes of `opentelemetry-proto` and refuses any field the protocol does not define. It then sends receipts and an evaluation through an SDK `TracerProvider` into an in-memory exporter. The SDK spans must match the JSON export and rebuild each receipt digest. The check runs them as root spans and again under a given parent.
+`tests/otel_sdk_check.py` parses every golden file with the OTLP message classes of `opentelemetry-proto` and refuses any field the protocol does not define. It then sends receipts and an evaluation through an SDK `TracerProvider` into an in-memory exporter. The SDK spans must match the JSON export and rebuild each receipt digest, as root spans and again under a given parent.
 
 | Package | Version | License | Role |
 |---|---|---|---|

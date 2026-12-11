@@ -1,0 +1,18 @@
+{
+  "event_type": "aarm.approval",
+  "timestamp": "2025-02-04T10:32:00.789Z",
+  
+  "request": {
+    "request_id": "apr_001",
+    "action_id": "act_010",
+    "tool": "database",
+    "operation": "delete"
+  },
+  
+  "workflow": {
+    "status": "APPROVED",
+    "approver": "bob@company.com",
+    "response_time_ms": 45000,
+    "reason": "User confirmed cleanup request"
+  }
+}
