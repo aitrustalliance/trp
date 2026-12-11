@@ -6,7 +6,9 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
-The next release is 0.7.0. Both reference evaluators now refuse invalid
+## [0.7.0] - 2026-12-11
+
+Both reference evaluators now refuse invalid
 profiles, which changes their output for those profiles, and Section 3.3 now
 forbids a profile with no requirement. Under `docs/VERSIONING.md` a breaking
 change during major version zero increments MINOR.
@@ -67,6 +69,14 @@ change during major version zero increments MINOR.
   dropped out of its output.
 
 ### Changed
+- The specification and the schema are version 0.7.0. Both evaluators read
+  profiles that declare `spec_version` 0.5, 0.6 or 0.7, and the schema `$id`
+  moves to `https://aitrustalliance.com/schema/trp/0.7/trp.schema.json`
+  because the schema now refuses a profile with no requirement. Starter
+  profiles and the OSCAL export name the 0.7 schema. Receipts stay at VTR 0.6,
+  and the Python receipt library records evaluator version 0.7.0.
+- `SECURITY.md` supports the 0.7 series only, since the fixes below are not
+  released for 0.6.
 - Section 3.3 requires at least one scored signal or one hard rule, and the
   schema matches. A profile with neither rated any evidence good.
 - Both evaluators read profiles and evidence as strict UTF-8 JSON with no NaN
@@ -76,9 +86,9 @@ change during major version zero increments MINOR.
   traceback.
 - Name checks and drift lookups in both evaluators use sets, so a profile
   with 30,000 signals is checked and evaluated in a fraction of a second.
-- Section 2 now says a string that holds a lone surrogate, half of a UTF-16
+- Section 2 now says a string that contains a lone surrogate, half of a UTF-16
   character pair with no partner, has no UTF-8 form.
-  Both evaluators refuse a profile or evidence that holds one with exit code
+  Both evaluators refuse a profile or evidence that contains one with exit code
   2, where Python crashed while hashing the result and Node.js evaluated it.
 - The Node.js evaluator sets its exit code and returns where it called
   `process.exit`, so a long error message reaches a pipe whole.
@@ -117,6 +127,19 @@ change during major version zero increments MINOR.
   number counts as 1.
 
 ### Added
+- A draft binding for the Workload Authorization Grant (WAG), the IETF
+  Internet-Draft `draft-carleton-workload-authz-grant-02`, in
+  `docs/drafts/WAG_BINDING.md`. It tells an authorization server that accepts
+  a grant how to derive a TRP subject from the grant, find the profile that
+  subject must meet, check a current receipt, and issue or refuse a token. It
+  adds an optional `trp_ref` claim to a grant and no field to a TRP or a VTR.
+  `tests/wag_binding_check.py` runs 37 vectors.
+- `docs/VERSIONING.md`, a draft versioning and compatibility policy for 1.0,
+  published for comment.
+- `docs/security/evaluator-review-2026-12/`, the security review of both
+  reference evaluators and both receipt verifiers, with the scripts that
+  reproduce each finding. Every finding is fixed in this release, and the
+  review lists the one compatibility exception that stays.
 - `tests/profiles/refused/` has twelve profiles the schema accepts and the
   specification forbids. Section 7 of `tests/run_conformance.py` requires
   both evaluators to refuse every profile in `tests/profiles/invalid/` and
@@ -160,7 +183,7 @@ change during major version zero increments MINOR.
   the installed package.
 - `adapters/frameworks/temporal_trp.py` gates each Temporal activity before it
   runs and records a receipt after it. The `temporal` extra installs temporalio.
-- `integrations/n8n-node` holds a community node for n8n that asks a gate for a
+- `integrations/n8n-node` has a community node for n8n that asks a gate for a
   verdict before an item moves on, routes a refused item to a second output and
   stores the receipt on the item. The gate interface it needs is proposed in the
   node's README and no gate serves it yet. The node is not published.

@@ -1,6 +1,6 @@
 # Trust Requirements Profile (TRP)
 
-Version 0.6.0 public working draft. Expect field names and normative requirements may change before 1.0.
+Version 0.7.0 public working draft. Expect field names and normative requirements may change before 1.0.
 
 Author: Striv AI.
 Steward: Striv AI during the formative stage, with stewardship transferring to the AI Trust Alliance once its governance is formalized (see GOVERNANCE.md).
@@ -80,7 +80,7 @@ Every document SHOULD declare `$schema`, the URI of the JSON Schema it validates
 | Field | Type | Card. | Req. | Description |
 | :-- | :-- | :-- | :-- | :-- |
 | trp_id | string | 1 | MUST | Stable identifier, unique within its authoring authority. Pattern `[a-z0-9][a-z0-9-]*`. |
-| spec_version | string | 1 | MUST | Version of this specification the document targets, for example 0.6. A profile that declares 0.5 stays valid under 0.6. A consumer MUST reject a profile whose spec_version names a version it does not support. While the MAJOR version is 0 a MINOR version may break compatibility (Section 13), so this covers a MINOR version newer than the newest the consumer supports. |
+| spec_version | string | 1 | MUST | Version of this specification the document targets, for example 0.7. A profile that declares 0.5 or 0.6 stays valid under 0.7. A consumer MUST reject a profile whose spec_version names a version it does not support. While the MAJOR version is 0 a MINOR version may break compatibility (Section 13), so this covers a MINOR version newer than the newest the consumer supports. |
 | version | string | 1 | MUST | The profile's own version, MAJOR.MINOR.PATCH. A consumer MUST reject a profile whose MAJOR version it does not support. |
 | name | string | 1 | SHOULD | Human-readable name. |
 | description | string | 1 | SHOULD | Human-readable summary. |

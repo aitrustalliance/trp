@@ -35,7 +35,7 @@ called `my-profile.json`:
 
 ```json
 {
-  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
   "trp_id": "my-use-case",
   "spec_version": "0.6",
   "version": "1.0.0",

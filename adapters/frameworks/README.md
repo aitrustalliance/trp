@@ -90,7 +90,7 @@ A production Temporal cluster and Temporal Cloud were not run, and no check used
 ```bash
 pip install build
 python -m build --wheel
-pip install "dist/trust_requirements_profile-0.6.0-py3-none-any.whl[ag2]"
+pip install "dist/trust_requirements_profile-0.7.0-py3-none-any.whl[ag2]"
 ```
 
 A plain install pulls in no other package, since the evaluator, the gate and the MCP checkpoint use the Python standard library only. Each extra adds the framework one adapter wraps. The version floor in each extra is the version this README lists as verified.
@@ -131,7 +131,7 @@ Each adapter module chooses its imports from `__package__`. Installed, it import
 The framework checks read the adapter from the source tree by default. Set `TRP_INSTALLED_PACKAGE=1` and they read it from the installed package.
 
 ```bash
-python -m venv /tmp/fresh && /tmp/fresh/bin/pip install "dist/trust_requirements_profile-0.6.0-py3-none-any.whl[ag2]"
+python -m venv /tmp/fresh && /tmp/fresh/bin/pip install "dist/trust_requirements_profile-0.7.0-py3-none-any.whl[ag2]"
 cd /tmp && TRP_INSTALLED_PACKAGE=1 /tmp/fresh/bin/python <checkout>/tests/frameworks/ag2_check.py
 ```
 

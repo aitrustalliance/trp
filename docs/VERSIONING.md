@@ -1,6 +1,6 @@
 # Versioning And Compatibility Policy
 
-Status. Draft for TRP 1.0, in private staging. It expands Section 13 of the specification and changes none of its rules for the 0.x series.
+Status. Draft for TRP 1.0, published for comment. It expands Section 13 of the specification and changes none of its rules for the 0.x series.
 
 This policy tells an implementer what can change between two releases, what a consumer must do with a version it does not know, and how long a release keeps receiving fixes. It applies to every artifact in this repository that carries a version.
 
@@ -11,7 +11,7 @@ Each artifact has its own version number, and each follows Semantic Versioning 2
 | Artifact | Where The Version Lives | Example |
 | :-- | :-- | :-- |
 | Specification | The header of `spec/trp-spec.md` and the release tag | 0.6.0 |
-| Profile schema | The schema `$id`, which carries MAJOR.MINOR, and its title | `https://aitrustalliance.com/schema/trp/0.6/trp.schema.json` |
+| Profile schema | The schema `$id`, which carries MAJOR.MINOR, and its title | `https://aitrustalliance.com/schema/trp/0.7/trp.schema.json` |
 | Each profile | The profile's own `version` field, independent of the specification | 1.0.0 |
 | Spec version a profile targets | The profile's `spec_version` field, as MAJOR.MINOR | 0.6 |
 | Verifiable Trust Receipt (VTR) format | `vtr_version` in each receipt and the VTR schema `$id` | 0.6 |

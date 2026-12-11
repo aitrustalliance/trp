@@ -12,8 +12,8 @@ identifiers:
     description: Concept DOI for every release
 repository-code: "https://github.com/aitrustalliance/trp"
 license: Apache-2.0
-version: 0.6.0
-date-released: 2026-11-18
+version: 0.7.0
+date-released: 2026-12-11
 keywords:
   - Trust Requirements Profile
   - Verifiable Trust Receipt

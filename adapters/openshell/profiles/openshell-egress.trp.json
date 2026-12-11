@@ -1,5 +1,5 @@
 {
-  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
   "$id": "https://aitrustalliance.com/profiles/openshell-egress/0.1.0/trp.json",
   "trp_id": "openshell-egress",
   "spec_version": "0.6",

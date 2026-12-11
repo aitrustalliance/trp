@@ -370,8 +370,8 @@ ACTIONS = ("halt", "block_startup", "require_review")  # most restrictive first 
 # consumer to reject a MAJOR version it does not support, and while the MAJOR
 # version is 0 a MINOR version may break compatibility (Section 13), so the
 # evaluator also refuses a MINOR version newer than it knows.
-SPEC_VERSION = re.compile(r"0\.(5|6)(\.[0-9]+)?")
-SUPPORTED_SPEC_VERSIONS = "0.5 and 0.6"
+SPEC_VERSION = re.compile(r"0\.(5|6|7)(\.[0-9]+)?")
+SUPPORTED_SPEC_VERSIONS = "0.5, 0.6 and 0.7"
 RESPONSES = ("full", "restricted", "suspended", "revoked")
 REQUIRED_MEMBERS = ("trp_id", "spec_version", "version", "authority", "scope",
                     "standing_bands")

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
   "x_test_description": "Draft. A small agent profile used by the WAG binding test vectors. Illustrative thresholds, not certified limits.",
   "trp_id": "wag-agent-strict",
   "spec_version": "0.6",

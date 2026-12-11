@@ -1,5 +1,5 @@
 {
-  "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
   "$id": "https://aitrustalliance.com/profiles/csa-registered-agent/1.0.0/trp.json",
   "trp_id": "csa-registered-agent",
   "spec_version": "0.6",

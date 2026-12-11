@@ -22,7 +22,7 @@
           "trp": {
             "id": "wag-agent-baseline",
             "version": "1.0.0",
-            "digest": "IK4Xr_SPSUW-LRbLB3Ix7JgzK0cxUdjRot3d53D8E-U"
+            "digest": "AzyOHIicoa2NuLlx5GzXrJQLjdUxL9vHOJiL4_QRd6k"
           }
         }
       ]
@@ -52,8 +52,8 @@
     "subject": "urn:trp:wag:x_9tJDE7yDEkqWT37-VSa2wCGOfdd9GPg6QrfknPoL8"
   },
   "store_override": {
-    "IK4Xr_SPSUW-LRbLB3Ix7JgzK0cxUdjRot3d53D8E-U": {
-      "$schema": "https://aitrustalliance.com/schema/trp/0.6/trp.schema.json",
+    "AzyOHIicoa2NuLlx5GzXrJQLjdUxL9vHOJiL4_QRd6k": {
+      "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
       "x_test_description": "Draft. A small agent profile used by the WAG binding test vectors. Illustrative thresholds, not certified limits.",
       "trp_id": "wag-agent-baseline",
       "spec_version": "0.6",

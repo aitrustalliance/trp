@@ -1,8 +1,8 @@
 # Reference Evaluator Security Review, December 2026
 
-Status. Internal draft in private staging. Under the coordinated disclosure terms in SECURITY.md, this review goes public only after the fixes for SR-01 to SR-05 ship in a tagged release.
+Status. Published with TRP 0.7.0 under the coordinated disclosure terms in SECURITY.md, once the fixes shipped in that release.
 
-Fix status, 2026-12-11. Every high, medium and low finding, SR-01 to SR-16, is fixed on the private branch `evaluator-fixes`. Rerun against the profiles and evidence files that `make_cases.py` writes, all 858 pairs now give the same output from both evaluators or are refused by both with the same message, and every receipt case in `vtr_cases.py` gets the same answer from both verifiers. The informational findings SR-17 to SR-21 are addressed on the same branch. For SR-20 the receipt libraries now sign with low S and the VTR specification requires it of issuers, while both verifiers still accept the high-S twin in case 4 so that receipts issued earlier keep verifying. Relying parties identify a receipt by its claims digest, which the twin shares.
+Fix status. Every high, medium and low finding, SR-01 to SR-16, is fixed in TRP 0.7.0. Rerun against the profiles and evidence files that `make_cases.py` writes, all 858 pairs now give the same output from both evaluators or are refused by both with the same message, and every receipt case in `vtr_cases.py` gets the same answer from both verifiers. The informational findings SR-17 to SR-21 are addressed in the same release. For SR-20 the receipt libraries now sign with low S and the VTR specification requires it of issuers, while both verifiers still accept the high-S twin in case 4 so that receipts issued earlier keep verifying. Relying parties identify a receipt by its claims digest, which the twin shares.
 
 This review covers the two reference evaluators, `tools/evaluate.py` and `tools/evaluate.js`, and the Verifiable Trust Receipt (VTR) libraries under `vtr/tools/`. It was run read only against TRP 0.6.0 at commit afe548a on 2026-12-11. The scripts in this folder rebuild every test input and rerun every check.
 

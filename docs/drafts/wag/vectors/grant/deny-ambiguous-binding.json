@@ -22,7 +22,7 @@
           "trp": {
             "id": "wag-agent-baseline",
             "version": "1.0.0",
-            "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+            "digest": "ueyujMMpBpxPithzaukpEx4FfA7JBnfWPvk7XotJRYg"
           }
         },
         {
@@ -32,7 +32,7 @@
           "trp": {
             "id": "wag-agent-strict",
             "version": "1.0.0",
-            "digest": "vjTg2ko6pZGW0XK48UiRnPqrIUB5BkCLnSKz0HcbMG8"
+            "digest": "0zbda_ONDnvBDe7FmKgSF6MrMg20XsUX9sa-EoaNQKg"
           }
         }
       ]
@@ -53,7 +53,7 @@
       "trp_ref": {
         "id": "wag-agent-baseline",
         "version": "1.0.0",
-        "digest": "qZ9nWFI8mdJ78Ur0mwGgi0-uQBBDqLfB2mLg48P0MRA"
+        "digest": "ueyujMMpBpxPithzaukpEx4FfA7JBnfWPvk7XotJRYg"
       },
       "standing": {
         "result": "meets",
@@ -75,7 +75,7 @@
       "result_digest": "WIScqEszbkoudP2SPho79PFewrXwiIJ0tTJvrBuJXp0",
       "evaluator": {
         "implementation": "trp-reference-python",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "spec_version": "0.6"
       }
     }

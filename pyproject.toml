@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "trust-requirements-profile"
-version = "0.6.0"
+version = "0.7.0"
 description = "Reference gate adapters for the Trust Requirements Profile (TRP), an open standard for stating and verifying the trust requirements of AI and autonomous systems."
 readme = "README.md"
 requires-python = ">=3.10"

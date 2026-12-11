@@ -239,8 +239,8 @@ const ACTIONS = ["halt", "block_startup", "require_review"];  // most restrictiv
 // consumer to reject a MAJOR version it does not support, and while the MAJOR
 // version is 0 a MINOR version may break compatibility (Section 13), so the
 // evaluator also refuses a MINOR version newer than it knows.
-const SPEC_VERSION = /^0\.(5|6)(\.[0-9]+)?$/;
-const SUPPORTED_SPEC_VERSIONS = "0.5 and 0.6";
+const SPEC_VERSION = /^0\.(5|6|7)(\.[0-9]+)?$/;
+const SUPPORTED_SPEC_VERSIONS = "0.5, 0.6 and 0.7";
 const RESPONSES = ["full", "restricted", "suspended", "revoked"];
 const REQUIRED_MEMBERS = ["trp_id", "spec_version", "version", "authority", "scope", "standing_bands"];
 const TRP_ID = /^[a-z0-9][a-z0-9-]*$/;
