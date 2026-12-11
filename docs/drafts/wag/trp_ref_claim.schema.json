@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://aitrustalliance.com/schema/drafts/wag-trp-ref-claim.schema.json",
   "title": "Draft. The trp_ref claim of a workload authorization grant",
-  "description": "Draft. Not part of TRP 0.6 and not published. The optional claim an issuer of a workload authorization grant MAY add to name the TRP its workload is bound to. The member shape matches trp_ref in a Verifiable Trust Receipt, so one digest function serves both. digest is the RFC 8785 canonical JSON of the profile document, hashed with SHA-256 and encoded as base64url without padding.",
+  "description": "Draft module first published with TRP 0.7. The optional claim an issuer of a workload authorization grant MAY add to name the TRP its workload is bound to. The member shape matches trp_ref in a Verifiable Trust Receipt, so one digest function serves both. digest is the RFC 8785 canonical JSON of the profile document, hashed with SHA-256 and encoded as base64url without padding.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "version", "digest"],
