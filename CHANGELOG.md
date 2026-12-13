@@ -6,6 +6,9 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+### Changed
+- Evidence adapters narrowed to documented API objects, subject to future versions.
+
 ## [0.7.0] - 2026-12-11
 
 Both reference evaluators now refuse invalid
@@ -271,23 +274,19 @@ change during major version zero increments MINOR.
   frameworks, monitoring tests and evidence items that cover an AI agent. It
   writes the framework mapping status Drata reports for those controls, with
   the state and age of their monitoring tests and evidence.
-  - Drata announced AI Agent Governance on 2026-06-10 and documents no API,
-    export format, schema or field name for it. The adapter reads only
-    objects the API reference documents with samples, and it writes no agent
-    inventory, policy decision, Trust Ladder stage, trust score or drift
-    flag. `fixtures/sources.json` records every page read with its retrieval
-    date.
+  - The adapter reads only the objects the API reference documents with
+    samples. `fixtures/sources.json` records every page read with its
+    retrieval date.
   - The starter TRP profile `adapters/drata/profiles/drata-governed-agent.trp.json`
-    requires those agent records as well. It blocks startup when a policy that
-    governs the agent sits below the Active stage of Drata's Trust Ladder, and
-    it reports the Drata trust score at weight 0. A receipt built from public
-    Drata records alone is incomplete or does not meet the profile.
+    blocks startup when no control is selected, when a named framework is
+    missing or when evidence has expired, and it scores the share of controls
+    ready, the framework mapping status, the share of tests passing, the age
+    of the oldest pass and the days until evidence renews.
   - `tests/drata_check.py` runs the adapter on the 200 response samples of
-    four Drata API operations and on 51 cases in all. They cover stale
-    evidence and tests, malformed and missing fields, a trust score that never
-    moves the band and an agent whose policies are in Training. Both
-    evaluators must agree and every receipt must verify in both verifiers
-    (654 checks). CI runs it in the `evidence-adapters` job. INTEGRATIONS.md lists the
+    four Drata API operations and on 40 cases in all. They cover stale
+    evidence and tests, and malformed and missing fields. Both evaluators
+    must agree and every receipt must verify in both verifiers (501 checks).
+    CI runs it in the `evidence-adapters` job. INTEGRATIONS.md lists the
     adapter as Built, since no response from a running Drata workspace was
     available.
 

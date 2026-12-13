@@ -77,7 +77,7 @@ A CSA Trust Profile is the registry's certification record for one agent, and th
 
 The AARM adapter also works the other way. It signs a VTR for each AARM record with the AARM decision as the action's outcome, and it writes a TRP evaluation as an AARM decision record. `docs/aarm-alignment.md` maps each AARM component onto TRP and VTR, and `adapters/aarm/README.md` lists what the AARM documentation leaves open.
 
-Drata documents no format for the records of its AI Agent Governance product, among them the agent inventory, the decisions of its MCP Proxy, the Trust Ladder stage of each policy, the trust score and the drift flags. The Drata adapter therefore reads the general API objects that carry framework mapping status. Its starter TRP profile `adapters/drata/profiles/drata-governed-agent.trp.json` requires the agent records as well, so a receipt built from public Drata records alone reports the assessment as incomplete or as not meeting the profile. `adapters/drata/README.md` lists the TRP fields that wait on a documented source.
+The Drata adapter reads the controls, frameworks, monitoring tests and evidence items of the Drata API (V2) and writes the framework mapping status of the controls that cover an agent, with the state and age of their monitoring tests and evidence. `adapters/drata/README.md` lists the fields it reads and writes.
 
 ## Telemetry Export
 

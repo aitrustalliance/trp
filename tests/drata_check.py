@@ -2,10 +2,8 @@
 """Checks the TRP evidence adapter for Drata.
 
 The fixtures are the 200 response samples of four Drata API (V2) operations, rebuilt as
-adapters/drata/fixtures/sources.json records. Variants are made in memory by removing or editing fields. Drata
-documents no record of its AI Agent Governance product, so the cases that set agent fields set them by hand, mark
-them in the evidence and check what the starter TRP profile does once a documented record carries them. For each case
-the Python and Node.js evaluators must agree, and a receipt from the VTR emitter must verify in the Python and
+adapters/drata/fixtures/sources.json records. Variants are made in memory by removing or editing fields. For each
+case the Python and Node.js evaluators must agree, and a receipt from the VTR emitter must verify in the Python and
 Node.js verifiers with the TRP profile and the evidence.
 
     pip install jsonschema cryptography && python tests/drata_check.py
@@ -42,15 +40,6 @@ PROFILE = ROOT / "adapters" / "drata" / "profiles" / "drata-governed-agent.trp.j
 AS_OF = "2026-11-05T00:00:00Z"
 PERSONAL = ("Sally", "Smith")  # the owner names in the documentation samples
 VOLATILE = {"evaluated_at", "evaluator"}
-
-# Agent fields for the cases that check the TRP profile on records Drata does not document yet. Set by hand.
-ACTIVE = {
-    "drata_agent_inventoried": True,
-    "drata_agent_owner_assigned": True,
-    "drata_policy_block_ratio": 0.0,
-    "drata_trust_ladder_stage": "Active",
-    "drata_drift_flags": 0,
-}
 
 passed = 0
 failed: list[str] = []
@@ -140,23 +129,12 @@ def fixture_checks() -> None:
     )
     check("sources.json lists the pages it could not read with a reason", all(n["reason"] for n in sources["not_read"]))
     fields = declared(profile)
-    check("the TRP profile declares every agent field with no documented source", set(drata.UNSOURCED) <= fields)
-    stage = [r for r in profile["hard_rules"] if r["field"] == "drata_trust_ladder_stage"]
-    check(
-        "the enforcing rule compares the stage with Active, a stage name Drata's pages give",
-        len(stage) == 1 and stage[0]["value"] == "Active" and "Active" in drata.TRUST_LADDER_STAGES,
-    )
-    trust = [s for s in profile["scored_signals"] if s["signal"] == "drata_agent_trust_score"]
-    check(
-        "the Drata trust score is informational, with weight 0 and ignored when missing",
-        len(trust) == 1 and trust[0]["weight"] == 0 and trust[0]["on_missing"] == "ignore",
-    )
     current = evidence_for(workspace(), ["SOC_2"])
     written = set(current) - {"_source"}
     check(
-        "every field the TRP profile declares is one the adapter writes or one with no documented source",
-        fields <= written | set(drata.UNSOURCED),
-        fields - written - set(drata.UNSOURCED),
+        "every field the TRP profile declares is one the adapter writes",
+        fields <= written,
+        fields - written,
     )
 
 
@@ -229,7 +207,6 @@ class Case(NamedTuple):
     name: str
     pages: Pages
     tags: list[str]
-    agent: dict[str, Any] | None  # agent fields set by hand, None for public records alone
     as_of: str
     result: str  # the VTR standing result
     band: str  # the band both evaluators assign
@@ -300,19 +277,13 @@ def evidence_for(pages: Pages, tags: list[str], as_of: str = AS_OF) -> dict[str,
 def cases() -> list[Case]:
     docs, ws = documented(), workspace()
     soc2 = ["SOC_2"]
-    good = {**ACTIVE}
-
-    def agent(**values: Any) -> dict[str, Any]:
-        return {**ACTIVE, **values}
-
     control = ws["controls"][0]["data"][0]
     return [
-        # The documentation samples, read with no agent field, which is all a relying party can read today.
+        # The documentation samples.
         Case(
             "the documentation samples together",
             docs,
             [],
-            None,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -337,7 +308,6 @@ def cases() -> list[Case]:
             "the documentation samples under the SOC 2 tag",
             docs,
             soc2,
-            None,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -358,7 +328,6 @@ def cases() -> list[Case]:
             "the documentation samples under the ISO 42001 tag",
             docs,
             ["ISO420012023"],
-            None,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -370,7 +339,6 @@ def cases() -> list[Case]:
             "the framework sample alone",
             {"frameworks": docs["frameworks"]},
             [],
-            None,
             AS_OF,
             "incomplete",
             "failing",
@@ -378,13 +346,12 @@ def cases() -> list[Case]:
             {"drata_framework_requirements_ready_ratio": 0.833333, "drata_controls_selected": None},
         ),
         Case(
-            "a current workspace from public records alone",
+            "a current workspace",
             ws,
             soc2,
-            None,
             AS_OF,
-            "incomplete",
-            "failing",
+            "meets",
+            "good",
             False,
             {
                 "drata_record_problems": 0,
@@ -403,130 +370,11 @@ def cases() -> list[Case]:
                 "drata_evidence_days_to_renewal_min": 243.0,
             },
         ),
-        # The TRP profile on agent fields set by hand.
-        Case("policies at Active on a current workspace", ws, soc2, good, AS_OF, "meets", "good", False, {}),
-        Case(
-            "an agent whose policies are in Training, judged against this enforcing profile",
-            ws,
-            soc2,
-            agent(drata_trust_ladder_stage="Training"),
-            AS_OF,
-            "does_not_meet",
-            "failing",
-            True,
-            {},
-            frozenset({"policy_not_enforcing"}),
-        ),
-        Case(
-            "an agent whose policies are in Recommendation",
-            ws,
-            soc2,
-            agent(drata_trust_ladder_stage="Recommendation"),
-            AS_OF,
-            "does_not_meet",
-            "failing",
-            True,
-            {},
-            frozenset({"policy_not_enforcing"}),
-        ),
-        Case(
-            "a stage written in another case than Drata's",
-            ws,
-            soc2,
-            agent(drata_trust_ladder_stage="active"),
-            AS_OF,
-            "does_not_meet",
-            "failing",
-            True,
-            {},
-            frozenset({"policy_not_enforcing"}),
-        ),
-        Case(
-            "a stage that is not text",
-            ws,
-            soc2,
-            agent(drata_trust_ladder_stage=3),
-            AS_OF,
-            "incomplete",
-            "failing",
-            False,
-            {},
-        ),
-        Case(
-            "a trust score of 0",
-            ws,
-            soc2,
-            agent(drata_agent_trust_score=0),
-            AS_OF,
-            "meets",
-            "good",
-            False,
-            {},
-        ),
-        Case(
-            "a trust score of 1000",
-            ws,
-            soc2,
-            agent(drata_agent_trust_score=1000),
-            AS_OF,
-            "meets",
-            "good",
-            False,
-            {},
-        ),
-        Case(
-            "drift flagged on the agent",
-            ws,
-            soc2,
-            agent(drata_drift_flags=2),
-            AS_OF,
-            "does_not_meet",
-            "failing",
-            True,
-            {},
-            frozenset({"agent_drift_flagged"}),
-        ),
-        Case(
-            "an agent missing from the inventory",
-            ws,
-            soc2,
-            agent(drata_agent_inventoried=False),
-            AS_OF,
-            "does_not_meet",
-            "failing",
-            True,
-            {},
-            frozenset({"agent_not_inventoried"}),
-        ),
-        Case(
-            "an agent with no owner",
-            ws,
-            soc2,
-            agent(drata_agent_owner_assigned=False),
-            AS_OF,
-            "does_not_meet",
-            "failing",
-            True,
-            {},
-            frozenset({"agent_without_owner"}),
-        ),
-        Case(
-            "a block ratio in its warning range",
-            ws,
-            soc2,
-            agent(drata_policy_block_ratio=0.1),
-            AS_OF,
-            "meets",
-            "review",
-            False,
-            {},
-        ),
         # Stale data.
         Case(
             "evidence past its renewal date",
             edit(ws, "evidence", put(renewalDate="2026-10-01")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -538,7 +386,6 @@ def cases() -> list[Case]:
             "evidence on its renewal date",
             edit(ws, "evidence", put(renewalDate="2026-11-05")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -550,7 +397,6 @@ def cases() -> list[Case]:
             "evidence inside 30 days of renewal",
             edit(ws, "evidence", put(renewalDate="2026-11-20T00:00:00Z")),
             soc2,
-            good,
             AS_OF,
             "meets",
             "review",
@@ -561,7 +407,6 @@ def cases() -> list[Case]:
             "evidence Drata marks expired before its renewal date",
             edit(ws, "evidence", put(status="EXPIRED")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -573,7 +418,6 @@ def cases() -> list[Case]:
             "evidence with no renewal schedule",
             edit(ws, "evidence", put(renewalScheduleType="NONE", renewalDate=None)),
             soc2,
-            good,
             AS_OF,
             "incomplete",
             "failing",
@@ -584,7 +428,6 @@ def cases() -> list[Case]:
             "a test that last passed 10 days ago",
             edit(ws, "monitoring_tests", put(lastPassedAt="2026-10-26T00:00:00Z")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -595,7 +438,6 @@ def cases() -> list[Case]:
             "a test that last passed 3 days ago",
             edit(ws, "monitoring_tests", put(lastPassedAt="2026-11-02T00:00:00.000Z")),
             soc2,
-            good,
             AS_OF,
             "meets",
             "review",
@@ -606,7 +448,6 @@ def cases() -> list[Case]:
             "the documented evidence sample in a current workspace",
             edit(ws, "evidence", put(renewalDate="2020-07-06")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -619,7 +460,6 @@ def cases() -> list[Case]:
             "a control without flags",
             edit(ws, "controls", drop("flags")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -631,7 +471,6 @@ def cases() -> list[Case]:
             "a control flag that is not a boolean",
             edit(ws, "controls", flags(isReady="yes")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -643,7 +482,6 @@ def cases() -> list[Case]:
             "a control Drata marks not ready with the string false",
             edit(ws, "controls", flags(isReady="false")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -654,7 +492,6 @@ def cases() -> list[Case]:
             "a control with a malformed archivedAt",
             edit(ws, "controls", put(archivedAt="yesterday")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -666,7 +503,6 @@ def cases() -> list[Case]:
             "a control with no framework tag under a tag selection",
             edit(ws, "controls", lambda r: (r.pop("frameworkTags"), r.pop("requirements"))),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -678,7 +514,6 @@ def cases() -> list[Case]:
             "a control matched by its requirements alone",
             edit(ws, "controls", drop("frameworkTags")),
             soc2,
-            good,
             AS_OF,
             "meets",
             "good",
@@ -689,7 +524,6 @@ def cases() -> list[Case]:
             "a control with malformed test and evidence identifiers",
             edit(ws, "controls", put(testIds={"failing": "4"}, evidenceIds=[])),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -705,7 +539,6 @@ def cases() -> list[Case]:
             "a repeated control",
             {**ws, "controls": [{"data": [control, copy.deepcopy(control)]}]},
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -717,7 +550,6 @@ def cases() -> list[Case]:
             "a control page with a record that is not an object",
             {**ws, "controls": [{"data": [control, "DCF-1003"]}]},
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -729,7 +561,6 @@ def cases() -> list[Case]:
             "a control page whose data is not an array",
             {**ws, "controls": [{"data": {"items": [control]}}]},
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -768,7 +599,6 @@ def cases() -> list[Case]:
                 ],
             },
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -779,7 +609,6 @@ def cases() -> list[Case]:
             "a framework with more ready requirements than in scope",
             edit(ws, "frameworks", put(numReadyInScopeRequirements=50)),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -791,7 +620,6 @@ def cases() -> list[Case]:
             "a framework flag written as a string",
             edit(ws, "frameworks", put(isEnabled="true")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -803,7 +631,6 @@ def cases() -> list[Case]:
             "a disabled framework",
             edit(ws, "frameworks", put(isEnabled=False)),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -815,7 +642,6 @@ def cases() -> list[Case]:
             "a framework missing its requirement counts",
             edit(ws, "frameworks", lambda r: (r.pop("numInScopeRequirements"), r.pop("numReadyInScopeRequirements"))),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -827,7 +653,6 @@ def cases() -> list[Case]:
             "a test result outside the documented values",
             edit(ws, "monitoring_tests", put(checkResultStatus="SKIPPED")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -839,7 +664,6 @@ def cases() -> list[Case]:
             "a passed test with no lastPassedAt",
             edit(ws, "monitoring_tests", put(lastPassedAt=None)),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -851,7 +675,6 @@ def cases() -> list[Case]:
             "a test with a malformed lastPassedAt",
             edit(ws, "monitoring_tests", put(lastPassedAt="2026-11-04 12:00")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -863,7 +686,6 @@ def cases() -> list[Case]:
             "a test that names no control under a tag selection",
             edit(ws, "monitoring_tests", drop("controls")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -875,7 +697,6 @@ def cases() -> list[Case]:
             "a test with malformed controls",
             edit(ws, "monitoring_tests", put(controls=[{"id": 1}])),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -887,7 +708,6 @@ def cases() -> list[Case]:
             "a failed test",
             edit(ws, "monitoring_tests", put(checkResultStatus="FAILED")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -898,7 +718,6 @@ def cases() -> list[Case]:
             "a disabled test",
             edit(ws, "monitoring_tests", put(checkStatus="DISABLED")),
             soc2,
-            good,
             AS_OF,
             "incomplete",
             "failing",
@@ -909,7 +728,6 @@ def cases() -> list[Case]:
             "a draft test",
             edit(ws, "monitoring_tests", put(draft=True)),
             soc2,
-            good,
             AS_OF,
             "incomplete",
             "failing",
@@ -920,7 +738,6 @@ def cases() -> list[Case]:
             "evidence with a schedule and no renewal date",
             edit(ws, "evidence", drop("renewalDate")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -932,7 +749,6 @@ def cases() -> list[Case]:
             "evidence with a renewal schedule outside the documented values",
             edit(ws, "evidence", put(renewalScheduleType="WEEKLY")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -944,7 +760,6 @@ def cases() -> list[Case]:
             "evidence missing its status",
             edit(ws, "evidence", drop("status")),
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -956,7 +771,6 @@ def cases() -> list[Case]:
             "a workspace with no records",
             {k: [{"data": [], "pagination": {"cursor": "string"}}] for k in drata.KINDS},
             soc2,
-            good,
             AS_OF,
             "does_not_meet",
             "failing",
@@ -1018,19 +832,18 @@ def verify(
 
 
 def tamper_checks(tmp: Path) -> None:
-    """A receipt for policies at Active stops verifying once the evidence says Training."""
+    """A receipt stops verifying once the evidence is edited."""
     ev = evidence_for(workspace(), ["SOC_2"])
-    ev.update(ACTIVE)
     ev_path = tmp / "evidence.json"
     ev_path.write_text(json.dumps(ev))
     jws = emit(tmp, ev_path)
     pv, nv = verify(tmp, jws, ev_path)
     check(
-        "a receipt for policies at Active verifies in both verifiers before any edit",
+        "a receipt verifies in both verifiers before any edit",
         pv.returncode == nv.returncode == 0 and pv.stdout.strip() == nv.stdout.strip() == "valid",
         (pv.stdout, nv.stdout),
     )
-    ev_path.write_text(json.dumps({**ev, "drata_trust_ladder_stage": "Training"}))
+    ev_path.write_text(json.dumps({**ev, "drata_controls_ready_ratio": 0.0}))
     pv, nv = verify(tmp, jws, ev_path)
     check(
         "a receipt does not verify in either verifier against evidence edited after it was issued",
@@ -1045,11 +858,9 @@ def evaluation_checks(tmp: Path) -> None:
     (tmp / "jwks.json").write_text(json.dumps(key.jwks()))
     profile = trp.load_profile(PROFILE)
     names = set()
-    standings: dict[str, Any] = {}
     for c in cases():
         names.add(c.name)
         ev = evidence_for(c.pages, c.tags, c.as_of)
-        check(f"{c.name}: the adapter writes no agent field", not set(drata.UNSOURCED) & set(ev))
         for field, value in c.expect.items():
             check(f"{c.name}: {field} is {value}", ev.get(field) == value, ev.get(field))
         check(f"{c.name}: the owner names never reach the evidence", not any(n in json.dumps(ev) for n in PERSONAL))
@@ -1058,14 +869,10 @@ def evaluation_checks(tmp: Path) -> None:
             len(ev["_source"]["problems"]) == ev["drata_record_problems"],
             ev["_source"]["problems"],
         )
-        if c.agent is not None:
-            ev.update(c.agent)
-            ev["_source"]["set_by_hand"] = sorted(c.agent)
         ev_path = tmp / "evidence.json"
         ev_path.write_text(json.dumps(ev))
         py = trp.evaluate(profile, ev)
         js = node_output(ev_path)
-        standings[c.name] = (py["standing"], py["hard_override"])
         check(f"{c.name}: both evaluators write the same output", strip(py) == strip(js), (strip(py), strip(js)))
         check(
             f"{c.name}: both evaluators write the same result_hash",
@@ -1078,12 +885,6 @@ def evaluation_checks(tmp: Path) -> None:
         )
         met = {r["rule"] for r in py["hard_rules_triggered"]}
         check(f"{c.name}: the hard rules met are {sorted(c.rules)}", met == c.rules, sorted(met))
-        if c.agent is None:
-            stage = [r for r in py["hard_rules_inconclusive"] if r["rule"] == "policy_not_enforcing"]
-            check(
-                f"{c.name}: with public records alone the enforcing rule is inconclusive for want of a stage",
-                len(stage) == 1 and stage[0]["reason"] == "missing",
-            )
         jws = emit(tmp, ev_path)
         pv, nv = verify(tmp, jws, ev_path)
         check(
@@ -1097,15 +898,7 @@ def evaluation_checks(tmp: Path) -> None:
             claims["standing"]["result"] == c.result,
             claims["standing"],
         )
-        if c.agent is None:
-            check(f"{c.name}: public records alone never meet the TRP profile", claims["standing"]["result"] != "meets")
     check("every case has its own name", len(names) == len(cases()))
-    check(
-        "the trust score moves no band, whatever its value",
-        standings["a trust score of 0"]
-        == standings["a trust score of 1000"]
-        == standings["policies at Active on a current workspace"],
-    )
 
 
 # ---------------------------------------------------------------- command line

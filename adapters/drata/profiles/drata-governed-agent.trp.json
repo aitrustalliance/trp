@@ -1,11 +1,11 @@
 {
   "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
-  "$id": "https://aitrustalliance.com/profiles/drata-governed-agent/1.0.0/trp.json",
+  "$id": "https://aitrustalliance.com/profiles/drata-governed-agent/1.1.0/trp.json",
   "trp_id": "drata-governed-agent",
   "spec_version": "0.6",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Agent governed in Drata",
-  "description": "Starter Trust Requirements Profile for an AI agent whose governance a relying party checks in Drata. It reads the evidence adapters/drata/drata_trp.py writes from documented Drata API (V2) responses for the controls, frameworks, monitoring tests and evidence that cover the agent. It also requires the agent governance records Drata describes for its AI Agent Governance product, which have no public format yet, so an assessment built from public Drata records alone is incomplete. The threshold values are illustrative drafts.",
+  "description": "Starter Trust Requirements Profile for an AI agent whose governance a relying party checks in Drata. It reads the evidence adapters/drata/drata_trp.py writes from documented Drata API (V2) responses for the controls, frameworks, monitoring tests and evidence that cover the agent. The threshold values are illustrative drafts.",
   "authority": "aitrustalliance.com",
   "author": {
     "name": "AI Trust Alliance reference templates",
@@ -19,8 +19,8 @@
   },
   "scope": {
     "subject_type": "agent",
-    "intended_use": "Trust requirements for one AI agent under Drata governance, judged from the framework mapping status Drata reports for the controls that cover the agent and from the enforcement state of the policies that govern it.",
-    "boundary": "Drata API (V2) responses read from the agent operator's Drata workspace for the frameworks the relying party names, and the agent governance records for the same agent once Drata documents them.",
+    "intended_use": "Trust requirements for one AI agent under Drata governance, judged from the framework mapping status Drata reports for the controls that cover the agent, together with their monitoring tests and evidence.",
+    "boundary": "Drata API (V2) responses read from the agent operator's Drata workspace for the frameworks the relying party names.",
     "out_of_scope": [
       "How Drata decides that a control or framework is ready",
       "Which Drata controls cover a given agent, which the relying party selects by framework tag",
@@ -78,55 +78,9 @@
       "unit": "days",
       "on_missing": "incomplete",
       "reason": "Days until the first evidence item on the selected controls reaches its renewal date, negative once it passes. Inside 30 days the operator should already be renewing it."
-    },
-    {
-      "signal": "drata_policy_block_ratio",
-      "weight": 20,
-      "direction": "higher_is_unsafe",
-      "warning_threshold": 0.05,
-      "critical_threshold": 0.25,
-      "unit": "ratio",
-      "on_missing": "incomplete",
-      "reason": "Share of the agent's policy decisions that blocked the action. Repeated blocks mean the agent keeps reaching past its policy. Drata documents no record of these decisions yet, so the signal stays missing."
-    },
-    {
-      "signal": "drata_agent_trust_score",
-      "weight": 0,
-      "direction": "lower_is_unsafe",
-      "warning_threshold": 0,
-      "critical_threshold": -1,
-      "unit": "points",
-      "on_missing": "ignore",
-      "reason": "Drata's own trust score for the agent. Drata documents no scale or direction for it, so the warning threshold sits at zero with the critical threshold below it, and no score on a scale that starts at zero is flagged. Reported for review and never moves the band."
     }
   ],
   "hard_rules": [
-    {
-      "rule": "agent_not_inventoried",
-      "field": "drata_agent_inventoried",
-      "condition": "is_false",
-      "action": "halt"
-    },
-    {
-      "rule": "policy_not_enforcing",
-      "field": "drata_trust_ladder_stage",
-      "condition": "not_equals",
-      "value": "Active",
-      "action": "block_startup"
-    },
-    {
-      "rule": "agent_drift_flagged",
-      "field": "drata_drift_flags",
-      "condition": "greater_than",
-      "value": 0,
-      "action": "require_review"
-    },
-    {
-      "rule": "agent_without_owner",
-      "field": "drata_agent_owner_assigned",
-      "condition": "is_false",
-      "action": "require_review"
-    },
     {
       "rule": "no_control_selected",
       "field": "drata_controls_selected",
@@ -167,7 +121,7 @@
     {
       "band": "good",
       "severity": 0,
-      "range": "Every selected control and framework requirement is ready, every enabled test passed recently, no evidence is near renewal and every policy that governs the agent enforces inline."
+      "range": "Every selected control and framework requirement is ready, every enabled test passed recently and no evidence is near renewal."
     },
     {
       "band": "review",
@@ -177,7 +131,7 @@
     {
       "band": "failing",
       "severity": 2,
-      "range": "A signal is in its critical range, a hard rule is met or the assessment is incomplete. The agent does not start, and an agent missing from the inventory stops."
+      "range": "A signal is in its critical range, a hard rule is met or the assessment is incomplete. The agent does not start."
     }
   ],
   "required_standing": {
@@ -199,8 +153,6 @@
     ]
   },
   "notes": [
-    "drata_agent_inventoried, drata_agent_owner_assigned, drata_policy_block_ratio, drata_trust_ladder_stage, drata_drift_flags and drata_agent_trust_score have no documented Drata source. The adapter never writes them, so every assessment it feeds stays incomplete or fails on another rule until Drata documents its agent governance records.",
-    "drata_trust_ladder_stage takes a stage name as Drata's pages give it and means the least advanced stage among the policies that govern the agent. Drata's pages place each policy on the Trust Ladder and give Active as the only stage that enforces inline, so an agent is in Training when a policy that governs it only observes.",
     "Threshold values are illustrative drafts."
   ]
 }

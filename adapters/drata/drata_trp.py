@@ -10,12 +10,8 @@ subject against a TRP profile such as profiles/drata-governed-agent.trp.json.
         --monitoring-tests tests.json --evidence evidence.json --framework-tag ISO420012023 \\
         --as-of 2026-11-05T00:00:00Z
 
-Drata's AI Agent Governance product has no public API reference or export format. Drata's pages describe an agent
-inventory, inline policy enforcement, a Trust Ladder for each policy, a trust score for each agent, drift flags and a
-tamper-evident log, and none of them names a field. The adapter therefore reads only the general objects the API
-reference documents, which carry the framework mapping status of the controls that cover the agent along with their
-monitoring tests and evidence. It writes no agent inventory, policy outcome, Trust Ladder, trust score or drift field.
-UNSOURCED lists the TRP fields a profile can declare for those records until Drata documents a source.
+The adapter reads the objects the API reference documents, which carry the framework mapping status of the controls
+that cover the subject along with their monitoring tests and evidence.
 
 A field is left out only when the records carry nothing to compute it from, so a TRP profile that declares it reports
 the assessment incomplete and never reads silence as a pass. Problems name fields and never copy values, so owner
@@ -68,17 +64,6 @@ EVIDENCE_IN_ORDER = ("READY", "TEST_PASSED", "EXPIRING_SOON")
 RENEWAL_SCHEDULES = ("ONE_MONTH", "TWO_MONTHS", "THREE_MONTHS", "SIX_MONTHS", "ONE_YEAR", "CUSTOM", "NONE")
 CONTROL_FLAGS = ("isReady", "hasOwner", "hasEvidence", "isMonitored")
 INVALID_EVIDENCE = ("invalidExternalEvidenceIds", "invalidReportIds")
-
-# TRP fields for the agent governance records Drata describes and does not document. The adapter never writes them.
-UNSOURCED = (
-    "drata_agent_inventoried",
-    "drata_agent_owner_assigned",
-    "drata_policy_block_ratio",
-    "drata_trust_ladder_stage",
-    "drata_drift_flags",
-    "drata_agent_trust_score",
-)
-TRUST_LADDER_STAGES = ("Training", "Recommendation", "Active")
 
 DATE_TIME = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]00:00)")
 DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
@@ -489,7 +474,6 @@ def evidence(
         "selected_control_codes": sorted(selected_codes),
         "skipped": skipped,
         "problems": problems,
-        "fields_without_source": list(UNSOURCED),
     }
     return out
 
