@@ -21,46 +21,6 @@
   },
   "pages": [
     {
-      "url": "https://drata.com/blog/introducing-ai-agent-governance",
-      "retrieved": "2026-11-04",
-      "dated": "2026-06-10",
-      "found": "Announces AI Agent Governance in Early Access and describes the Drata Sensor, Mission Control, a Trust Ladder that moves each policy from Training up to Active, drift detection, the Chain of Custody log and framework mappings. No API, export format, schema or field name."
-    },
-    {
-      "url": "https://drata.com/about/news/drata-extends-trust-management-platform-to-continuously-monitor-and-govern-ai-agents",
-      "retrieved": "2026-11-04",
-      "dated": "2026-08-04",
-      "found": "Announces Limited Availability for qualified enterprises on one AI platform, with native coverage of other platforms in development, and describes the Drata Sensor on managed devices, the MCP Proxy, a trust score for each agent and drift flags. No API, export format, schema or field name."
-    },
-    {
-      "url": "https://drata.com/products/agent-governance",
-      "retrieved": "2026-11-04",
-      "found": "Product page. Each policy advances from Training to Recommendation to Active. No API, export format, schema or field name."
-    },
-    {
-      "url": "https://drata.com/products/governance/agents",
-      "retrieved": "2026-11-04",
-      "found": "Product page. Each policy moves from Training to Recommendation to Active. No API, export format, schema or field name."
-    },
-    {
-      "url": "https://drata.com/learn/agent-gov/ai-agent-governance-glossary",
-      "retrieved": "2026-11-04",
-      "dated": "2026-09-30",
-      "found": "Glossary. The Trust Ladder proves a policy against real traffic. No API, export format, schema or field name."
-    },
-    {
-      "url": "https://drata.com/learn/agent-gov/governance-proof",
-      "retrieved": "2026-11-04",
-      "dated": "2026-06-11",
-      "found": "Article on audit proof. No API, export format, schema or field name."
-    },
-    {
-      "url": "https://drata.com/updates/drata-mcp-managed-compliance-proxy",
-      "retrieved": "2026-11-04",
-      "dated": "2025-07-04",
-      "found": "Drata MCP, the Managed Compliance Proxy, in invite-only early access. It brings Drata compliance data into AI tools and is a different product from the MCP Proxy of AI Agent Governance. No API, export format, schema or field name."
-    },
-    {
       "url": "https://developers.drata.com/api-docs/",
       "retrieved": "2026-11-04",
       "found": "Landing page of the API documentation with the base URLs and a limit of 500 requests a minute for each IP address."
@@ -68,7 +28,7 @@
     {
       "url": "https://developers.drata.com/openapi/reference/v2/overview/",
       "retrieved": "2026-11-04",
-      "found": "Reference overview with bearer and OAuth 2.0 authentication and cursor pagination. None of its 47 tags covers AI agents or AI agent governance."
+      "found": "Reference overview with bearer and OAuth 2.0 authentication and cursor pagination."
     },
     {
       "url": "https://developers.drata.com/openapi/reference/v2/tag/Controls/",
@@ -78,7 +38,7 @@
     {
       "url": "https://developers.drata.com/openapi/reference/v2/tag/Frameworks/",
       "retrieved": "2026-11-04",
-      "found": "List Frameworks with the framework sample and FrameworkTagEnum, which carries ISO420012023, NISTAI, AIUC_1, AIUC_1_26Q3 and AIUC_1_26Q4 and no tag for the EU AI Act."
+      "found": "List Frameworks with the framework sample and FrameworkTagEnum, which carries ISO420012023, NISTAI, AIUC_1, AIUC_1_26Q3 and AIUC_1_26Q4."
     },
     {
       "url": "https://developers.drata.com/openapi/reference/v2/tag/Monitoring-Tests/",
@@ -98,13 +58,13 @@
     {
       "url": "https://developers.drata.com/openapi/reference/v2/tag/Events/",
       "retrieved": "2026-11-04",
-      "found": "List Events. The tool found no value in any event enumeration naming an AI agent, the MCP Proxy, the Drata Sensor, the Trust Ladder, drift, a trust score or the Chain of Custody. Its AGENT category and types refer to the Drata Agent for devices. The tool scanned the type enum by reading and advised checking it by program."
+      "found": "List Events. Its AGENT category and types refer to the Drata Agent for devices. The tool scanned the type enum by reading and advised checking it by program."
     },
     {
       "url": "https://help.drata.com/en/articles/6695964-drata-public-api",
       "retrieved": "2026-11-04",
       "dated": "2026-08-05",
-      "found": "How to create an API key with custom or read scopes. No AI agent governance data."
+      "found": "How to create an API key with custom or read scopes."
     },
     {
       "url": "https://help.drata.com/en/articles/5002305-installing-the-drata-agent-via-windows-os",
@@ -119,16 +79,8 @@
   ],
   "not_read": [
     {
-      "url": "https://developers.drata.com/developer-portal/v2/mcp-server/",
-      "reason": "The permission request for the fetch was not answered in time."
-    },
-    {
       "url": "https://developers.drata.com/openapi/reference/v1/overview/",
       "reason": "The permission request for the fetch was not answered in time."
-    },
-    {
-      "url": "https://tfm5idqp2axdd32z.public.blob.vercel-storage.com/AI%20Agent%20Governance%20-%20Why%20Drata.pdf",
-      "reason": "The AI Agent Governance data sheet that https://drata.com/resources/datasheets/ai-agent-governance-data-sheet links to. The permission request for the fetch was not answered in time."
     },
     {
       "url": null,
