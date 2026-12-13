@@ -86,7 +86,7 @@ Built means the adapter reads the formats as the API reference documents them an
 
 A field is left out only when the records carry nothing to compute it from, and a TRP profile that declares it then reports the assessment incomplete. `_source` identifies the adapter and the API reference it follows, the framework tags, the records read, the selected control codes and each problem by field name. The evidence never copies an owner's name or email address or any other record value outside the fields above.
 
-## Documentation Gaps
+## Reading Notes
 
 - The API reference gives response samples and no response schema, so the adapter takes types from the samples. It takes the allowed values of each status field from the filter parameters of the list operations, and those of `renewalScheduleType` from the request body the evidence operations document.
 - The Get Control sample writes `flags.isReady` and `flags.hasTicket` as the string `"true"` and the other flags as JSON booleans. The adapter reads a flag from a boolean or from the strings `"true"` and `"false"`.

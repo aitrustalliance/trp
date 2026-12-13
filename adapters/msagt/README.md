@@ -52,7 +52,7 @@ Section 4.4 of the audit specification hashes nine fields of an Agent Mesh entry
 
 The documentation and the code differ on one detail, where Section 4.4 asks for JSON with no extra whitespace and `AuditEntry.compute_hash` in `agent-governance-python/agent-mesh/src/agentmesh/governance/audit.py` at the same commit calls `json.dumps(data, sort_keys=True)`, which writes a space after each comma and colon. The adapter accepts a stored hash that matches either form. Both forms hash the timestamp as Python's `datetime.isoformat()` writes it.
 
-## Documentation Gaps
+## Reading Notes
 
 - These gaps cover the documented formats, and the flight recorder format, which comes from rows the toolkit recorded, has none of them.
 - The Agent Mesh sample in Appendix A.3 carries a `previous_hash` equal to the SHA-256 of empty input and an `entry_hash` equal to the SHA3-256 of empty input. Neither is the Section 4.4 hash of that entry, so the adapter reports the documented chain as broken. A chain recorded from a running toolkit is the evidence that would show the hash check agrees with the toolkit.
