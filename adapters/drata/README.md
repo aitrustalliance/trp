@@ -117,7 +117,7 @@ The starter profile states requirements for the agent records Drata describes. T
 
 `tests/drata_check.py` sets these fields by hand in 46 of its 51 cases to show what the starter profile does once a documented record carries them, and marks each such evidence object with `_source.set_by_hand`. Those cases check the TRP profile and say nothing about Drata's records.
 
-## Documentation Gaps
+## Reading Notes
 
 - The API reference gives response samples and no response schema, so the adapter takes types from the samples. It takes the allowed values of each status field from the filter parameters of the list operations, and those of `renewalScheduleType` from the request body the evidence operations document.
 - The Get Control sample writes `flags.isReady` and `flags.hasTicket` as the string `"true"` and the other flags as JSON booleans. The adapter reads a flag from a boolean or from the strings `"true"` and `"false"`.

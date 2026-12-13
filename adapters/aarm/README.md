@@ -82,7 +82,7 @@ TRP has no outcome that changes an action's parameters, so the export never writ
 
 The AARM documentation signs a receipt with Ed25519 over Python's `json.dumps` of every member except `signature`, with sorted keys and no spaces, and encodes the signature in standard base64. The adapter checks a receipt the same way, with two differences. It refuses a signature value that is not strict base64, where the documentation's verifier would drop the characters it cannot read. It reports an algorithm other than Ed25519 as unchecked and leaves `aarm_signature_valid` out, since the documentation names ECDSA (Elliptic Curve Digital Signature Algorithm) P-256 and RSA as allowed and gives no signing code for them. An unknown `key_id` gives `false`, as the documentation's verifier does.
 
-## Documentation Gaps
+## Reading Notes
 
 - The receipt examples end their hashes and signature values in three dots, so no published receipt verifies. The check signs copies of them with its own key by the documented method.
 - `patterns/receipt-signing.mdx` binds a `policy_id` with no policy version or hash, which `components/receipts.mdx` lists as a MUST, so under the starter profile that example needs review.
