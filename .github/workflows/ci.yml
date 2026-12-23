@@ -100,7 +100,7 @@ jobs:
         run: pip install build cryptography && python tests/demo_check.py
 
       - name: Registry and Marketplace listing files
-        run: pip install jsonschema pyyaml && python tests/listings_check.py
+        run: pip install jsonschema pyyaml "tomli; python_version < '3.11'" && python tests/listings_check.py
       - name: TRP badge
         run: pip install cryptography && python tests/badge_check.py
       - name: Starter packs
