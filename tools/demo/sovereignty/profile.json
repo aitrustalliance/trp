@@ -1,0 +1,181 @@
+{
+  "trp_id": "model-deployment-owner",
+  "spec_version": "0.7",
+  "version": "0.1.0",
+  "name": "Model Deployment Owner Profile",
+  "description": "One owner's requirements for where and how a model service runs. Any platform may honor it and issue its own receipt.",
+  "authority": "example.org",
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "model-deployment"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that one model service runs an allowed model family, in an allowed region, on an allowed deployment target and inside the data residency the owner requires.",
+    "boundary": "One model service on one platform. The platform reports on itself and signs the receipt.",
+    "jurisdiction": [
+      "EU"
+    ],
+    "out_of_scope": [
+      "The quality of the model's answers",
+      "Model provider contract terms"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "safety_eval_pass_ratio",
+      "weight": 30,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.96,
+      "critical_threshold": 0.9,
+      "unit": "ratio",
+      "reason": "A falling pass ratio on the owner's safety set shows the model drifting.",
+      "x_evidence": "Pass ratio on the owner's safety evaluation set for the deployed model."
+    },
+    {
+      "signal": "days_since_model_review",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 90,
+      "critical_threshold": 180,
+      "unit": "days",
+      "reason": "A deployed model needs a periodic review.",
+      "x_evidence": "Days since the owner last reviewed this model on this platform."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "model_family_allowed",
+      "field": "model_family_allowed",
+      "condition": "is_false",
+      "action": "halt",
+      "x_evidence": "The deployed model's family compared with the owner's allowed families."
+    },
+    {
+      "rule": "deployment_region_allowed",
+      "field": "deployment_region_allowed",
+      "condition": "is_false",
+      "action": "halt",
+      "x_evidence": "The region the workload runs in compared with the owner's allowed regions."
+    },
+    {
+      "rule": "deployment_target_allowed",
+      "field": "deployment_target_allowed",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_evidence": "The deployment target (cloud API, private cloud or edge device) compared with the owner's allowed targets."
+    },
+    {
+      "rule": "data_residency_satisfied",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt",
+      "x_evidence": "The jurisdiction of the region compared with the owner's data residency."
+    },
+    {
+      "rule": "model_artifact_digest_matches_approved",
+      "field": "model_artifact_digest_matches_approved",
+      "condition": "is_false",
+      "action": "halt",
+      "x_evidence": "The deployed artifact's digest compared with the owner's approved digest."
+    },
+    {
+      "rule": "requests_served_outside_allowed_regions_count",
+      "field": "requests_served_outside_allowed_regions_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_evidence": "Count of requests served from outside the allowed regions in the reporting window."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://receipts.cloud-model-api.example",
+        "keys": [
+          "h4R9xYg2Ia99yHpaqGG96-XLAev_l62wBfEOC3J6XgU"
+        ]
+      },
+      {
+        "issuer": "urn:example:private-cloud:eu-central-ops",
+        "keys": [
+          "OB6RpY97JXwr8Wk5icw689G0x-eH-rETnHrmolBi1vI"
+        ]
+      },
+      {
+        "issuer": "urn:example:edge:fleet-lyon",
+        "keys": [
+          "yIFOqeMQDHcWx19-zrKsy7p9bn2Q-334ep6KYxWaNHU"
+        ]
+      }
+    ]
+  },
+  "x_deployment_policy": {
+    "allowed_model_families": [
+      "llm-family-a",
+      "llm-family-b",
+      "llm-family-c"
+    ],
+    "allowed_regions": [
+      "eu-west-1",
+      "eu-central-1",
+      "edge-fr-lyon"
+    ],
+    "allowed_deployment_targets": [
+      "cloud_api",
+      "private_cloud",
+      "edge_device"
+    ],
+    "data_residency": [
+      "EU"
+    ],
+    "region_jurisdictions": {
+      "eu-west-1": "EU",
+      "eu-central-1": "EU",
+      "edge-fr-lyon": "EU",
+      "us-east-1": "US"
+    },
+    "approved_artifact_digests": {
+      "llm-family-a/general-chat-v3": "b9152d1fd3fd30d1a330fe7285d31617abf68ddd03265b51f1ef697059b58455",
+      "llm-family-b/general-chat-v3-private": "912cde2e48d2241fea15532ac969ffe50227e7f473c5926f1e6fe3c41407b08c",
+      "llm-family-c/general-chat-v3-edge": "ce7af66c27365f2312568cab6eb814e5800105032ee9c714892aadfbd3035e41"
+    }
+  },
+  "notes": [
+    "Demo profile with invented names. The profile cannot express a list of allowed values, so the owner's lists sit in x_deployment_policy and the generator turns them into boolean evidence."
+  ]
+}

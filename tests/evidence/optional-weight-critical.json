@@ -1,0 +1,9 @@
+{
+  "_test_description": "Evaluated against optional-weight.json. The signal without weight is past its critical threshold, and an absent weight still scores the signal. Expected standing: degraded.",
+  "_profile": "optional-weight.json",
+  "_expected_standing": "degraded",
+  "_expected_response": "unknown",
+  "_expected_hard_override": false,
+  "unweighted_metric": 0.5,
+  "weighted_metric": 0.95
+}

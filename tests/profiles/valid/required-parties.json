@@ -1,0 +1,64 @@
+{
+  "x_test_description": "Members added in 0.8.0. Two required parties, each listed in accepted_sources, and a maximum receipt age of one day.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "required-parties",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "residency",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable",
+    "accepted_sources": [
+      {
+        "issuer": "https://receipts.cloud.example"
+      },
+      {
+        "issuer": "urn:example:edge:fleet-7",
+        "keys": [
+          "ocsQD1fpccrPJp58JuRjCiWo6dS9014y3xqAtmuJYlQ"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "cloud",
+        "issuers": [
+          "https://receipts.cloud.example"
+        ]
+      },
+      {
+        "party": "edge",
+        "issuers": [
+          "urn:example:edge:fleet-7"
+        ],
+        "class": "urn:trp:class:intermediary"
+      }
+    ],
+    "max_receipt_age": 86400
+  }
+}

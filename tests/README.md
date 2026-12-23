@@ -23,7 +23,7 @@ Files in `profiles/valid/` must pass JSON Schema validation against
 |------|-------------------|
 | `minimal.json` | Only required fields and one scored signal. Proves the schema accepts a bare profile. |
 | `full-featured.json` | Every optional field populated. Proves the full grammar works. |
-| `with-extension.json` | Profile inheritance via the `extends` field. The schema accepts it, and the reference evaluators must reject it (group 5). |
+| `with-extension.json` | Profile inheritance via the `extends` field. Both reference evaluators resolve it against `full-featured.json` in the same folder (group 5). |
 | `uri-extension-keys.json` | Extension keys in both forms, `x_` and URI-namespaced (`https://` and `urn:`). |
 | `subject-type-uri.json` | A `scope.subject_type` given as an `https://` URI under a namespace its owner controls. |
 | `subject-type-urn.json` | A `scope.subject_type` given as a `urn:` Uniform Resource Name (URN). |
@@ -110,11 +110,19 @@ hard-override flag. The suite verifies that:
   check it, and every other sample expects null when no rule triggers.
 - The same input always produces the same output (determinism check).
 
-### 5. Unsupported Extends
+### 5. Inheritance Via Extends
 
-The reference evaluators do not support `extends` yet, so Section 7 requires
-them to reject any profile that uses it. Every valid profile that declares
-`extends` must be rejected, and every other valid profile must load.
+Both reference evaluators resolve `extends` locally (Section 7.2). Every case
+in `tests/extends/` has an `expect.json` and runs through both evaluators with
+`--resolve-only`. The two must give the same exit code, the same resolved
+profile byte for byte and the same error message. The cases are `replace`,
+`add`, `no-delete`, `chain-of-three`, `cycle`, `missing-base`,
+`mismatched-version`, `critical-union`, `critical-absent`, `base-dir`,
+`minimal-inherit`, `minimal-threshold`, `wrong-type` and
+`eu-ai-act-refine`, which refines `packs/eu-ai-act-high-risk.trp.json`.
+Chains of 16 and 17 bases, built in a temporary folder, check the depth
+limit. Every profile file in `tests/extends/` also validates against the
+schema, and every valid profile that declares `extends` must load.
 
 ### 6. Extension Registry
 
@@ -210,12 +218,62 @@ The check runs both reference evaluators, `tools/evaluate.py` and
 `tools/evaluate.js`, on every profile in `profiles/valid/` and every
 `examples/*/trp.json` against every evidence sample. For each pair the two
 outputs must match once the volatile `evaluated_at` and `evaluator` members
-are removed, and `result_hash` must match byte for byte. Every valid profile
-that declares `extends` must be rejected by both. The check needs Node.js 18
-or later.
+are removed, and `result_hash` must match byte for byte. It then runs every case in
+`tests/extends/` through both evaluators, which must give the same resolved
+profile, the same error message, the same output and the same `result_hash`.
+The check needs Node.js 18 or later.
 
 ## Continuous Integration
 
 The GitHub Actions workflow at `.github/workflows/ci.yml` runs this suite
-on every push and pull request against `main`, across Python 3.10 and 3.12,
-and runs the cross-evaluator check in its own job.
+on every push and pull request against `main`, across Python 3.10 and 3.12.
+The `python-versions` job runs the conformance, command, pack, demo,
+receipt and accepted source checks on Python 3.10, 3.11, 3.12 and 3.13, and
+the cross-evaluator check runs in its own job on Python 3.12.
+
+## Multi-Party Conformance
+
+`tests/multi_party_check.py` runs the receipt set vectors in `multi_party/sets` and the foreign receipt vectors in `multi_party/foreign` through the Python and Node.js implementations and their commands, checks `multi_party/classes.json` against TRP Section 16.1 and runs `trp demo multi-party`. `multi_party/make_vectors.py` regenerates the vectors with fresh test keys that are never written.
+
+```shell
+pip install cryptography
+python tests/multi_party_check.py
+```
+
+## Post-Quantum Signatures
+
+`tests/pq_check.py` runs the vectors in `vtr/vectors/post-quantum` through `vtr/tools/vtr.py` and `vtr/tools/vtr_verify.js` and requires the same result and the same reason from both. It checks the thumbprint of an ML-DSA key against an independent computation, the version rules for ML-DSA and hybrid receipts, and `--require-pq` in the command line tools. It signs with `@noble/post-quantum` and verifies in Python to show that two independent libraries agree. It regenerates the vectors with `vtr/tools/make_pq_vectors.py --out` and compares outcomes, because the library signs with fresh randomness and every run writes different signature bytes. It also covers ML-DSA keys in tree heads, key status lists, admission statements and delegation grants, the fail-closed exit code when no ML-DSA library is installed, and the schemas `vtr/schema/vtr-hybrid.schema.json` and `vtr/schema/vtr-akp-key.schema.json`.
+
+```shell
+pip install cryptography==50.0.1 jsonschema
+npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+python tests/pq_check.py
+```
+
+## Delegated Trust
+
+`tests/delegation_check.py` signs trust anchor chains of one to three admission statements and delegation chains of one to three grants with keys generated for the run, and runs each case through `verify_set` in `vtr/tools/vtr.py` and `verifySet` in `vtr/tools/vtr_verify.js`. Both must return the same result object and the exact reason of `vtr/spec.md`, Delegated Trust. The failing cases cover an anchor key that is not pinned, an issuer outside the subjects, modes or window of a statement, a statement that widens a constraint, a widened scope, an expired grant, an excess depth and a missing link. It also runs the `set` command of each verifier, `trp verify-set` and single receipt verification, and checks the schemas `vtr/schema/vtr-admission.schema.json` and `vtr/schema/vtr-delegation.schema.json`. It also checks the key validity window and the key status list on the keys of grants and statements, the claims each VTR version allows, and the committed vectors in `vtr/vectors/delegation`, which `vtr/tools/make_delegation_vectors.py` regenerates byte for byte from the test keys in `vtr/vectors/keys/delegation`.
+
+```shell
+pip install cryptography jsonschema
+python tests/delegation_check.py
+```
+
+## Mode Attestation
+
+`tests/mode_attestation_check.py` runs the vectors in `vtr/vectors/mode-attestation` through `vtr/tools/vtr.py` and `vtr/tools/vtr_verify.js` and through the command line of each, and requires the exact reason of `vtr/spec.md`, Mode Attestation. It checks that every receipt verifies as before without the option, regenerates the vectors, runs receipt sets, a hybrid receipt and a batched receipt under the option, and validates the claims against `vtr/schema/vtr-mode-attestation.schema.json`.
+
+```shell
+pip install cryptography==50.0.1 jsonschema
+npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+python tests/mode_attestation_check.py
+```
+
+## Nonce Store
+
+`tests/nonce_store_check.py` checks the memory store and the file store of both verifiers, the options `--nonce-store` and `--max-age` of both command lines for one receipt and for a set, pruning at the expiry plus the clock skew, a lock file that stays in place, a store file with an unreadable line, and ten Python and Node.js processes that race on one receipt and on ten distinct receipts.
+
+```shell
+pip install cryptography
+python tests/nonce_store_check.py
+```

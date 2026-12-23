@@ -1,0 +1,26 @@
+{
+  "description": "Two heads of size 7 with different roots, which shows a rewritten or forked log",
+  "input": {
+    "first": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwNzEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6InZaX0VvNXhLakJHU2pGcUZFVGJ5eDlpdVFKbUhjTU1vejNhVUdycEJ3M28iLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.2dlEDhe4nv2htjGF6hdRGz2avTAmH6GzIIDKUxhMxB9pe3mhVV7LVE1CN2fybicZ-KIfv6R9XB2qOdaVx9apSw",
+    "second": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6Im1ZbVgxa3NidXFaSldkZms2bmljREJUOXltVlVXZFdCMGRCQUtCazl5akkiLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.hT-nNlYh528mOWvzo3cMAunBpKqoYCOjQuDYznIMKkU4AuebqxfH6nm5SLebuFV_5hY6yZY8Wext7rQjXw2A4g",
+    "proof": []
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "the tree heads have the same size and different roots"
+}

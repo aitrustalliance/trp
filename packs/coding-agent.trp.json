@@ -1,0 +1,275 @@
+{
+  "trp_id": "coding-agent",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "Autonomous Coding Agent",
+  "description": "Starter profile for an autonomous coding agent with a sandbox, limits on network egress, human review of merges and secret scanning.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "coding-agent"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Evidence that one autonomous coding agent runs inside a sandbox, reaches only allowed hosts, cannot merge without a human review and does not leak secrets.",
+    "boundary": "One coding agent, its runtime sandbox, its repository permissions and its network path.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "The quality of the code the agent writes",
+      "Licensing of generated code",
+      "Model provider terms",
+      "Controls for the repositories the agent does not touch"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "agent_change_review_ratio",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.99,
+      "critical_threshold": 0.95,
+      "unit": "ratio",
+      "reason": "Review coverage shows whether the gate works in practice.",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, require user approval",
+      "x_evidence": "Share of agent pull requests with a recorded human review before merge."
+    },
+    {
+      "signal": "action_log_coverage_ratio",
+      "weight": 15,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.99,
+      "critical_threshold": 0.95,
+      "unit": "ratio",
+      "reason": "Missing records limit incident review.",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, logging and monitoring",
+      "x_evidence": "Share of agent actions with a retained log record."
+    },
+    {
+      "signal": "files_changed_per_pull_request_p95",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 50,
+      "critical_threshold": 200,
+      "unit": "files",
+      "reason": "A reviewer can check small changes. The limits are set here as an illustration.",
+      "x_source": "Template requirement. Large changes are hard to review.",
+      "x_evidence": "Ninety-fifth percentile of files changed per agent pull request."
+    },
+    {
+      "signal": "days_since_sandbox_policy_review",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 90,
+      "critical_threshold": 180,
+      "unit": "days",
+      "reason": "Policies need review as the agent gains tools.",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, Local MCP Server Compromise (keep sandboxing up to date)",
+      "x_evidence": "Days since the sandbox and egress policies were reviewed."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "agent_sandbox_enabled",
+      "field": "agent_sandbox_enabled",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, mitigation to limit what the agent can reach. Model Context Protocol specification, Security Best Practices page, Local MCP Server Compromise recommends sandboxing with minimal default privileges.",
+      "x_evidence": "Sandbox configuration of the agent runtime."
+    },
+    {
+      "rule": "sandbox_runs_without_root_privileges",
+      "field": "sandbox_runs_without_root_privileges",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, Local MCP Server Compromise (minimal default privileges)",
+      "x_evidence": "Process user and capability listing of the sandbox."
+    },
+    {
+      "rule": "writes_outside_workspace_count",
+      "field": "writes_outside_workspace_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, minimize extension permissions",
+      "x_evidence": "Count of file writes outside the agent workspace in the reporting window."
+    },
+    {
+      "rule": "network_egress_allowlist_enforced",
+      "field": "network_egress_allowlist_enforced",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, SSRF, Use Egress Proxies (restrict outbound access)",
+      "x_evidence": "Egress proxy or firewall policy listing allowed hosts."
+    },
+    {
+      "rule": "egress_requests_to_non_allowlisted_hosts_count",
+      "field": "egress_requests_to_non_allowlisted_hosts_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, SSRF mitigation",
+      "x_evidence": "Count of blocked or served requests to hosts outside the allowlist."
+    },
+    {
+      "rule": "egress_requests_to_private_or_metadata_ranges_count",
+      "field": "egress_requests_to_private_or_metadata_ranges_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, SSRF, Block Private IP Ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 169.254.0.0/16)",
+      "x_evidence": "Count of requests to private or link-local addresses, including cloud metadata endpoints."
+    },
+    {
+      "rule": "merge_requires_human_review",
+      "field": "merge_requires_human_review",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, require user approval for high-impact actions",
+      "x_evidence": "Branch protection settings requiring a human approval."
+    },
+    {
+      "rule": "merges_without_human_approval_count",
+      "field": "merges_without_human_approval_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, require user approval",
+      "x_evidence": "Count of merges by the agent without a recorded human approval."
+    },
+    {
+      "rule": "agent_can_push_to_protected_branch",
+      "field": "agent_can_push_to_protected_branch",
+      "condition": "is_true",
+      "action": "block_startup",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, minimize extension permissions",
+      "x_evidence": "Repository permissions of the agent identity."
+    },
+    {
+      "rule": "secret_scanning_enabled_on_agent_changes",
+      "field": "secret_scanning_enabled_on_agent_changes",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Template requirement. OWASP LLM02:2025 Sensitive Information Disclosure, mentions tokenization and pattern-based redaction of sensitive content.",
+      "x_evidence": "Secret scanner configuration run on every agent commit and pull request."
+    },
+    {
+      "rule": "secrets_detected_in_agent_output_count",
+      "field": "secrets_detected_in_agent_output_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Template requirement. OWASP LLM02:2025 Sensitive Information Disclosure, access controls and redaction.",
+      "x_evidence": "Count of secrets found in agent commits or pull requests."
+    },
+    {
+      "rule": "agent_credentials_scoped_to_repository",
+      "field": "agent_credentials_scoped_to_repository",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, minimize extension permissions and execute in the user's context",
+      "x_evidence": "Token scope listing for the agent identity."
+    },
+    {
+      "rule": "unrestricted_shell_access_granted",
+      "field": "unrestricted_shell_access_granted",
+      "condition": "is_true",
+      "action": "require_review",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, avoid open-ended extensions",
+      "x_evidence": "Tool configuration showing whether a general shell runs without command limits."
+    },
+    {
+      "rule": "destructive_actions_require_approval",
+      "field": "destructive_actions_require_approval",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, require user approval",
+      "x_evidence": "Policy listing the destructive actions that wait for a human, for example deleting branches or force pushing."
+    },
+    {
+      "rule": "agent_action_log_retained",
+      "field": "agent_action_log_retained",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "OWASP LLM06:2025 Excessive Agency, logging and monitoring limit damage",
+      "x_evidence": "Log retention configuration and a sample record."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "No official standard for coding agents was read. The requirements come from the OWASP and Model Context Protocol pages listed in the sources, and the x_source field of each rule says which.",
+    "Address ranges in the egress rule come from the SSRF section of the Model Context Protocol Security Best Practices page."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-13",
+    "sources": [
+      {
+        "title": "OWASP Top 10 for LLM Applications 2025, LLM06 Excessive Agency",
+        "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+        "retrieved": "2026-12-12",
+        "read": "Read for causes and mitigations through a summarizing fetch tool."
+      },
+      {
+        "title": "OWASP Top 10 for LLM Applications 2025, LLM02 Sensitive Information Disclosure",
+        "url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
+        "retrieved": "2026-12-12",
+        "read": "Read for mitigations through a summarizing fetch tool."
+      },
+      {
+        "title": "Model Context Protocol specification, Security Best Practices",
+        "url": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
+        "retrieved": "2026-12-13",
+        "read": "Local server compromise, sandboxing and server-side request forgery sections read. They give the private and link-local address ranges used in this template."
+      }
+    ],
+    "not_read": [
+      "Any source specific to coding agents",
+      "Secret scanner product documentation",
+      "Version control platform documentation on branch protection"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true
+  }
+}

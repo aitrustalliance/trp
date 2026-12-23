@@ -19,15 +19,24 @@ Two behaviors are deployment choices, set in the policy.
 - anonymous_callers. When an inbound task carries no authenticated identity, "allow" (the default) runs it and
   records caller_authenticated false, and "refuse" rejects the task.
 
+- The trp-ref extension. A caller that gives the Delegator a profile sends that profile's reference (id, version
+  and digest) in the message metadata under TRP_REF_EXTENSION and activates the extension in the A2A-Extensions
+  header. The remote gate looks the profile up in its own store, checks the digest, and judges the task against
+  it and against its own profile, which is a floor the caller cannot lower. It refuses the task when the digest differs, or when the profile is missing and the caller marked the
+  reference required. The remote gate's receipt names the caller in on_behalf_of.
+
 Every a2a-sdk name used here was read in the source of a2a-sdk 1.3.0, which implements A2A protocol version 1.0.
 adapters/a2a/README.md lists each one and the file it was read in.
 """
 from __future__ import annotations
 
 import contextvars
+import copy
 import hashlib
 import json
+import re
 import sys
+import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -37,6 +46,9 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 import httpx
+from google.protobuf.json_format import MessageToDict
+from typing_extensions import Self
+
 from a2a.client import (
     A2ACardResolver,
     ClientCallContext,
@@ -66,8 +78,6 @@ from a2a.types import (
     Task,
     TaskState,
 )
-from google.protobuf.json_format import MessageToDict
-from typing_extensions import Self
 
 if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from ..gate.trp_gate import (
@@ -79,6 +89,7 @@ if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # install
         Session,
         canonical,
         listed,
+        trp,
         verify_log,
     )
 else:  # run from the source tree
@@ -92,6 +103,7 @@ else:  # run from the source tree
         Session,
         canonical,
         listed,
+        trp,
         verify_log,
     )
 
@@ -99,6 +111,7 @@ __all__ = [
     "DEFAULT_PROFILE",
     "DELEGATE_SPEC",
     "EXTENSION",
+    "TRP_REF_EXTENSION",
     "A2AGate",
     "A2APolicy",
     "CallerIdentity",
@@ -108,18 +121,32 @@ __all__ = [
     "ReceiptContext",
     "ReceiptVerifier",
     "TRPAgentExecutor",
+    "TrpRefOutcome",
     "answer_texts",
     "caller_identity",
     "carried_receipts",
     "check_receipts",
     "make_a2a_gate",
     "origin",
+    "resolve_trp_ref",
+    "trp_ref_of",
+    "valid_trp_ref",
     "verify_log",
 ]
 
 EXTENSION = "urn:trp:a2a:extension:receipts:0.1"
 """The A2A extension URI under which the adapter reads receipts in task metadata and writes the caller in message
 metadata. It matches the extension the TRP Studio agents publish."""
+
+TRP_REF_EXTENSION = "https://aitrustalliance.com/ext/a2a/trp-ref/v1"
+"""The A2A extension URI that carries the caller's TRP profile reference. A caller lists it in the A2A-Extensions
+header and puts {"trp_ref": {id, version, digest}, "required": bool} in the message metadata under this same URI,
+with an optional "delegation" array of delegation grants and "delegation_required" bool (TRP Section 16.3.2).
+An agent lists it in its card under capabilities.extensions."""
+
+TRP_REF_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+TRP_REF_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
+TRP_REF_DIGEST = re.compile(r"^[A-Za-z0-9_-]{43}$")
 
 DEFAULT_PROFILE = Path(__file__).resolve().parent / "profiles" / "a2a-delegation.trp.json"
 RECEIPT_MODES = ("enforce", "warn")
@@ -135,6 +162,7 @@ DELEGATE_SPEC: dict[str, Any] = {"type": "function", "function": {
         "message": {"type": "string", "description": "What the agent should do"}}, "required": ["agent", "message"]}}}
 
 _INBOUND: contextvars.ContextVar[CallerIdentity | None] = contextvars.ContextVar("trp_a2a_inbound", default=None)
+_TRP_REF: contextvars.ContextVar[TrpRefOutcome | None] = contextvars.ContextVar("trp_a2a_trp_ref", default=None)
 _RECEIPTS: contextvars.ContextVar[ReceiptCheck | None] = contextvars.ContextVar("trp_a2a_receipts", default=None)
 
 
@@ -171,6 +199,7 @@ class CallerIdentity:
     authenticated: bool
     principal: str | None = None
     asserted: str | None = None
+    asserted_issuer: str | None = None  # the issuer the message metadata names for the asserted caller
 
     def evidence(self, policy: A2APolicy) -> dict[str, Any]:
         return {"caller_authenticated": self.authenticated, "caller_principal": self.principal,
@@ -178,13 +207,18 @@ class CallerIdentity:
                 "anonymous_caller_refused": not self.authenticated and policy.anonymous_callers == "refuse"}
 
 
-def asserted_caller(message: Message | None) -> str | None:
+def asserted_party(message: Message | None) -> dict[str, Any] | None:
     """The caller a message names under EXTENSION in its metadata, as {"on_behalf_of": {"value": ...}}."""
     if message is None:
         return None
     carried = MessageToDict(message.metadata).get(EXTENSION)
     party = carried.get("on_behalf_of") if isinstance(carried, dict) else None
-    return _short(party.get("value")) if isinstance(party, dict) else None
+    return party if isinstance(party, dict) else None
+
+
+def asserted_caller(message: Message | None) -> str | None:
+    party = asserted_party(message)
+    return _short(party.get("value")) if party else None
 
 
 def caller_identity(context: RequestContext) -> CallerIdentity:
@@ -195,7 +229,157 @@ def caller_identity(context: RequestContext) -> CallerIdentity:
     """
     user = context.call_context.user
     name = _short(user.user_name) if user.is_authenticated else None
-    return CallerIdentity(authenticated=name is not None, principal=name, asserted=asserted_caller(context.message))
+    party = asserted_party(context.message)
+    return CallerIdentity(authenticated=name is not None, principal=name, asserted=asserted_caller(context.message),
+                          asserted_issuer=_short(party.get("issuer")) if party else None)
+
+
+# ------------------------------------------------------------ the caller's profile reference
+
+def _vtr() -> Any:
+    """The VTR reference library, loaded when the first digest is needed."""
+    if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
+        from ..vtr import vtr
+        return vtr
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "vtr" / "tools"))
+    import vtr
+    return vtr
+
+
+def trp_ref_of(profile: Mapping[str, Any]) -> dict[str, str]:
+    """The reference {id, version, digest} of a profile document, with the digest function of vtr/spec.md."""
+    ref: dict[str, str] = _vtr().trp_ref(dict(profile))
+    return ref
+
+
+def valid_trp_ref(ref: object) -> bool:
+    """True when `ref` is exactly {id, version, digest} in the shapes of docs/drafts/wag/trp_ref_claim.schema.json."""
+    return (isinstance(ref, dict) and set(ref) == {"id", "version", "digest"}
+            and all(isinstance(v, str) for v in ref.values())
+            and bool(TRP_REF_ID.match(ref["id"])) and bool(TRP_REF_VERSION.match(ref["version"]))
+            and bool(TRP_REF_DIGEST.match(ref["digest"])))
+
+
+@dataclass(frozen=True)
+class TrpRefOutcome:
+    """What the remote side made of the profile reference an inbound task carried.
+
+    status  absent         the message carried no reference
+            not_activated  the message carried a reference and the caller did not activate the extension
+            applied        the profile was found by id and version and its digest matched
+            mismatch       the profile was found and its digest differs from the reference
+            missing        the remote has no profile with that id and version
+            malformed      the metadata under the extension is not a valid reference
+    """
+
+    status: str = "absent"
+    ref: Mapping[str, Any] | None = None
+    required: bool = False
+    profile: Mapping[str, Any] | None = None  # the stored profile, set only when status is applied
+    problem: str | None = None
+    policy_requires: bool = False  # the remote's own policy requires every task to carry a reference
+    delegation: tuple[str, ...] = ()  # the delegation grants the message carried, root first
+    delegation_status: str = "absent"  # absent, verified or invalid
+    delegation_problem: str | None = None  # the exact reason when delegation_status is invalid
+    delegation_required: bool = False  # the caller marked delegation required
+
+    @property
+    def refused(self) -> bool:
+        if self.delegation_status == "invalid" or (self.delegation_required and self.delegation_status != "verified"):
+            return True
+        if self.status in ("mismatch", "malformed"):
+            return True
+        if self.status in ("missing", "not_activated"):
+            return self.required
+        return self.status == "absent" and self.policy_requires
+
+    def evidence(self) -> dict[str, Any]:
+        return {"trp_ref_refused": self.refused, "caller_trp_ref_status": self.status,
+                "caller_trp_ref": dict(self.ref) if self.ref else None, "caller_trp_ref_required": self.required,
+                "caller_trp_ref_problem": self.problem,
+                "caller_delegation_status": self.delegation_status, "caller_delegation_problem": self.delegation_problem,
+                "caller_delegation_required": self.delegation_required}
+
+
+MAX_GRANTS = 9  # the chain depth limit of vtr/spec.md allows depth_limit 8 at the root, so at most nine grants
+
+
+def _read_grants(value: object, ref: Mapping[str, Any], profile: Mapping[str, Any] | None, policy: A2APolicy,
+                 receipts: Any) -> dict[str, Any]:
+    """The delegation fields of a TrpRefOutcome for the `delegation` member of the extension metadata.
+
+    The shape comes first, an array of one to nine compact JWS strings. The chain check is then check_grants of
+    vtr/tools/vtr.py, the code that `verify-set` runs for a delegate receipt, with the key sets of the policy's
+    `grantor_keys` and the receipt issuer of this gate as delegate. It checks every signature, link, scope, depth
+    limit, validity window and key window or status of the chain, as vtr/spec.md, Delegated Trust, states, and leaves
+    out only the coverage of the scope, which needs the receipt. A failed check gives status invalid with the exact
+    reason, which refuses the task.
+    """
+    if value is None:
+        return {}
+
+    def bad(why: str) -> dict[str, Any]:
+        return {"delegation_status": "invalid", "delegation_problem": why}
+
+    if not isinstance(value, list) or not 1 <= len(value) <= MAX_GRANTS or not all(isinstance(g, str) and g for g in value):
+        return bad(f"delegation is not an array of one to {MAX_GRANTS} compact JWS strings")
+    if profile is None:
+        return bad("the remote has no stored profile for the reference, so the grants cannot be checked")
+    if receipts is None:
+        return bad("this gate signs no receipts, so no grant can name it as delegate")
+    if receipts.subject is None:
+        return bad("this gate has no fixed receipt subject, and a grant names the subject it covers")
+    v = _vtr()
+    keys = policy.grantor_keys
+    checks = {"key_status": policy.grantor_key_status, "now": int(time.time())}
+    try:
+        v.check_grants(list(value), dict(profile), receipts.iss, v.thumbprint(receipts.key.jwk()), receipts.subject, int(time.time()),
+                       keys, mode=receipts.mode, admissions=policy.admissions, checks=checks)
+    except v.VTRError as err:
+        return bad(str(err))
+    return {"delegation": tuple(value), "delegation_status": "verified"}
+
+
+def resolve_trp_ref(context: RequestContext, policy: A2APolicy, receipts: Any = None) -> TrpRefOutcome:
+    """Reads the reference an inbound task carries and looks the profile up in the policy's own store.
+
+    The extension counts only when the caller listed it in the A2A-Extensions header, since an extension the caller
+    did not activate has no effect. A reference with required true that arrives without the header is refused, so a
+    proxy that strips the header cannot turn a required reference into an ignored one.
+
+    The optional `delegation` member carries the grants that give this agent a delegated part of the caller's
+    profile, and `delegation_required` marks them required. `receipts` is the gate's ReceiptIssuer, whose `iss` is the
+    delegate and whose key and subject the receipts under the grants use. The gate checks the grants as _read_grants
+    states, and a grant that fails refuses the task, as does a required delegation that is absent or fails.
+    """
+    need = policy.require_trp_ref
+    carried = MessageToDict(context.message.metadata).get(TRP_REF_EXTENSION) if context.message is not None else None
+    if carried is None:
+        return TrpRefOutcome(policy_requires=need)
+    if (not isinstance(carried, dict) or set(carried) - {"trp_ref", "required", "delegation", "delegation_required"}
+            or not isinstance(carried.get("required", False), bool) or not isinstance(carried.get("delegation_required", False), bool)):
+        return TrpRefOutcome("malformed", problem="the metadata under the extension is not {trp_ref, required, delegation, delegation_required}",
+                             policy_requires=need)
+    required = bool(carried.get("required", False))
+    d_required = bool(carried.get("delegation_required", False))
+    ref = carried.get("trp_ref")
+    if not valid_trp_ref(ref):
+        return TrpRefOutcome("malformed", required=required, problem="trp_ref is not {id, version, digest} in the schema's shapes",
+                             policy_requires=need, delegation_required=d_required)
+    if TRP_REF_EXTENSION not in context.requested_extensions:
+        return TrpRefOutcome("not_activated", ref=ref, required=required, policy_requires=need, delegation_required=d_required,
+                             problem="the caller did not list the extension in the A2A-Extensions header")
+    stored = policy.trp_profiles.get((ref["id"], ref["version"]))
+    if stored is None:
+        return TrpRefOutcome("missing", ref=ref, required=required, policy_requires=need, delegation_required=d_required,
+                             problem=f"no profile {ref['id']} {ref['version']} in the remote's store",
+                             **_read_grants(carried.get("delegation"), ref, None, policy, receipts))
+    if trp_ref_of(stored)["digest"] != ref["digest"]:
+        return TrpRefOutcome("mismatch", ref=ref, required=required, policy_requires=need, delegation_required=d_required,
+                             problem=f"the digest of the stored {ref['id']} {ref['version']} differs from the reference",
+                             **_read_grants(carried.get("delegation"), ref, None, policy, receipts))
+    return TrpRefOutcome("applied", ref=ref, required=required, profile=stored, policy_requires=need, delegation_required=d_required,
+                         **_read_grants(carried.get("delegation"), ref, stored, policy, receipts))
 
 
 # ------------------------------------------------------------ receipts a remote agent returns
@@ -209,6 +393,10 @@ class ReceiptContext:
     caller: str  # this agent's id, which the delegation named in on_behalf_of
     issuer: str | None  # the issuer the remote's card names in the extension parameters, or None
     card_params: Mapping[str, Any]  # every parameter the card gives the extension
+    sent_trp_ref: Mapping[str, Any] | None = None  # the reference the delegation sent, or None when it sent none
+    sent_profile: Mapping[str, Any] | None = None  # the profile that reference names, which the caller holds
+    trp_ref_required: bool = False  # the delegation marked the reference required
+    sent_delegation: tuple[str, ...] = ()  # the delegation grants the delegation sent with the reference, root first
 
 
 ReceiptVerifier = Callable[[str, ReceiptContext], "str | None"]
@@ -285,6 +473,12 @@ class A2APolicy(Policy):
     require_receipts    agent addresses whose results must carry verified receipts even when the card lists none
     inbound_tool        the name the gate judges each inbound task as, default "a2a_task", kind read
     anonymous_callers   "allow" (default) runs a task with no authenticated caller, "refuse" rejects it
+    trp_profiles        profile files, or directories of *.json profile files, the remote looks caller references up in
+    require_trp_ref     false (default) runs a task that carries no reference, true refuses it
+    grantor_keys        {iss: key set} for each delegation grantor, a JWKS object or a path to a JWKS file, used to check the
+                        grants an inbound task carries
+    admissions          admission statements, an array of compact JWS, for a caller profile that pins trust_anchors
+    grantor_key_status  {iss: compact JWS} signed key status lists for the grantors
     """
 
     def __init__(self, raw: Mapping[str, Any], base: Path) -> None:
@@ -310,6 +504,51 @@ class A2APolicy(Policy):
         self.anonymous_callers = raw.get("anonymous_callers", "allow")
         if self.anonymous_callers not in ANONYMOUS_CALLERS:
             raise ValueError(f"anonymous_callers must be one of {list(ANONYMOUS_CALLERS)}")
+        self.require_trp_ref = raw.get("require_trp_ref", False)
+        if not isinstance(self.require_trp_ref, bool):
+            raise ValueError("require_trp_ref must be true or false")  # noqa: TRY004
+        self.trp_profiles = self._load_profiles(raw.get("trp_profiles", []), base)
+        self.grantor_keys: dict[str, Any] = {}
+        grantors = raw.get("grantor_keys", {})
+        if not isinstance(grantors, dict):
+            raise ValueError("grantor_keys must map each grantor to a key set")  # noqa: TRY004
+        for grantor, keys in grantors.items():
+            if isinstance(keys, str):
+                keys = json.loads((base / keys).read_text(encoding="utf-8"))
+            if not isinstance(keys, dict) or not isinstance(keys.get("keys"), list):
+                raise ValueError(f"grantor_keys: {grantor} needs a key set with a keys array")
+            self.grantor_keys[grantor] = keys
+        self.admissions = raw.get("admissions", [])
+        if not isinstance(self.admissions, list) or not all(isinstance(x, str) for x in self.admissions):
+            raise ValueError("admissions must be an array of compact JWS")
+        self.grantor_key_status = raw.get("grantor_key_status", {})
+        if not isinstance(self.grantor_key_status, dict) or not all(isinstance(x, str) for x in self.grantor_key_status.values()):
+            raise ValueError("grantor_key_status must map each grantor to a compact JWS")
+
+    @staticmethod
+    def _load_profiles(entries: object, base: Path) -> dict[tuple[str, str], Mapping[str, Any]]:
+        """The profiles of `trp_profiles` by (trp_id, version). Two files with one id and version must be identical."""
+        if not isinstance(entries, list) or not all(isinstance(e, str) for e in entries):
+            raise ValueError("trp_profiles must be a list of file or directory paths")
+        files: list[Path] = []
+        for e in entries:
+            path = (base / e).resolve()
+            if path.is_dir():
+                files.extend(sorted(path.glob("*.json")))
+            elif path.is_file():
+                files.append(path)
+            else:
+                raise ValueError(f"trp_profiles: {e} is not a file or a directory")
+        store: dict[tuple[str, str], Mapping[str, Any]] = {}
+        for f in files:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+            if not isinstance(doc, dict) or not isinstance(doc.get("trp_id"), str) or not isinstance(doc.get("version"), str):
+                raise ValueError(f"trp_profiles: {f.name} is not a TRP profile with trp_id and version")  # noqa: TRY004
+            key = (doc["trp_id"], doc["version"])
+            if key in store and canonical(store[key]) != canonical(doc):
+                raise ValueError(f"trp_profiles: two different files hold {key[0]} {key[1]}")
+            store[key] = doc
+        return store
 
     @staticmethod
     def _origins(values: list[object], key: str) -> set[str]:
@@ -343,7 +582,7 @@ class A2AGate(Gate):
 
     For a delegate tool the agent's address alone decides the unapproved_destination rule, by its origin, because
     the message goes only to that agent. Addresses written inside the message are the remote agent's business, and
-    its own gate judges what it fetches. Every call and result carries the two A2A rule fields of the
+    its own gate judges what it fetches. Every call and result carries the A2A rule fields of the
     a2a-delegation profile, so neither rule is ever inconclusive.
     """
 
@@ -361,6 +600,8 @@ class A2AGate(Gate):
             facts["urls"] = [origin(u) or u for u in dest]
         identity = _INBOUND.get()
         ev.update(identity.evidence(self.policy) if identity else {"anonymous_caller_refused": False})
+        ref = _TRP_REF.get()
+        ev.update(ref.evidence() if ref else {"trp_ref_refused": False})
         ev["unverified_receipts_refused"] = False
         return ev, facts
 
@@ -372,20 +613,43 @@ class A2AGate(Gate):
         else:
             ev["unverified_receipts_refused"] = False
         ev["anonymous_caller_refused"] = False
+        ev["trp_ref_refused"] = False
         return ev, facts
+
+    def with_profile(self, profile_raw: Mapping[str, Any]) -> A2AGate:
+        """A gate with this gate's policy, session, decision log and receipt signer that judges against `profile_raw`.
+        Its receipts name that profile in trp_ref."""
+        other = copy.copy(self)
+        other.profile_raw = dict(profile_raw)
+        other.profile = trp.profile_from_dict(other.profile_raw, source=str(profile_raw.get("trp_id")))
+        return other
 
     def check_delegation(self, args: dict[str, Any], call_id: str | None = None, tool: str = "delegate") -> Decision:
         """Judges one delegation before the message leaves. The message is sent only when the decision is allowed."""
         return cast(Decision, self.check_call(tool, args, call_id=call_id))  # type: ignore[no-untyped-call]
 
-    def check_inbound(self, text: str, identity: CallerIdentity, call_id: str | None = None) -> Decision:
-        """Judges one inbound task before the agent runs it. The task runs only when the decision is allowed."""
-        token = _INBOUND.set(identity)
+    def check_inbound(self, text: str, identity: CallerIdentity, call_id: str | None = None,
+                      trp_ref: TrpRefOutcome | None = None) -> Decision:
+        """Judges one inbound task before the agent runs it. The task runs only when the decision is allowed.
+
+        This gate's own profile always judges the task, and it is the floor. When the caller's reference resolved
+        (`trp_ref.status` applied) the caller's profile judges it too. Either decision can refuse, so the outcome
+        is the more restrictive of the two and a hard stop in either is a hard stop. Each evaluated profile has its
+        own log line and its own receipt, since a receipt names one profile in trp_ref. The decision returned is the
+        floor's when the floor refuses, and the caller profile's otherwise."""
+        ref = trp_ref or TrpRefOutcome(policy_requires=self.policy.require_trp_ref)
+        t1, t2 = _INBOUND.set(identity), _TRP_REF.set(ref)
         try:
             args = {"message": text, "caller": identity.principal or identity.asserted}
-            return cast(Decision, self.check_call(self.policy.inbound_tool, args, call_id=call_id))  # type: ignore[no-untyped-call]
+            tool = self.policy.inbound_tool
+            base = cast(Decision, self.check_call(tool, args, call_id=call_id))  # type: ignore[no-untyped-call]
+            if ref.profile is None:
+                return base
+            own = cast(Decision, self.with_profile(ref.profile).check_call(tool, args, call_id=call_id))  # type: ignore[no-untyped-call]
+            return base if not base.allowed else own
         finally:
-            _INBOUND.reset(token)
+            _TRP_REF.reset(t2)
+            _INBOUND.reset(t1)
 
     def check_answer(self, call: Decision, texts: list[str], failed: bool, receipts: ReceiptCheck) -> Decision:
         """Judges a remote agent's answer to an allowed delegation, with the receipt check as evidence."""
@@ -396,6 +660,26 @@ class A2AGate(Gate):
             _RECEIPTS.reset(token)
 
 
+def inbound_claims(rec: Mapping[str, Any], args: Mapping[str, Any], state: Mapping[str, Any]) -> dict[str, Any]:
+    """The optional VTR claims the gate adds to the receipt of an inbound decision, which is on_behalf_of naming the
+    caller the message asserts. The receipt for the caller's own profile also carries `grant_digest`, the digest of the
+    last grant the message brought, when the grants passed the shape checks. An authenticated caller's name stays in the decision log. Outside an inbound decision
+    it adds nothing."""
+    identity = _INBOUND.get()
+    if identity is None or not identity.asserted:
+        return {}
+    party = {"scheme": "uri", "value": identity.asserted}
+    if identity.asserted_issuer:
+        party["issuer"] = identity.asserted_issuer
+    out: dict[str, Any] = {"on_behalf_of": party}
+    ref = _TRP_REF.get()
+    profile = rec.get("profile") or {}
+    if (ref is not None and ref.delegation_status == "verified" and ref.ref is not None
+            and (profile.get("trp_id"), profile.get("version")) == (ref.ref["id"], ref.ref["version"])):
+        out["grant_digest"] = _vtr().digest(json.loads(_vtr().unb64u(ref.delegation[-1].split(".")[1])))
+    return out
+
+
 def make_a2a_gate(policy: str | Path | Mapping[str, Any], session: str | Path | None = None, log: str | Path | None = None,
                   profile: str | Path | None = None, source: str = "a2a", receipts: str | Path | None = None,
                   receipt_key: str | Path | None = None, issuer: str = "urn:trp:gate", subject: str | None = None) -> A2AGate:
@@ -403,7 +687,7 @@ def make_a2a_gate(policy: str | Path | Mapping[str, Any], session: str | Path | 
     The default profile is adapters/a2a/profiles/a2a-delegation.trp.json. With receipts and receipt_key the gate also
     signs a Verifiable Trust Receipt for every decision, with `issuer` as iss and `subject` as sub when given."""
     pol = A2APolicy.from_file(policy) if isinstance(policy, (str, Path)) else A2APolicy(policy, Path.cwd())
-    signer = ReceiptIssuer(receipt_key, issuer, receipts, subject=subject) if receipts else None
+    signer = ReceiptIssuer(receipt_key, issuer, receipts, subject=subject, claims=inbound_claims) if receipts else None
     return A2AGate(profile or DEFAULT_PROFILE, pol, Session(session), DecisionLog(log), source=source, receipts=signer)
 
 
@@ -470,13 +754,33 @@ class Delegator:
     `http` is an httpx.AsyncClient to send through, for TLS (Transport Layer Security) settings or tests. Without one
     the Delegator opens its own and closes it on exit. `interceptors` go to the a2a-sdk client, for example an
     AuthInterceptor that attaches the credentials the remote's card asks for. `verifier` checks returned receipts.
+    `delegations` maps an agent address to the delegation grants, root first, that the Delegator sends to that agent
+    with the profile reference. The remote gate checks the chain against its policy's grantor keys and refuses the
+    task when a grant fails. `delegation_required` makes the remote refuse the task when it verifies no chain. The
+    remote agent signs a receipt that names the last grant, and `verifier` checks the chain again.
     """
 
     def __init__(self, gate: A2AGate, agent_id: str, *, issuer: str | None = None, tool: str = "delegate",
                  verifier: ReceiptVerifier | None = None, http: httpx.AsyncClient | None = None,
-                 interceptors: Sequence[ClientCallInterceptor] = (), timeout: float = 300.0) -> None:
+                 interceptors: Sequence[ClientCallInterceptor] = (), timeout: float = 300.0,
+                 trp_profile: Mapping[str, Any] | None = None, trp_ref_required: bool = False,
+                 delegations: Mapping[str, Sequence[str]] | None = None, delegation_required: bool = False) -> None:
         if tool not in gate.policy.delegate_tools:
             raise ValueError(f"{tool} is not one of the policy's delegate_tools")
+        if trp_ref_required and trp_profile is None:
+            raise ValueError("trp_ref_required needs a trp_profile to name")
+        self.trp_profile = dict(trp_profile) if trp_profile is not None else None
+        self.trp_ref: dict[str, str] | None = trp_ref_of(self.trp_profile) if self.trp_profile is not None else None
+        self.trp_ref_required = trp_ref_required
+        if (delegations or delegation_required) and trp_profile is None:
+            raise ValueError("delegations need a trp_profile, since each grant names the profile reference")
+        self.delegation_required = delegation_required
+        self.delegations: dict[str, tuple[str, ...]] = {}
+        for address, grants in (delegations or {}).items():
+            o = origin(address)
+            if o is None or isinstance(grants, str) or not grants or not all(isinstance(g, str) and g for g in grants):
+                raise ValueError("delegations maps an http or https address to a non-empty sequence of compact JWS grants")
+            self.delegations[o] = tuple(grants)
         self.gate, self.agent_id, self.issuer, self.tool = gate, agent_id, issuer, tool
         self.verifier, self.timeout = verifier, timeout
         self.interceptors = list(interceptors)
@@ -513,12 +817,19 @@ class Delegator:
             self._cards[o] = card
         return self._cards[o]
 
-    def _outgoing(self, text: str, steps: int) -> Message:
+    def _outgoing(self, text: str, steps: int, send_ref: bool = False) -> Message:
         caller: dict[str, Any] = {"scheme": "uri", "value": self.agent_id}
         if self.issuer:
             caller["issuer"] = self.issuer
-        return Message(role=Role.ROLE_USER, message_id=str(uuid.uuid4()), parts=[Part(text=text)],
-                       metadata={EXTENSION: {"on_behalf_of": caller, "steps": steps}})
+        metadata: dict[str, Any] = {EXTENSION: {"on_behalf_of": caller, "steps": steps}}
+        if send_ref and self.trp_ref is not None:
+            metadata[TRP_REF_EXTENSION] = {"trp_ref": dict(self.trp_ref), "required": self.trp_ref_required}
+        return Message(role=Role.ROLE_USER, message_id=str(uuid.uuid4()), parts=[Part(text=text)], metadata=metadata)
+
+    def _grants_for(self, address: str, send_ref: bool) -> tuple[str, ...]:
+        """The grants to send to `address`. They travel only with the reference they name."""
+        o = origin(address)
+        return self.delegations.get(o, ()) if send_ref and self.trp_ref is not None and o is not None else ()
 
     async def __call__(self, args: Mapping[str, Any] | object, call_id: str | None = None) -> DelegationResult:
         args = dict(args) if isinstance(args, Mapping) else {"input": args}
@@ -528,6 +839,9 @@ class Delegator:
         url_arg = self.gate.policy.url_args(self.tool)[0]
         address, text = args.get(url_arg), args.get("message")
         params: dict[str, Any] = {}
+        warnings: list[str] = []
+        send_ref = False
+        sent_grants: tuple[str, ...] = ()
         expected = False
         task: Task | None = None
         reply: Message | None = None
@@ -538,10 +852,28 @@ class Delegator:
             ext = find_extension_by_uri(card, EXTENSION)
             params = MessageToDict(ext.params) if ext is not None else {}
             expected = ext is not None or self.gate.policy.receipts_required(address)
-            service = ServiceParametersFactory.create([with_a2a_extensions([EXTENSION])]) if expected else {}
+            listed_ref = find_extension_by_uri(card, TRP_REF_EXTENSION)
+            if listed_ref is not None and listed_ref.required and self.trp_ref is None:
+                raise PermissionError(f"the card of {origin(address)} requires the trp-ref extension and this Delegator has no trp_profile, so nothing was sent")
+            send_ref = self.trp_ref is not None and listed_ref is not None
+            if self.trp_ref is not None and listed_ref is None:
+                if self.trp_ref_required:
+                    raise PermissionError(f"the card of {origin(address)} does not list the trp-ref extension and the reference is required, so nothing was sent")
+                warnings.append(f"The card of {origin(address)} does not list the trp-ref extension, so the profile reference was not sent.")
+            wanted = ([EXTENSION] if expected else []) + ([TRP_REF_EXTENSION] if send_ref else [])
+            service = ServiceParametersFactory.create([with_a2a_extensions(wanted)]) if wanted else {}
             client = ClientFactory(ClientConfig(streaming=False, httpx_client=self.http)).create(card, interceptors=self.interceptors)
             try:
-                request = SendMessageRequest(message=self._outgoing(text, int(d.record["evidence"]["steps_per_task"])))
+                message = self._outgoing(text, int(d.record["evidence"]["steps_per_task"]), send_ref)
+                sent_grants = self._grants_for(address, send_ref)
+                if (sent_grants or (send_ref and self.delegation_required)) and TRP_REF_EXTENSION in message.metadata:
+                    extra: dict[str, Any] = {"delegation": list(sent_grants)} if sent_grants else {}
+                    if self.delegation_required:
+                        extra["delegation_required"] = True
+                    message.metadata.update({TRP_REF_EXTENSION: {**MessageToDict(message.metadata)[TRP_REF_EXTENSION], **extra}})
+                else:
+                    sent_grants = ()
+                request = SendMessageRequest(message=message)
                 context = ClientCallContext(timeout=self.timeout, service_parameters=service)
                 async for event in client.send_message(request, context=context):
                     if event.HasField("task"):
@@ -553,17 +885,19 @@ class Delegator:
         except Exception as err:  # noqa: BLE001  the model reads why the delegation failed
             out = f"Delegation failed. {type(err).__name__} {err}"
             r = self.gate.check_answer(d, [out], failed=True, receipts=ReceiptCheck(expected=expected))
-            return DelegationResult(text=r.reason if r.withheld else out, call=d, result=r, receipts=ReceiptCheck(expected=expected))
+            return DelegationResult(text=r.reason if r.withheld else out, call=d, result=r, receipts=ReceiptCheck(expected=expected), warnings=warnings)
 
         visible, scanned = answer_texts(task, reply)
         failed = (task is None and reply is None) or (task is not None and task.status.state in FAILED_STATES)
         o = origin(address) or address
         task_id = task.id if task is not None else (reply.task_id if reply is not None else "")
         rctx = ReceiptContext(agent=o, task_id=task_id, caller=self.agent_id,
-                              issuer=params.get("issuer") if isinstance(params.get("issuer"), str) else None, card_params=params)
+                              issuer=params.get("issuer") if isinstance(params.get("issuer"), str) else None, card_params=params,
+                              sent_trp_ref=self.trp_ref if send_ref else None,
+                              sent_profile=self.trp_profile if send_ref else None, trp_ref_required=send_ref and self.trp_ref_required,
+                              sent_delegation=sent_grants)
         check = check_receipts(carried_receipts(task), rctx, self.verifier, expected)
         r = self.gate.check_answer(d, scanned, failed=failed, receipts=check)
-        warnings = []
         if check.verified is False and self.gate.policy.receipt_mode == "warn":
             warnings.append(f"The receipts from {o} were not verified, and receipt_mode warn passed the answer. {check.problem}")
         if r.withheld:
@@ -594,7 +928,9 @@ class TRPAgentExecutor(AgentExecutor):
         return self._gate if isinstance(self._gate, A2AGate) else self._gate(context)
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
-        d = self.gate_for(context).check_inbound(context.get_user_input(), caller_identity(context), call_id=context.task_id)
+        gate = self.gate_for(context)
+        d = gate.check_inbound(context.get_user_input(), caller_identity(context), call_id=context.task_id,
+                               trp_ref=resolve_trp_ref(context, gate.policy, gate.receipts))
         self.decisions.append(d)
         if d.allowed:
             await self.inner.execute(context, event_queue)

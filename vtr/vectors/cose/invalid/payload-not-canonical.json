@@ -1,0 +1,22 @@
+{
+  "description": "The payload is the same claims with extra spaces",
+  "input": "0oRYb6QBKANwYXBwbGljYXRpb24vanNvbgRYIN6gUBXmGYxtRAB9ajhI4DnjrSne5C0yiC_MJSm8dZWID6IBeB1odHRwczovL2V2YWx1YXRvci5leGFtcGxlLmNvbQJzdXJuOmV4YW1wbGU6Y2VsbDowMaBZBNR7ImNvdmVyYWdlIjogMS4wLCAiZXZhbHVhdG9yIjogeyJpbXBsZW1lbnRhdGlvbiI6ICJ0cnAtcmVmZXJlbmNlLXB5dGhvbiIsICJzcGVjX3ZlcnNpb24iOiAiMC41IiwgInZlcnNpb24iOiAiMC44LjAifSwgImV2aWRlbmNlX2RpZ2VzdCI6ICI2RWdnUnFUZ2RDWlFoaDVzT2RjQ2stbThRN1dXb1o5LXI1cWhBM3VKM1JVIiwgImlhdCI6IDE3OTcxNzcwNTIsICJpc3MiOiAiaHR0cHM6Ly9ldmFsdWF0b3IuZXhhbXBsZS5jb20iLCAia2luZCI6ICJldmFsdWF0aW9uIiwgIm1vZGUiOiAiZW5mb3JjZWQiLCAicmVzdWx0X2RpZ2VzdCI6ICJfOEoxemhHNlF1ZjIySk1PcXFuVkdjZGFDOVR3VVp1ZzJYNGdBRmRaN0NrIiwgInJlc3VsdHMiOiBbeyJjbGF1c2UiOiAicnVsZTpjcml0aWNhbF9kYXRhX3F1YWxpdHkiLCAib3V0Y29tZSI6ICJzYXRpc2ZpZWQifSwgeyJjbGF1c2UiOiAicnVsZTplc3RvcF9hY3RpdmUiLCAib3V0Y29tZSI6ICJzYXRpc2ZpZWQifSwgeyJjbGF1c2UiOiAicnVsZTpodW1hbl9pbl9leGNsdXNpb25fem9uZSIsICJvdXRjb21lIjogInNhdGlzZmllZCJ9LCB7ImNsYXVzZSI6ICJydWxlOnNhZmV0eV9jZXJ0aWZpY2F0aW9uX2V4cGlyZWQiLCAib3V0Y29tZSI6ICJzYXRpc2ZpZWQifSwgeyJjbGF1c2UiOiAic2lnbmFsOmRhdGFfcXVhbGl0eSIsICJvdXRjb21lIjogInNhdGlzZmllZCJ9LCB7ImNsYXVzZSI6ICJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsICJvdXRjb21lIjogInNhdGlzZmllZCJ9LCB7ImNsYXVzZSI6ICJzaWduYWw6bW9kZWxfY29uZmlkZW5jZSIsICJvdXRjb21lIjogInNhdGlzZmllZCJ9LCB7ImNsYXVzZSI6ICJzaWduYWw6cm9ib3Rfc3BlZWRfbW1fcyIsICJvdXRjb21lIjogInNhdGlzZmllZCJ9LCB7ImNsYXVzZSI6ICJzaWduYWw6dGVtcGVyYXR1cmVfQyIsICJvdXRjb21lIjogInNhdGlzZmllZCJ9LCB7ImNsYXVzZSI6ICJzaWduYWw6dmlicmF0aW9uX3Jtc19nIiwgIm91dGNvbWUiOiAic2F0aXNmaWVkIn1dLCAic3RhbmRpbmciOiB7ImJhbmQiOiAiZ29vZCIsICJyZXNwb25zZSI6ICJmdWxsIiwgInJlc3VsdCI6ICJtZWV0cyJ9LCAic3ViIjogInVybjpleGFtcGxlOmNlbGw6MDEiLCAidHJwX3JlZiI6IHsiZGlnZXN0IjogInRJZ1NRM08zeEdEUG9Mb2U4d3lHckwwZEFRbjdXalRjT3lZTkpMQUF2dnciLCAiaWQiOiAibWFudWZhY3R1cmluZy1zYWZldHkiLCAidmVyc2lvbiI6ICIxLjAuMCJ9LCAidnRyX3ZlcnNpb24iOiAiMC42In1YQDKbbAWQTjg69-zn6yFXKQkoYSlzY0RVcft-cMfOhMaLGQxQPQN-JxEECGbf3jUKRZMo68_VQNWuRvREz2umvQY",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "header or payload is not in RFC 8785 canonical form"
+}

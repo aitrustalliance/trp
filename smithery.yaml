@@ -1,0 +1,11 @@
+# Copyright 2026 The TRP Authors
+# SPDX-License-Identifier: Apache-2.0
+# Smithery stdio deployment file for the TRP tools server. The keys follow https://smithery.ai/docs/config/smithery.yaml
+# and the Dockerfile in this directory starts the server. See docs/LISTINGS.md for what is unverified.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties: {}
+  commandFunction: |-
+    (config) => ({ command: 'trp-mcp-server', args: [], env: {} })

@@ -1,0 +1,31 @@
+{
+  "description": "Test data. No receipt at all is never a pass.",
+  "profile": "profile-open.json",
+  "keys_without": null,
+  "policy": {
+    "subject": "urn:example:service:claims-assistant",
+    "now": 1793800000
+  },
+  "receipts": [],
+  "expect": {
+    "result": "incomplete",
+    "parties": {},
+    "receipts": []
+  },
+  "output": {
+    "result": "incomplete",
+    "complete": false,
+    "consistent": true,
+    "fresh": true,
+    "profile": {
+      "id": "multi-party-owner",
+      "version": "1.0.0",
+      "digest": "UHq7q5Y40GkVcDRlSpisFN2L7u_aOcjANnaMRpROpNU"
+    },
+    "subject": "urn:example:service:claims-assistant",
+    "verified_at": 1793800000,
+    "max_receipt_age": null,
+    "parties": [],
+    "receipts": []
+  }
+}

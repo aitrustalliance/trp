@@ -1,0 +1,152 @@
+{
+  "description": "The conformance classes of TRP Section 16.1, with the tests that prove each one. tests/multi_party_check.py checks this file against the specification.",
+  "spec_version": "0.8",
+  "classes": [
+    {
+      "name": "owner",
+      "id": "urn:trp:class:owner",
+      "title": "Profile author (owner)",
+      "returns_receipts": false,
+      "receipts": false,
+      "tests": [
+        {
+          "path": "tests/run_conformance.py",
+          "proves": "Every profile the owner publishes passes the schema and both evaluators, and every invalid or refused profile is refused"
+        },
+        {
+          "path": "tests/packs_check.py",
+          "proves": "A profile that refines a pack with extends resolves to the same profile in both evaluators"
+        },
+        {
+          "path": "tests/profiles/valid/required-parties.json",
+          "proves": "A valid use of required_parties and max_receipt_age"
+        },
+        {
+          "path": "tests/profiles/refused/required-party-not-accepted.json",
+          "proves": "A required party outside accepted_sources is refused"
+        },
+        {
+          "path": "tests/delegation_check.py",
+          "proves": "A profile that lists trust_anchors validates in both evaluators and a trust anchor chain admits an issuer only from a pinned key"
+        }
+      ]
+    },
+    {
+      "name": "evidence-provider",
+      "id": "urn:trp:class:evidence-provider",
+      "title": "Evidence provider",
+      "returns_receipts": false,
+      "receipts": false,
+      "tests": [
+        {
+          "path": "tests/scored_signal_types_check.py",
+          "proves": "A value of the wrong type is never scored and counts as missing"
+        },
+        {
+          "path": "tests/multi_party_check.py",
+          "proves": "A foreign receipt the provider supplies sets fields only after it verifies, and a value the provider writes for a mapped field is removed"
+        },
+        {
+          "path": "tests/multi_party/foreign/provider-value-removed.json",
+          "proves": "A provider value cannot stand in for a refused source"
+        }
+      ]
+    },
+    {
+      "name": "evaluation-source",
+      "id": "urn:trp:class:evaluation-source",
+      "title": "Evaluation source",
+      "returns_receipts": false,
+      "receipts": false,
+      "tests": [
+        {
+          "path": "tests/run_conformance.py",
+          "proves": "The band, the response and the inconclusive outcomes follow Sections 3.3, 3.4 and 3.8 on every evidence case"
+        },
+        {
+          "path": "tests/cross_evaluator_check.py",
+          "proves": "An implementation returns the reference output member for member"
+        },
+        {
+          "path": "tests/multi_party_check.py",
+          "proves": "Evidence from foreign receipts reaches the evaluation only after each check passes"
+        }
+      ]
+    },
+    {
+      "name": "receipt-issuer",
+      "id": "urn:trp:class:receipt-issuer",
+      "title": "Receipt issuer",
+      "returns_receipts": true,
+      "receipts": true,
+      "tests": [
+        {
+          "path": "tests/vtr_check.py",
+          "proves": "Every receipt the issuer signs passes Verification in both reference verifiers"
+        },
+        {
+          "path": "tests/accepted_sources_check.py",
+          "proves": "The issuer's identifier and key match an accepted_sources entry"
+        },
+        {
+          "path": "tests/multi_party/sets/chain-intact.json",
+          "proves": "Several receipts for one subject form one prev chain"
+        },
+        {
+          "path": "tests/delegation_check.py",
+          "proves": "A delegate receipt names the grant that passes work to it and covers the scope the grant names"
+        }
+      ]
+    },
+    {
+      "name": "relying-party",
+      "id": "urn:trp:class:relying-party",
+      "title": "Relying party (verifier)",
+      "returns_receipts": false,
+      "receipts": true,
+      "tests": [
+        {
+          "path": "tests/vtr_check.py",
+          "proves": "The verifier returns the expected result and reason for every vector in vtr/vectors"
+        },
+        {
+          "path": "tests/accepted_sources_check.py",
+          "proves": "The verifier refuses an unlisted issuer or key"
+        },
+        {
+          "path": "tests/multi_party_check.py",
+          "proves": "The verifier returns the expected result object for every receipt set vector"
+        },
+        {
+          "path": "tests/delegation_check.py",
+          "proves": "A receipt is refused with its exact reason when a delegation chain widens a scope, expires, exceeds its depth or has a missing link, or when no pinned anchor admits the issuer"
+        }
+      ]
+    },
+    {
+      "name": "intermediary",
+      "id": "urn:trp:class:intermediary",
+      "title": "Intermediary",
+      "returns_receipts": true,
+      "receipts": true,
+      "tests": [
+        {
+          "path": "tests/a2a_check.py",
+          "proves": "The caller forwards the owner's profile reference and the delegate judges against it"
+        },
+        {
+          "path": "tests/multi_party/sets/intermediary-missing-delegate.json",
+          "proves": "A set that lacks the delegate's receipt never meets the profile"
+        },
+        {
+          "path": "tests/multi_party/sets/intermediary-complete.json",
+          "proves": "The delegate's receipt passed on unchanged completes the set"
+        },
+        {
+          "path": "tests/delegation_check.py",
+          "proves": "A grant passes on a scope that is a subset of the scope the intermediary received, with a smaller depth limit and an expiry no later than its own"
+        }
+      ]
+    }
+  ]
+}

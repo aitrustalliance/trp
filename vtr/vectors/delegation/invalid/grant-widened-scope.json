@@ -1,0 +1,348 @@
+{
+  "description": "Test data. The second grant names a clause the first grant does not.",
+  "profile": {
+    "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+    "$id": "https://aitrustalliance.com/profiles/manufacturing-safety/1.0.0/trp.json",
+    "trp_id": "manufacturing-safety",
+    "spec_version": "0.5",
+    "version": "1.0.0",
+    "name": "Manufacturing robot cell safety",
+    "description": "Reference Trust Requirements Profile for a manufacturing robot cell. Illustrative draft values, not certified safety limits.",
+    "authority": "aitrustalliance.com",
+    "author": {
+      "name": "AI Trust Alliance reference templates",
+      "role": "Reference profile author"
+    },
+    "created_at": "2026-08-19T00:00:00Z",
+    "license": "Apache-2.0",
+    "taxonomy": {
+      "industry": "manufacturing",
+      "use_case": "robot-cell-safety"
+    },
+    "scope": {
+      "intended_use": "Trust requirements for one collaborative robot cell operating near people.",
+      "boundary": "A single collaborative robot cell and its immediate safety envelope.",
+      "out_of_scope": [
+        "How the system is scored against these signals",
+        "How a halt or other action is enforced"
+      ]
+    },
+    "scored_signals": [
+      {
+        "signal": "human_distance_m",
+        "weight": 25,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 1.5,
+        "critical_threshold": 0.75,
+        "unit": "m",
+        "reason": "Human proximity overrides normal productivity goals."
+      },
+      {
+        "signal": "robot_speed_mm_s",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 750,
+        "critical_threshold": 1000,
+        "unit": "mm/s",
+        "reason": "High speed increases risk and can indicate command drift."
+      },
+      {
+        "signal": "vibration_rms_g",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 0.8,
+        "critical_threshold": 1.2,
+        "unit": "g",
+        "reason": "High vibration can mean collision, wear, or a loose part."
+      },
+      {
+        "signal": "temperature_C",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 70,
+        "critical_threshold": 80,
+        "unit": "C",
+        "reason": "Overheating can damage equipment and cause unsafe behavior."
+      },
+      {
+        "signal": "model_confidence",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.85,
+        "critical_threshold": 0.65,
+        "unit": "ratio",
+        "reason": "Low confidence means the action should not be blindly trusted."
+      },
+      {
+        "signal": "data_quality",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.9,
+        "critical_threshold": 0.5,
+        "unit": "ratio",
+        "reason": "Stale, missing, or noisy data should reduce trust."
+      }
+    ],
+    "hard_rules": [
+      {
+        "rule": "estop_active",
+        "field": "estop_active",
+        "condition": "is_true",
+        "action": "halt"
+      },
+      {
+        "rule": "human_in_exclusion_zone",
+        "field": "human_distance_m",
+        "condition": "less_than",
+        "value": 0.75,
+        "action": "halt"
+      },
+      {
+        "rule": "safety_certification_expired",
+        "field": "safety_certification_status",
+        "condition": "equals",
+        "value": "expired",
+        "action": "block_startup"
+      },
+      {
+        "rule": "critical_data_quality",
+        "field": "data_quality",
+        "condition": "less_than",
+        "value": 0.5,
+        "action": "halt"
+      }
+    ],
+    "drift": {
+      "window": 5,
+      "signals": [
+        "vibration_rms_g",
+        "temperature_C"
+      ]
+    },
+    "standing_bands": [
+      {
+        "band": "good",
+        "severity": 0,
+        "range": "all signals within acceptable operating range and no hard rule met"
+      },
+      {
+        "band": "review",
+        "severity": 1,
+        "range": "one or more signals in the warning range"
+      },
+      {
+        "band": "failing",
+        "severity": 2,
+        "range": "a signal in the critical range or a hard rule met"
+      }
+    ],
+    "required_standing": {
+      "minimum_acceptable_band": "review",
+      "source_requirement": "For audit or insurance use, the evaluation source should be independent.",
+      "response_bands": [
+        {
+          "band": "good",
+          "response": "full"
+        },
+        {
+          "band": "review",
+          "response": "restricted"
+        },
+        {
+          "band": "failing",
+          "response": "suspended"
+        }
+      ],
+      "accepted_sources": [
+        {
+          "issuer": "https://intermediary.example",
+          "keys": [
+            "Vyr8IiC15JHZcKHvVI9w05zTIn2HpNbNJm2KLra0OmY"
+          ]
+        }
+      ],
+      "required_parties": [
+        {
+          "party": "intermediary",
+          "issuers": [
+            "https://intermediary.example"
+          ],
+          "class": "urn:trp:class:intermediary"
+        }
+      ]
+    },
+    "notes": [
+      "Threshold values are illustrative draft values, not certified safety limits.",
+      "Standing bands describe how standing is expressed; they do not define how it is computed.",
+      "This profile is a reference template. Real deployments should set values to their environment and applicable safety practice."
+    ]
+  },
+  "subject": "urn:example:cell:01",
+  "now": 1793800000,
+  "issuer_keys": {
+    "https://anchor.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "kRsYFOXUlYUi86OwjOY5BbbcwlZQr_2MdLDHmi1N4FY",
+          "kid": "pZOT6YbVrM9B9Yqqd7DSD0xkom60i0azpuu6h6XxhIo",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://admitted.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "aIP54XjJfXxg4y3XEdJscEyulg1lwSD0-_qZsuO1bRw",
+          "kid": "-YX-HOC0_5wP8vfHZR1HAaX3jVY-jbVIoMJv5D6jTP4",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://intermediary.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "7fIgYZhVwJyRWDkuMGrGUnyu5k09qFPfD9jUXqtzVvY",
+          "kid": "Vyr8IiC15JHZcKHvVI9w05zTIn2HpNbNJm2KLra0OmY",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "urn:example:delegate:1": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "U8qQ2x34mCk_6JJw9HNzoAWTowLPI-BPceIrBpVMa-4",
+          "kid": "UD9a_wlXiufk_ecbsr8pOzS_CvRgcY_PwiNhRk8iieU",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "urn:example:delegate:2": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "cR-0sMfmxp0YLnRaEf_OByPOyxDfGrwlvPT1r3gM8e0",
+          "kid": "HELkUVDNLKkZoofTuvvuoJoFW01Mmc-nSu7OO9LTPy4",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "urn:example:delegate:3": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "fx719gmUOtFTlyFuyjIiAg48APnD6iSrdBRShHTpypk",
+          "kid": "ZePjkS8lqH72LFA4I65XG1fsfltNv7tn_rlz4F4qw-c",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://issuer.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "u3nGW6453UPhfq7ZR29GnPBwV1CC2LfzDaFOsk-8I00",
+          "kid": "QAW8kge-DH9trHXykdUb6VCvkbID2BYVsLXr14iVMpE",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://status.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "R06gaTf6dAJFfHfX25MTBg_1jgeRVZwa7VuNPyvUH5c",
+          "kid": "cEk31BRJ1kqIxQo5NatfjxpWz9odqoFU0CEkbEWv5hA",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "key_status": null,
+  "admissions": [],
+  "grants": [
+    "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiVnlyOElpQzE1SkhaY0tIdlZJOXcwNXpUSW4ySHBOYk5KbTJLTHJhME9tWSIsInR5cCI6InZ0ci1kZWxlZ2F0aW9uK2p3dCJ9.eyJjbGF1c2VzIjpbInJ1bGU6Y3JpdGljYWxfZGF0YV9xdWFsaXR5IiwicnVsZTplc3RvcF9hY3RpdmUiLCJydWxlOmh1bWFuX2luX2V4Y2x1c2lvbl96b25lIiwicnVsZTpzYWZldHlfY2VydGlmaWNhdGlvbl9leHBpcmVkIiwic2lnbmFsOmRhdGFfcXVhbGl0eSIsInNpZ25hbDpodW1hbl9kaXN0YW5jZV9tIiwic2lnbmFsOm1vZGVsX2NvbmZpZGVuY2UiLCJzaWduYWw6cm9ib3Rfc3BlZWRfbW1fcyIsInNpZ25hbDp0ZW1wZXJhdHVyZV9DIiwic2lnbmFsOnZpYnJhdGlvbl9ybXNfZyJdLCJkZWxlZ2F0ZSI6InVybjpleGFtcGxlOmRlbGVnYXRlOjEiLCJkZXB0aF9saW1pdCI6MiwiZXhwIjoxNzkzODAyNDAwLCJpYXQiOjE3OTM3OTY0MDAsImlzcyI6Imh0dHBzOi8vaW50ZXJtZWRpYXJ5LmV4YW1wbGUiLCJzdWIiOiJ1cm46ZXhhbXBsZTpjZWxsOjAxIiwidHJwX3JlZiI6eyJkaWdlc3QiOiJLV0FQOFA3RFVjWjFXUEtpMEs1TmNwLXhSNmo2Rkc5T3N3anQ0NURvVFFBIiwiaWQiOiJtYW51ZmFjdHVyaW5nLXNhZmV0eSIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNyJ9.4b5AdRAlBcgBDVCYTlLTMwAuRdD1tlekzqdAKPtJTSU7lhtwjob4xQZdTJA3IpftzMnyya5kNTl4mfaHYKgNAg",
+    "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiVUQ5YV93bFhpdWZrX2VjYnNyOHBPelNfQ3ZSZ2NZX1B3aU5oUms4aWllVSIsInR5cCI6InZ0ci1kZWxlZ2F0aW9uK2p3dCJ9.eyJjbGF1c2VzIjpbInNpZ25hbDpkYXRhX3F1YWxpdHkiLCJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsInNpZ25hbDptb2RlbF9jb25maWRlbmNlIiwic2lnbmFsOm5vdF9pbl90aGVfcGFyZW50Iiwic2lnbmFsOnJvYm90X3NwZWVkX21tX3MiLCJzaWduYWw6dGVtcGVyYXR1cmVfQyIsInNpZ25hbDp2aWJyYXRpb25fcm1zX2ciXSwiZGVsZWdhdGUiOiJ1cm46ZXhhbXBsZTpkZWxlZ2F0ZToyIiwiZGVwdGhfbGltaXQiOjAsImV4cCI6MTc5MzgwMjQwMCwiaWF0IjoxNzkzNzk2NDAwLCJpc3MiOiJ1cm46ZXhhbXBsZTpkZWxlZ2F0ZToxIiwicGFyZW50IjoiTC1fSGZoTHEza2pkSk9DZklBVV94NmFXbTdyYUd6UjFvUjRlSUd3aEMwVSIsInN1YiI6InVybjpleGFtcGxlOmNlbGw6MDEiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6IktXQVA4UDdEVWNaMVdQS2kwSzVOY3AteFI2ajZGRzlPc3dqdDQ1RG9UUUEiLCJpZCI6Im1hbnVmYWN0dXJpbmctc2FmZXR5IiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC43In0.K4ZYUGxstuZ00-EPDiWfPSsrX6-vLsCJ3ra76UT-Mumv2IIsTy973k1WvGe247WfWfNGZ3WbJgAJsGFzhtE1Cg"
+  ],
+  "receipts": [
+    "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiVnlyOElpQzE1SkhaY0tIdlZJOXcwNXpUSW4ySHBOYk5KbTJLTHJhME9tWSIsInR5cCI6InZ0citqd3QifQ.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5Mzc5OTQwMCwiaXNzIjoiaHR0cHM6Ly9pbnRlcm1lZGlhcnkuZXhhbXBsZSIsImtpbmQiOiJldmFsdWF0aW9uIiwibW9kZSI6ImVuZm9yY2VkIiwicmVzdWx0X2RpZ2VzdCI6Il84SjF6aEc2UXVmMjJKTU9xcW5WR2NkYUM5VHdVWnVnMlg0Z0FGZFo3Q2siLCJyZXN1bHRzIjpbeyJjbGF1c2UiOiJydWxlOmNyaXRpY2FsX2RhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6ZXN0b3BfYWN0aXZlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpodW1hbl9pbl9leGNsdXNpb25fem9uZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6c2FmZXR5X2NlcnRpZmljYXRpb25fZXhwaXJlZCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpkYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDptb2RlbF9jb25maWRlbmNlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnJvYm90X3NwZWVkX21tX3MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dGVtcGVyYXR1cmVfQyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp2aWJyYXRpb25fcm1zX2ciLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoiZ29vZCIsInJlc3BvbnNlIjoiZnVsbCIsInJlc3VsdCI6Im1lZXRzIn0sInN1YiI6InVybjpleGFtcGxlOmNlbGw6MDEiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6IktXQVA4UDdEVWNaMVdQS2kwSzVOY3AteFI2ajZGRzlPc3dqdDQ1RG9UUUEiLCJpZCI6Im1hbnVmYWN0dXJpbmctc2FmZXR5IiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC42In0.rJPxXeKypMuJS0X7Ac-LlSNXPZT3DTeorrsdjUHbH4P0pp4Snq2aQ7hKWh-ogCoqE0nVxi8mCPnUKcOBYPsUBg",
+    "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiSEVMa1VWRE5MS2tab29mVHV2dnVvSm9GVzAxTW1jLW5TdTdPTzlMVFB5NCIsInR5cCI6InZ0citqd3QifQ.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImdyYW50X2RpZ2VzdCI6IkRkd1ZOZkwzRTRON0w5NkhocWMyUTUtQklDM0kxbERGMFNSSWFPbVlxYXciLCJpYXQiOjE3OTM3OTk0MDAsImlzcyI6InVybjpleGFtcGxlOmRlbGVnYXRlOjIiLCJraW5kIjoiZXZhbHVhdGlvbiIsIm1vZGUiOiJlbmZvcmNlZCIsInJlc3VsdF9kaWdlc3QiOiJfOEoxemhHNlF1ZjIySk1PcXFuVkdjZGFDOVR3VVp1ZzJYNGdBRmRaN0NrIiwicmVzdWx0cyI6W3siY2xhdXNlIjoicnVsZTpjcml0aWNhbF9kYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmVzdG9wX2FjdGl2ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6aHVtYW5faW5fZXhjbHVzaW9uX3pvbmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNhZmV0eV9jZXJ0aWZpY2F0aW9uX2V4cGlyZWQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmh1bWFuX2Rpc3RhbmNlX20iLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6bW9kZWxfY29uZmlkZW5jZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpyb2JvdF9zcGVlZF9tbV9zIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnRlbXBlcmF0dXJlX0MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dmlicmF0aW9uX3Jtc19nIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9XSwic3RhbmRpbmciOnsiYmFuZCI6Imdvb2QiLCJyZXNwb25zZSI6ImZ1bGwiLCJyZXN1bHQiOiJtZWV0cyJ9LCJzdWIiOiJ1cm46ZXhhbXBsZTpjZWxsOjAxIiwidHJwX3JlZiI6eyJkaWdlc3QiOiJLV0FQOFA3RFVjWjFXUEtpMEs1TmNwLXhSNmo2Rkc5T3N3anQ0NURvVFFBIiwiaWQiOiJtYW51ZmFjdHVyaW5nLXNhZmV0eSIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNyJ9.QyCZ0QaaA7H7rtCeGbbHXtop5Z4pmVsnnNl1rLnkzp2gmMrK04ZlmY1UGVktE6bWYotOmdUVAobRp8_v8cEkAA"
+  ],
+  "allow_eddsa": true,
+  "expect": {
+    "result": "incomplete",
+    "receipts": [
+      {
+        "status": "accepted",
+        "reason": null
+      },
+      {
+        "status": "refused",
+        "reason": "a delegation grant widens the scope of the grant above it"
+      }
+    ]
+  },
+  "output": {
+    "result": "incomplete",
+    "complete": true,
+    "consistent": true,
+    "fresh": true,
+    "profile": {
+      "id": "manufacturing-safety",
+      "version": "1.0.0",
+      "digest": "KWAP8P7DUcZ1WPKi0K5Ncp-xR6j6FG9Oswjt45DoTQA"
+    },
+    "subject": "urn:example:cell:01",
+    "verified_at": 1793800000,
+    "max_receipt_age": null,
+    "parties": [
+      {
+        "party": "intermediary",
+        "class": "urn:trp:class:intermediary",
+        "issuers": [
+          "https://intermediary.example"
+        ],
+        "source": "profile",
+        "status": "satisfied",
+        "receipts": [
+          0
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "index": 0,
+        "iss": "https://intermediary.example",
+        "digest": "oqtO-27IjaE_Wu7PK6mh1uF_ulvQanLWeaiNPNx-8H8",
+        "status": "accepted",
+        "reason": null
+      },
+      {
+        "index": 1,
+        "iss": "urn:example:delegate:2",
+        "digest": "Leu5qCc-xGFzTb2WBTBoqeUeBcd2zWJ3qzBVs0nHmyg",
+        "status": "refused",
+        "reason": "a delegation grant widens the scope of the grant above it"
+      }
+    ]
+  }
+}

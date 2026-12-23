@@ -1,0 +1,8 @@
+{
+  "description": "A reference whose digest equals the pack digest of the base resolves, and the base signals stay in order.",
+  "signal_order": [
+    "error_rate",
+    "latency_ms",
+    "alpha"
+  ]
+}

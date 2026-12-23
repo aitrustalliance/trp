@@ -37,17 +37,20 @@ import time
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "vtr" / "tools"))
-import vtr  # noqa: E402  the VTR reference library in vtr/tools/vtr.py
+if not TYPE_CHECKING and (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
+    from ..vtr import vtr
+else:  # run from the source tree
+    ROOT = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(ROOT / "vtr" / "tools"))
+    import vtr  # the VTR reference library in vtr/tools/vtr.py
 
 AttributeValue = str | bool | int | float | list[str]
 Attributes = dict[str, AttributeValue]
 
 SCOPE_NAME = "trp-otel-export"
-SCOPE_VERSION = "0.7.0"
+SCOPE_VERSION = "0.8.0"
 DEFAULT_SERVICE_NAME = "trp-evaluator"
 SPAN_KIND_INTERNAL = 1  # opentelemetry.proto.trace.v1.Span.SpanKind
 SEVERITY = {"meets": (9, "INFO"), "does_not_meet": (13, "WARN"), "incomplete": (13, "WARN")}  # SeverityNumber

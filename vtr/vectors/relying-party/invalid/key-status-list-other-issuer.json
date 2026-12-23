@@ -1,0 +1,43 @@
+{
+  "description": "A list another issuer signed",
+  "receipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5NzI3NDE0NywiaXNzIjoiaHR0cHM6Ly9ldmFsdWF0b3IuZXhhbXBsZS5jb20iLCJraW5kIjoiZXZhbHVhdGlvbiIsIm1vZGUiOiJlbmZvcmNlZCIsInJlc3VsdF9kaWdlc3QiOiJfOEoxemhHNlF1ZjIySk1PcXFuVkdjZGFDOVR3VVp1ZzJYNGdBRmRaN0NrIiwicmVzdWx0cyI6W3siY2xhdXNlIjoicnVsZTpjcml0aWNhbF9kYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmVzdG9wX2FjdGl2ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6aHVtYW5faW5fZXhjbHVzaW9uX3pvbmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNhZmV0eV9jZXJ0aWZpY2F0aW9uX2V4cGlyZWQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmh1bWFuX2Rpc3RhbmNlX20iLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6bW9kZWxfY29uZmlkZW5jZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpyb2JvdF9zcGVlZF9tbV9zIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnRlbXBlcmF0dXJlX0MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dmlicmF0aW9uX3Jtc19nIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9XSwic3RhbmRpbmciOnsiYmFuZCI6Imdvb2QiLCJyZXNwb25zZSI6ImZ1bGwiLCJyZXN1bHQiOiJtZWV0cyJ9LCJzdWIiOiJ1cm46ZXhhbXBsZTpjZWxsOjAxIiwidHJwX3JlZiI6eyJkaWdlc3QiOiJ0SWdTUTNPM3hHRFBvTG9lOHd5R3JMMGRBUW43V2pUY095WU5KTEFBdnZ3IiwiaWQiOiJtYW51ZmFjdHVyaW5nLXNhZmV0eSIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNiJ9.HhluTjw5ZIBQ1Ajp-aQ2-B6e4Ve0kuvRG80ip08kXyko7Y2aYYgiOTze9GG2zPHrh2IxymJDbdGeC7xLl3W4QA",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      },
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "vm5_t4kMWP4HiJPssgy3sgiLl6xH8NxAJWu5JgdMjSk",
+        "y": "brH4KOuSYPcmjSpthaquS22kNo3sHngmh6HUlNsVK-M",
+        "kid": "4iGkauBTdihRi30m200DxZa883MFeyPZHvpRMsymD_U",
+        "alg": "ES256",
+        "use": "sig"
+      },
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "mHSlpqfI3fRj5UhjMYhSfwrYB38SS_WtfybcVz0Mszg",
+        "y": "9Fu1WcUF558x_RuJz3nXWE844W8uEHt9f-p1M_nj5uw",
+        "kid": "CaYsDDnBan5rH2QtHvV0mLi0yijEX9THTlz-q43bwjk",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {
+    "now": 1797274207,
+    "key_status": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjRpR2thdUJUZGloUmkzMG0yMDBEeFphODgzTUZleVBaSHZwUk1zeW1EX1UiLCJ0eXAiOiJ2dHIta2V5LXN0YXR1cytqd3QifQ.eyJleHAiOjE3OTc4Nzg5NDgsImlhdCI6MTc5NzI3NDE0OCwiaXNzIjoiaHR0cHM6Ly9vdGhlci5leGFtcGxlLmNvbSIsInJldm9rZWRfa2V5cyI6W119.FXTQurTwwOXXtI5MifqeCJmttljDntHUNEnMSazt7QglLvQ1okuCMIIZiepYagKMEO8-RhZ0o7cvo-MEt6Zuyw"
+  },
+  "expect": "the key status list is for another issuer"
+}

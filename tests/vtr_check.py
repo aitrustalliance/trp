@@ -147,6 +147,7 @@ def main():
     mistyped_signal_checks()
     rounding_checks()
     gate_receipts()
+    extends_receipt_checks()
     schema_check()
     agreement_checks()
     print(f"VTR: {passed} checks passed" + (f", {len(failed)} failed" if failed else ""))
@@ -183,7 +184,7 @@ def algorithm_checks():
     check("a new receipt is VTR 0.6 and an Ed25519 key signs it as Ed25519",
           claims["vtr_version"] == "0.6" and header_of(signed)["alg"] == "Ed25519" and header_of(vtr.sign(claims, es))["alg"] == "ES256")
     check("the library refuses to sign a new VTR 0.5 receipt",
-          reason(vtr.sign, dict(claims, vtr_version="0.5"), es) == "a new receipt must be VTR 0.6")
+          reason(vtr.sign, dict(claims, vtr_version="0.5"), es) == "a new receipt must be VTR 0.6 or 0.7")
     check("a key generated under the older name EdDSA is an Ed25519 key", vtr.Key.generate("EdDSA").alg == "Ed25519")
     legacy = dict(claims, vtr_version="0.5")
     cases = [
@@ -191,7 +192,7 @@ def algorithm_checks():
         ("a VTR 0.6 receipt signed with EdDSA", vtr._jws(claims, _named(ed, "EdDSA"), vtr.TYP), ed, "EdDSA is allowed only on a VTR 0.5 receipt"),
         ("a VTR 0.5 receipt whose EdDSA header names a P-256 key", vtr._jws(legacy, _named(es, "EdDSA"), vtr.TYP), es, "alg does not match the key type"),
         ("a receipt signed under the COSE identifier ESP256", vtr._jws(claims, _named(es, "ESP256"), vtr.TYP), es, "alg ESP256 is not allowed"),
-        ("a receipt that declares VTR 0.7", vtr._jws(dict(claims, vtr_version="0.7"), es, vtr.TYP), es, "vtr_version must be 0.5 or 0.6"),
+        ("a receipt that declares VTR 0.8", vtr._jws(dict(claims, vtr_version="0.8"), es, vtr.TYP), es, "vtr_version must be 0.5, 0.6 or 0.7"),
     ]
     for name, jws, key, want in cases:
         py = vtr.verify(jws, key.jwks(), allow_eddsa=True)[1]
@@ -481,6 +482,38 @@ def result_digest_checks():
           reason(vtr.check_against, changed, p1, healthy) == "coverage does not match a re-run of the evaluation")
 
 
+def extends_receipt_checks():
+    """A profile that uses extends resolves before it is evaluated, and a receipt binds the digest of the
+    resolved profile. Both verifiers must accept it with the profile as written, which they resolve, and with the
+    resolved profile, and both must refuse a receipt that binds the unresolved child."""
+    child_path = ROOT / "tests/extends/eu-ai-act-refine/child.json"
+    child = read("tests/extends/eu-ai-act-refine/child.json")
+    resolved = vtr.trp.load_resolved(child_path)
+    evidence = read("packs/eu-ai-act-high-risk.evidence.example.json")
+    evidence = {k: v for k, v in evidence.items() if not k.startswith("_")}
+    evidence["art9_1_risk_owner_named"] = True
+    key = vtr.Key.generate()
+    claims = vtr.claims_for(child, evidence, iss="https://evaluator.example.com", sub="urn:example:system:01")
+    check("the receipt for an extends profile binds the digest of the resolved profile",
+          claims["trp_ref"] == {"id": child["trp_id"], "version": child["version"], "digest": vtr.digest(resolved)})
+    check("the resolved digest differs from the digest of the profile as written", vtr.digest(resolved) != vtr.digest(child))
+    check("the resolved profile has no extends member and the receipt library writes the same claims for it",
+          "extends" not in resolved and vtr.claims_for(resolved, evidence, iss="https://evaluator.example.com",
+                                                       sub="urn:example:system:01", iat=claims["iat"]) == claims)
+    jws = vtr.sign(claims, key)
+    for label, profile in (("as written", child), ("resolved", resolved)):
+        py = vtr.verify(jws, key.jwks(), profile=profile, evidence=evidence)
+        js = node(NODE_VERIFY, {"receipts": [jws], "jwks": key.jwks(), "profile": profile, "evidence": evidence})
+        check(f"the Python verifier accepts the receipt with the profile {label}", py == (True, "valid"), py)
+        check(f"the Node.js verifier accepts the receipt with the profile {label}", js == ["valid"], js)
+    bad = dict(claims, trp_ref=dict(claims["trp_ref"], digest=vtr.digest(child)))
+    bad_jws = vtr.sign(bad, key)
+    py = vtr.verify(bad_jws, key.jwks(), profile=child, evidence=evidence)
+    js = node(NODE_VERIFY, {"receipts": [bad_jws], "jwks": key.jwks(), "profile": child, "evidence": evidence})
+    check("both verifiers refuse a receipt that binds the unresolved child",
+          py == (False, "trp_ref does not match the supplied profile") and js == ["trp_ref does not match the supplied profile"], (py, js))
+
+
 def coverage_checks():
     """A requirement counts as checked only when its outcome is satisfied, warning or violated."""
     p1 = read("examples/manufacturing-safety/trp.json")
@@ -639,6 +672,51 @@ def agreement_checks():
     check("both verifiers refuse base64url with characters outside its alphabet or with unused bits set",
           py == js == ["base64url text is not canonical"] * 3, (py, js))
 
+    # A public key has one text form, because each form has its own RFC 7638 thumbprint.
+    import hashlib
+    not_canonical = "the key is not in canonical form"
+    thumb = lambda j: vtr.b64u(hashlib.sha256(json.dumps({m: j[m] for m in sorted(j) if m in ("crv", "kty", "x", "y")}, separators=(",", ":")).encode()).digest())  # noqa: E731
+    flip = lambda t: t[:-1] + alphabet[alphabet.index(t[-1]) ^ 1]  # the same bytes with an unused bit changed, for a 43-character value  # noqa: E731
+    ed = vtr.Key.generate("Ed25519")
+    ec_j, ed_j = key.jwk(), ed.jwk()
+    xe, ye, xo = vtr.unb64u(ec_j["x"]), vtr.unb64u(ec_j["y"]), vtr.unb64u(ed_j["x"])
+    off_curve = vtr.b64u(ye[:-1] + bytes([ye[-1] ^ 1]))
+    variants = [(key, dict(ec_j, x=vtr.b64u(b"\x00" + xe)), "P-256 x with a leading zero byte"),
+                (key, dict(ec_j, y=vtr.b64u(b"\x00" + ye)), "P-256 y with a leading zero byte"),
+                (key, dict(ec_j, x=vtr.b64u(xe[1:])), "P-256 x of 31 bytes"),
+                (key, dict(ec_j, x=ec_j["x"] + "="), "P-256 x with padding"),
+                (key, dict(ec_j, x=ec_j["x"][:10] + "+" + ec_j["x"][11:]), "P-256 x outside the URL-safe alphabet"),
+                (key, dict(ec_j, x=flip(ec_j["x"])), "P-256 x with an unused bit changed"),
+                (key, dict(ec_j, y=off_curve), "P-256 point off the curve"),
+                (ed, dict(ed_j, x=vtr.b64u(b"\x00" + xo)), "Ed25519 x of 33 bytes"),
+                (ed, dict(ed_j, x=vtr.b64u(xo[1:])), "Ed25519 x of 31 bytes"),
+                (ed, dict(ed_j, x=flip(ed_j["x"])), "Ed25519 x with an unused bit changed")]
+    for signer, bad, label in variants:
+        bad = dict(bad, kid=thumb(bad))
+        receipt = vtr.sign(claims(base, ev), signer) if signer is key else vtr._jws(claims(base, ev), signer, vtr.TYP)
+        receipt = receipt.replace(receipt.split(".")[0], vtr.b64u(vtr.canonical({"alg": signer.alg, "kid": bad["kid"], "typ": vtr.TYP}).encode()), 1)
+        h, p_, _ = receipt.split(".")
+        receipt = f"{h}.{p_}.{vtr.b64u(signer.sign((h + '.' + p_).encode('ascii')))}"
+        sets = {"keys": [bad]}
+        py = vtr.verify(receipt, sets, allow_eddsa=True)[1]
+        js = node(NODE_VERIFY_ALLOWED, {"receipts": [receipt], "jwks": sets})[0]
+        check(f"both verifiers refuse a receipt whose key is a {label}, with the reason the key is not in canonical form",
+              py == js == not_canonical, (py, js))
+        for fn, name in ((vtr.thumbprint, "thumbprint"), (vtr.Key.from_jwk, "Key.from_jwk")):
+            try:
+                fn(bad)
+                got = "accepted"
+            except vtr.VTRError as err:
+                got = str(err)
+            check(f"Python {name} refuses a {label}", got == not_canonical, got)
+        node_direct = subprocess.run(["node", "-e", "const v = require(process.argv[1]); const j = JSON.parse(process.argv[2]);"
+                                      " for (const f of [v.thumbprint, v.publicKey]) { try { f(j); console.log('accepted'); } catch (e) { console.log(e.message); } }",
+                                      str(ROOT / "vtr/tools/vtr_verify.js"), json.dumps(bad)], capture_output=True, text=True).stdout.split("\n")[:2]
+        check(f"Node.js thumbprint and publicKey refuse a {label}", node_direct == [not_canonical] * 2, node_direct)
+    check("the canonical form of each key still verifies in both verifiers",
+          vtr.verify(good, key.jwks())[1] == node(NODE_VERIFY, {"receipts": [good], "jwks": key.jwks()})[0] == "valid")
+    check("the canonical thumbprint is unchanged by the key check", vtr.thumbprint(ec_j) == thumb(ec_j) == ec_j["kid"])
+
     # Claims either verifier once accepted alone.
     text = vtr.canonical(claims(base, ev))
     lone = text.replace('"sub":"urn:example:subject"', '"sub":"\\ud800"')
@@ -649,7 +727,7 @@ def agreement_checks():
                    sign_raw(risk), sign_raw(lone)])
     check("both verifiers refuse an iat beyond 2^53, a risk array and a lone surrogate, with the same reasons",
           py == js == ["integers beyond 2^53 cannot be canonicalized exactly", "iat must be integer Unix seconds",
-                       "iat must be integer Unix seconds", "risk must be empty in VTR v0.5 and v0.6",
+                       "iat must be integer Unix seconds", "risk must be empty",
                        "a lone surrogate has no UTF-8 form"], (py, js))
 
     # A leaf_index that is negative or a boolean proves nothing.
@@ -692,6 +770,15 @@ def agreement_checks():
     py, js = both([sign_raw(dup)])
     check("both verifiers refuse claims that repeat a member name, with the same reason",
           py == js == ["malformed JWS (repeats a member name inside one object)"], (py, js))
+
+    # Nesting past 64 levels is refused with one reason and no uncaught exception, where Python once raised RecursionError.
+    deep = '{"sub":' + "[" * 100000 + "]" * 100000 + "}"
+    try:
+        py, js = both([sign_raw(deep)])
+    except RecursionError:
+        py, js = ["RecursionError"], []
+    check("both verifiers refuse claims nested 100000 levels deep, with the same reason naming the limit",
+          py == js == ["malformed JWS (the JSON is nested deeper than 64 levels)"], (py, js))
 
 
 if __name__ == "__main__":

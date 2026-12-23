@@ -1,0 +1,10 @@
+{
+  "_test_description": "bands-five: no condition, so the best band.",
+  "_profile": "bands-five.json",
+  "_expected_standing": "excellent",
+  "_expected_response": "full",
+  "_expected_hard_override": false,
+  "heavy": 0.05,
+  "light": 0.05,
+  "blocked": false
+}

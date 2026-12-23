@@ -1,0 +1,16 @@
+{
+  "description": "A child with only its identity, the extends reference and one signal overrides that threshold and inherits everything else, including the bands and the rules.",
+  "signals": {
+    "art9_2_days_since_risk_review": {
+      "warning_threshold": 90,
+      "critical_threshold": 180
+    },
+    "art12_log_coverage_ratio": {
+      "warning_threshold": 0.99
+    }
+  },
+  "members": {
+    "trp_id": "eu-ai-act-high-risk-one-threshold",
+    "authority": "aitrustalliance.com"
+  }
+}

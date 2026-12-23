@@ -10,15 +10,15 @@ Each artifact has its own version number, and each follows Semantic Versioning 2
 
 | Artifact | Where The Version Lives | Example |
 | :-- | :-- | :-- |
-| Specification | The header of `spec/trp-spec.md` and the release tag | 0.6.0 |
-| Profile schema | The schema `$id`, which carries MAJOR.MINOR, and its title | `https://aitrustalliance.com/schema/trp/0.7/trp.schema.json` |
+| Specification | The header of `spec/trp-spec.md` and the release tag | 0.8.0 |
+| Profile schema | The schema `$id`, which carries MAJOR.MINOR, and its title | `https://aitrustalliance.com/schema/trp/0.8/trp.schema.json` |
 | Each profile | The profile's own `version` field, independent of the specification | 1.0.0 |
-| Spec version a profile targets | The profile's `spec_version` field, as MAJOR.MINOR | 0.6 |
-| Verifiable Trust Receipt (VTR) format | `vtr_version` in each receipt and the VTR schema `$id` | 0.6 |
-| Reference evaluators | The evaluator `version` that the VTR libraries write into each receipt, which follows the specification | 0.6.0 |
+| Spec version a profile targets | The profile's `spec_version` field, as MAJOR.MINOR | 0.8 |
+| Verifiable Trust Receipt (VTR) format | `vtr_version` in each receipt and the VTR schema `$id` | 0.7 |
+| Reference evaluators | The evaluator `version` that the VTR libraries write into each receipt, which follows the specification | 0.8.0 |
 | Extension registry | Entries in `extensions/registry.json`, each owned by its registrant | Not versioned as a whole |
 
-A repository release tag, such as `v0.6.0`, names one consistent set of all of them. The release notes and `CHANGELOG.md` list the version of each artifact that moved.
+A repository release tag, such as `v0.8.0`, names one consistent set of all of them. The release notes and `CHANGELOG.md` list the version of each artifact that moved.
 
 ## Breaking Changes
 

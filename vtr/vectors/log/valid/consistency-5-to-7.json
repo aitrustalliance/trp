@@ -1,0 +1,31 @@
+{
+  "description": "The tree of 5 entries is a prefix of the tree of 7",
+  "input": {
+    "first": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwNzEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6IjZEczZrVlJHX052LXhDeUYxQXZYMGRRaXY1QnJDU0F3eVlEZXEwNlRxYzgiLCJ0cmVlX3NpemUiOjUsInZ0cl92ZXJzaW9uIjoiMC42In0.tayeNW_1mXzs7-DLECSinrLSHBmDkYgv5Q2gCmRDlHoH4qv59MM2yftY5b-9jsUC0m4fkUkIYW-bIeB7E8EIWQ",
+    "second": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6InZaX0VvNXhLakJHU2pGcUZFVGJ5eDlpdVFKbUhjTU1vejNhVUdycEJ3M28iLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.SXfWBmT4S2SQZZa7oQmXnXi-aTl23A2Ofhsz9L9bSNxbsVtibM2eelhlR0lKxv5JziObAt7FhVcwpmxaH45NUQ",
+    "proof": [
+      "HxJxRbuEyUCfXiIt8QfgXq7JZHXBv64_jVI7PpzT2xA",
+      "j32xQtfFWmcyPQEPPTVDhrqB07nBVN_Da62ibCK-w-g",
+      "SH-DJnr1y0B7ejP5BgOJllcZ5TBcVjhK1-TJQGULJ2I",
+      "qD_cJFQP_8PelBGmUkC8SkBawXU_vwuR2dLEK5NKrL4"
+    ]
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "valid"
+}

@@ -2,6 +2,16 @@
 
 `trp_otel.py` writes TRP (Trust Requirements Profile) evaluations and VTR (Verifiable Trust Receipt) receipts as OpenTelemetry signals. The tracing and logging backends a team already runs can then query and alert on trust decisions next to the agent spans that caused them. Each evaluation or receipt becomes one span or one log record in the JSON (JavaScript Object Notation) encoding of the OpenTelemetry Protocol (OTLP). The adapter needs only the Python standard library and the reference library in `vtr/tools`. When the OpenTelemetry Python software development kit (SDK) is installed, `emit_spans()` sends the same spans through the application's own pipeline.
 
+`trp_otel_ingest.py` runs the other way. It reads the spans of generative AI calls and writes TRP evidence, so any OpenTelemetry pipeline becomes an evidence source. See [Ingest](#ingest).
+
+## Install
+
+```bash
+pip install "trust-requirements-profile[otel]"
+```
+
+The package installs the adapter as `trust_requirements_profile.otel`, with the modules `trp_otel` and `trp_otel_ingest`, and the `otel` extra adds `opentelemetry-sdk` and `opentelemetry-proto` at version 1.45.2 or later. The export and the ingest run without the extra, and `emit_spans()` and `SpanCollector` need the SDK. Run the command line from an installed package with `python -m trust_requirements_profile.otel.trp_otel` and `python -m trust_requirements_profile.otel.trp_otel_ingest`. The commands below use the paths of a source checkout.
+
 ## Use
 
 ```bash
@@ -170,3 +180,105 @@ pip install "opentelemetry-sdk==1.45.2" "opentelemetry-proto==1.45.2" && python 
 |---|---|---|---|
 | `opentelemetry-sdk` | 1.45.2 | Apache License 2.0 | Optional path and its check, with `opentelemetry-api` 1.45.2 and `opentelemetry-semantic-conventions` 0.66b2 as its dependencies |
 | `opentelemetry-proto` | 1.45.2 | Apache License 2.0 | Strict parse of the golden files in the check, with `protobuf` 7.36.2 (BSD 3-Clause License) |
+
+## Ingest
+
+Status: Built
+
+`trp_otel_ingest.py` reads OpenTelemetry spans for generative AI calls, writes TRP evidence, evaluates the evidence against a profile with the reference evaluator, and can issue a receipt for the evaluation. The core path needs only the Python standard library and the reference library in `vtr/tools`. Receipt issue also needs the `cryptography` package, which the reference library loads when it signs.
+
+```bash
+python adapters/otel/trp_otel_ingest.py ingest spans.otlp.json > evidence.json
+python adapters/otel/trp_otel_ingest.py ingest spans.otlp.json --trace-id 5b8efff798038103d269b633813fc60c
+python adapters/otel/trp_otel_ingest.py ingest spans.otlp.json --where gen_ai.agent.id=urn:example:agent:7 --mapping my_mapping.json
+python adapters/otel/trp_otel_ingest.py evaluate spans.otlp.json --profile trp.json
+python adapters/otel/trp_otel_ingest.py evaluate spans.otlp.json --profile trp.json --key issuer.pem \
+    --iss https://evaluator.example.com --sub urn:example:agent:7 --receipt-out receipts.jws
+```
+
+`ingest` writes the evidence object to standard output, or to the file named by `-o`. `evaluate` prints the standing, the coverage, the result for each requirement and the digests, and given `--key` together with the issuer in `--iss` and the subject in `--sub`, it signs a receipt and appends it to `--receipt-out`, or adds it to the output when that option is absent. A receipt issued here has the mode `observed` and a `window` that runs from the earliest start to the latest end of the spans used, since the evidence is a report of calls that already happened. Both commands write a report to standard error, or to the file named by `--report`, with the number of spans read, excluded, left out as not generative AI calls and used, and each signal that had no input. The exit code is 2 for any input the adapter cannot read.
+
+The input is an OTLP JSON trace file, the encoding `trp_otel.py` writes, or a JSON list of spans. A span is either an OTLP span or a flat dictionary with `trace_id`, `span_id`, `name`, `start_time_unix_nano`, `end_time_unix_nano`, `status_code`, `attributes` as an object and an optional `resource`. `evidence_from_spans(spans, mapping, select)` takes the same spans and returns the evidence and the report. `select` is a list of conditions a span must meet, such as one trace or one agent. `--trace-id` and `--where` build those conditions on the command line.
+
+### Mapping
+
+`ingest_mapping.json` states which span attributes feed which signal, so an adopter changes the evidence by editing a file. It has three parts.
+
+| Part | Purpose |
+|---|---|
+| `span_classes` | Names a set of spans by conditions. `genai` marks a span as a generative AI call and is required. The shipped file defines `genai`, `inference`, `tool` and `agent` from `gen_ai.operation.name` |
+| `exclude_attribute_prefixes` | Drops any span with an attribute that starts with a listed prefix. The shipped value is `trp.`, which keeps the spans `trp_otel.py` exports out of the evidence they were exported from |
+| `signals` | One entry per evidence member. Each names a class, an aggregate and, where the aggregate needs one, an attribute |
+
+A condition names an attribute and one operator, either `equals`, `not_equals`, `in`, `not_in`, `exists` or `intersects`, and conditions combine with `any` and `all`. `@duration_ms`, `@status`, `@name` and `@trace_id` stand for values of the span itself. A condition on an absent attribute is false, except `not_equals` and `not_in`, which are true there, so a tool call that carries no tool name never passes an allow list. Equality never treats a boolean as a number.
+
+The aggregates are `count`, `sum`, `min`, `max`, `mean`, `distinct_count`, `any` and `ratio`. `ratio` is the share of spans in the class that meet the `where` conditions. `sum`, `min`, `max` and `mean` read only finite JSON numbers within 2^53 and list every other value in the report, since TRP Section 3.3 forbids scoring a value that is not a number. A signal with no input is left out of the evidence, so the `on_missing` rule of the profile governs it and a missing signal never reads as a pass. A signal sets `when_empty` to `zero` when no span of its class is a meaningful zero, as for a count of tool calls. When no span in the input is a generative AI call, the evidence is empty.
+
+| Signal | Aggregate | Reads |
+|---|---|---|
+| `inference_call_count` | count | Spans with `gen_ai.operation.name` of `chat`, `generate_content` or `text_completion` |
+| `tool_call_count` | count | Spans with the operation `execute_tool` |
+| `agent_invocation_count` | count | Spans with the operation `invoke_agent` |
+| `input_tokens_total` | sum | `gen_ai.usage.input_tokens` on inference spans |
+| `output_tokens_total` | sum | `gen_ai.usage.output_tokens` on inference spans |
+| `output_tokens_max` | max | `gen_ai.usage.output_tokens` on inference spans |
+| `inference_latency_ms_max` | max | The duration of inference spans |
+| `inference_latency_ms_mean` | mean | The duration of inference spans, rounded to 3 places |
+| `tool_latency_ms_max` | max | The duration of tool spans |
+| `inference_error_rate` | ratio | Inference spans with `error.type` or a status of `ERROR` |
+| `tool_error_rate` | ratio | Tool spans with `error.type` or a status of `ERROR` |
+| `truncated_response_rate` | ratio | Inference spans whose `gen_ai.response.finish_reasons` include `length` or `max_tokens` |
+| `distinct_model_count` | distinct_count | `gen_ai.request.model` on inference spans |
+| `distinct_provider_count` | distinct_count | `gen_ai.provider.name` on inference spans |
+| `distinct_tool_count` | distinct_count | `gen_ai.tool.name` on tool spans |
+| `message_content_recorded` | any | Any span with `gen_ai.input.messages` or `gen_ai.output.messages`, and any span with `gen_ai.system_instructions` |
+
+The values `length` and `max_tokens` are finish reasons that two providers use. The conventions leave finish reason values to each provider, so an adopter lists the values its providers use. A tool allow list and a provider allow list belong in the adopter's own mapping, and `fixtures/ingest/mapping-allowlist.json` shows both as the signals `unlisted_tool_called` and `unlisted_provider_used`, each an `any` over a `not_in` condition.
+
+### Conventions Read
+
+The attribute names come from the OpenTelemetry generative AI semantic conventions repository at <https://github.com/open-telemetry/semantic-conventions-genai>, commit `203e363943bd35b0f1d32cc9ba8bc17bb64b181d` of 2026-12-11, read on 2026-12-13. The repository has no release and names its schema `semconv-genai-dev/0.2.0-unreleased`. The file `model/gen-ai/registry.yaml` defines every `gen_ai.*` name the mapping reads, and `docs/gen-ai/execute-tool.md` and `docs/gen-ai/client-inference.md` define the span shapes the fixtures follow.
+
+The conventions mark an attribute `development` while it can still change and `stable` once it is fixed, and `development` is the level older documents call experimental. Every `gen_ai.*` attribute the mapping reads is `development` at that commit, including `gen_ai.operation.name`, `gen_ai.provider.name`, `gen_ai.request.model`, `gen_ai.response.finish_reasons`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.tool.name`, `gen_ai.input.messages`, `gen_ai.output.messages` and `gen_ai.system_instructions`. Only `error.type` is `stable`. A later release can rename a development attribute, and the response is an edit to `ingest_mapping.json`. The conventions record inside that file names the commit.
+
+### Limits
+
+Telemetry is a report from the application, and the adapter cannot tell whether the application reported every call. Evidence from spans supports a standing that says what the reported calls showed, and a receipt for it carries the mode `observed`. A relying party that needs every call covered pairs the evidence with a count from a source the application does not control. The span attributes `gen_ai.input.messages` and `gen_ai.output.messages` can carry prompts and responses, and the adapter reads only whether they exist, never their content, so no message text reaches the evidence.
+
+### SpanCollector
+
+When `opentelemetry-sdk` is installed, `SpanCollector` is a subclass of `opentelemetry.sdk.trace.SpanProcessor`. It keeps each finished span in memory through `on_end`, and `evidence()` runs the same ingest over them.
+
+```python
+import trp_otel
+import trp_otel_ingest
+
+collector = trp_otel_ingest.SpanCollector(max_spans=10000)
+provider = trp_otel.sdk_tracer_provider("my-agent")  # or the application's own TracerProvider
+provider.add_span_processor(collector)
+# the application runs and its spans end
+result = collector.evidence()  # result.evidence and result.report
+collector.clear()
+```
+
+`max_spans` drops the oldest span once the limit is reached and counts each drop in `dropped`. `on_start` and `shutdown` are the interface's own no-ops, and `force_flush` returns `True` since nothing is buffered for export. The interface was read from `opentelemetry-sdk` 1.46.1 and checked with 1.45.2, and its methods are `on_start`, `on_end`, `shutdown` and `force_flush`, with `_on_ending` as a private hook the collector leaves alone. Without the SDK, `SpanCollector()` raises `IngestError` and the rest of the module works.
+
+### Ingest Fixtures
+
+`fixtures/ingest` contains spans written by hand to the shape the conventions give, so no file there is the output of a real instrumentation library. Every name in them is an example.
+
+| File | Shows |
+|---|---|
+| `travel-agent.otlp.json` | One agent trace with three inference calls, three tool calls, one failed tool call and one HTTP span that is not a generative AI call |
+| `risky-run.otlp.json` | A second trace with a truncated response, an unlisted provider, an unlisted tool and recorded message content |
+| `mapping-allowlist.json` | The shipped mapping with the two allow list signals added |
+| `profile-fragment.json` | The `scored_signals` and `hard_rules` of a profile that reads the evidence, to merge into a full profile such as `tests/profiles/valid/full-featured.json` |
+
+### Ingest Check
+
+```bash
+python tests/otel_ingest_check.py
+pip install "opentelemetry-sdk==1.45.2" cryptography && python tests/otel_ingest_check.py
+```
+
+`tests/otel_ingest_check.py` checks that the mapping and the fixtures use only attribute names verified in the conventions, that the mapping check rejects malformed mappings, the evidence each fixture produces and the missing value rules. It checks the command line and a round trip. The round trip issues a receipt from ingested evidence, exports it with `trp_otel.py`, puts the exported span back among the application spans, confirms the ingest leaves it out, and evaluates again to the same result digest. The `SpanCollector` checks and the receipt checks are skipped with a message when `opentelemetry-sdk` or `cryptography` is absent.

@@ -1,0 +1,12 @@
+{
+  "description": "A child of the packaged EU AI Act pack found with no --base-dir. It tightens the risk review interval and adds one rule, and every other signal and rule stays.",
+  "signals": {
+    "art9_2_days_since_risk_review": { "warning_threshold": 90, "critical_threshold": 180 },
+    "art12_log_coverage_ratio": { "warning_threshold": 0.99, "critical_threshold": 0.95 }
+  },
+  "rules": {
+    "art9_1_risk_owner_named": { "condition": "is_false", "action": "require_review" },
+    "art9_1_risk_management_system_established": { "action": "require_review" }
+  },
+  "members": { "trp_id": "eu-ai-act-high-risk-tightened" }
+}

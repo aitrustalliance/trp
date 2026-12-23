@@ -1,11 +1,11 @@
 {
   "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
-  "$id": "https://aitrustalliance.com/profiles/a2a-delegation/0.1.0/trp.json",
+  "$id": "https://aitrustalliance.com/profiles/a2a-delegation/0.2.0/trp.json",
   "trp_id": "a2a-delegation",
   "spec_version": "0.5",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "name": "AI agent delegation over A2A",
-  "description": "Reference Trust Requirements Profile for an AI agent that hands work to other agents, or takes work from them, over A2A (the Agent2Agent protocol). It keeps every requirement of mcp-tool-checkpoint and adds two that the A2A adapter measures on the wire, one on the receipts a remote agent returns and one on the identity of an inbound caller. Illustrative draft values.",
+  "description": "Reference Trust Requirements Profile for an AI agent that hands work to other agents, or takes work from them, over A2A (the Agent2Agent protocol). It keeps every requirement of mcp-tool-checkpoint and adds rules that the A2A adapter measures on the wire, one on the receipts a remote agent returns and two on an inbound caller, covering its identity and the profile reference it sends. Illustrative draft values.",
   "authority": "aitrustalliance.com",
   "author": {
     "name": "AI Trust Alliance reference templates",
@@ -123,6 +123,12 @@
       "field": "anonymous_caller_refused",
       "condition": "is_true",
       "action": "require_review"
+    },
+    {
+      "rule": "trp_ref_unresolved",
+      "field": "trp_ref_refused",
+      "condition": "is_true",
+      "action": "require_review"
     }
   ],
   "standing_bands": [
@@ -166,6 +172,7 @@
     "A halt stops the whole session until a person resets it. A review refuses only the call or withholds only the result in question.",
     "unverified_receipts_refused is true when a remote agent's receipts fail verification and the deployment's policy sets receipt_mode to enforce. Under receipt_mode warn it stays false, and remote_receipts_verified records the failure.",
     "anonymous_caller_refused is true when an inbound task carries no authenticated identity and the deployment's policy sets anonymous_callers to refuse. Under anonymous_callers allow it stays false, and caller_authenticated records the absence.",
+    "trp_ref_refused is true when an inbound task carries a profile reference whose digest differs from the stored profile or that is malformed, when the caller marked the reference required and the remote has no such profile or the caller did not activate the extension, when the deployment's policy sets require_trp_ref and the task carries none, and when the task carries delegation grants that fail the chain check or the caller marked delegation required and none verifies. caller_delegation_status and caller_delegation_problem record the delegation cause. caller_trp_ref_status and caller_trp_ref_problem record the cause. The remote always judges the task against its own profile as a floor, and also against the caller's profile when the reference is applied. The more restrictive decision governs.",
     "Secret and instruction detection matches published token formats and phrase patterns. Encoded or paraphrased content can pass it."
   ]
 }

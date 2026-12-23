@@ -2,7 +2,7 @@
 
 This document reflects the current planning direction for the Trust Requirements Profile (TRP) specification and ecosystem. Priorities will evolve based on community feedback and the outcomes of the scoping work with the National Science Foundation (NSF) and The Ohio State University (OSU).
 
-## Current (v0.6 Draft)
+## Current (v0.8.0 Draft)
 
 - [x] Core specification published
 - [x] JSON Schema for automated validation (Draft 2020-12)
@@ -25,12 +25,12 @@ This document reflects the current planning direction for the Trust Requirements
 - [x] OpenTelemetry export of evaluations and receipts as spans and log records, with registered generative AI (GenAI) names where they fit and a round trip to the receipt digest (v0.6.0)
 - [x] Export of TRP profiles to Open Security Controls Assessment Language (OSCAL) 1.2.3 with control mappings, and an import that also starts skeletons from the National Institute of Standards and Technology (NIST) catalogs (v0.6.0)
 - [ ] Validation of the OSCAL export with the OSCAL command line tool, which checks the metaschema constraints the JSON schemas leave out
-- [ ] Inheritance via `extends` in the reference evaluators (both reject it as of v0.5.2, as Section 7 requires)
+- [x] Inheritance via `extends` in the reference evaluators, resolved locally with a `--base-dir` option (v0.8.0, Section 7.2)
 - [x] Type handling for scored signal values that arrive as the wrong type, in the specification and both evaluators (v0.6.0)
 - [ ] Provenance module (`x_provenance`) for model and dataset bills of materials
 - [ ] Evidence format specification for evaluation results
 - [ ] Test vectors for the Verifiable Trust Receipt (VTR) SCITT And COSE Profile, once an independent, widely used implementation of COSE Receipts can confirm them
-- [ ] Community feedback on the v0.6 draft incorporated
+- [ ] Community feedback on the v0.8.0 draft incorporated
 
 ## Medium-Term
 

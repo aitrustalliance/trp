@@ -1,0 +1,49 @@
+{
+  "keys": [
+    {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "4JjTakZ2Trn55VdHqNqMMOtnR5-h-WAXVVaG3P51L40",
+      "y": "iZQwuLcAf4JDVlS2nyegcImuiaytA6ehnEv63YqyGxM",
+      "kid": "h4R9xYg2Ia99yHpaqGG96-XLAev_l62wBfEOC3J6XgU",
+      "alg": "ES256",
+      "use": "sig"
+    },
+    {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "BrHGvYnv27ReWeOaGp1QAgbyv9e2GPM_bEd0CA-3CnQ",
+      "y": "OOL2JRVqIBzFb9o-lAWovI1Dk5bmkSerIaudU8NVoXo",
+      "kid": "OB6RpY97JXwr8Wk5icw689G0x-eH-rETnHrmolBi1vI",
+      "alg": "ES256",
+      "use": "sig"
+    },
+    {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "I3tjje1mDb1sqZ6Wa5fQdjYwSgbOuv6jgwTUKiE9pb8",
+      "y": "QksXkmbXF4CwSfslvTNi2vP_djn2r1flwseXlGjPYps",
+      "kid": "yIFOqeMQDHcWx19-zrKsy7p9bn2Q-334ep6KYxWaNHU",
+      "alg": "ES256",
+      "use": "sig"
+    },
+    {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "8UwJ5DIaUGO5x92EDwyQQ4zwnKhnKw3CoXOJ3A1GE50",
+      "y": "mT08PymzZ3gsrXlRvijs-h8eBgcFQLjxRwzsJ-T6iZ0",
+      "kid": "FjKgFi-POnlbbqKGOmkAJKajpqAdjvpgZm7wFI5fgA4",
+      "alg": "ES256",
+      "use": "sig"
+    },
+    {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "JGBKwznY79kUtwo-SPPtaGACFyREZ4q8Yqf9BK5nrhE",
+      "y": "oqyzcmwLtJCFz3FfH4vG3XENWCFayXatW9K53sL0LbQ",
+      "kid": "coXgP9cBKeyJgzoSxevy563Z5nPpzJ67BIKWtyVCWKQ",
+      "alg": "ES256",
+      "use": "sig"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "description": "A base that no lookup folder holds is refused.",
+  "error": "extends base not found: no-such-base@1.0.0"
+}

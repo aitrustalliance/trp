@@ -4,7 +4,9 @@
 Runs every valid test profile and every example profile against every
 evidence sample in tests/evidence with both reference evaluators, and
 requires the same output and the same result_hash byte for byte. Every valid
-profile that uses extends must be rejected by both, as Section 7 requires.
+profile that uses extends is resolved by both, and every case in tests/extends
+must give the same resolved profile, the same error message, the same output and
+the same result_hash.
 
 Requirements: Python 3.10+, Node.js 18+.
 
@@ -23,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from evaluate import (  # noqa: E402
-    load_profile, evaluate, DriftDetector, UnsupportedProfileError,
+    load_profile, load_resolved, evaluate, generate_sample, DriftDetector, canonical_json,
+    InvalidProfileError, UnsupportedProfileError,
 )
 
 NODE_EVALUATOR = str(ROOT / "tools" / "evaluate.js")
@@ -45,6 +48,60 @@ def rel(path: Path) -> str:
     return str(path.relative_to(ROOT))
 
 
+def extends_cases() -> tuple[int, int]:
+    """Every case in tests/extends through both evaluators. A case that resolves must give
+    the same resolved profile bytes, the same profile digest and the same evaluation with
+    the same result_hash. A case that fails must give the same message from both."""
+    passed = failed = 0
+    cases = sorted(p for p in (ROOT / "tests" / "extends").iterdir() if p.is_dir())
+    with tempfile.TemporaryDirectory() as tmp:
+        for case in cases:
+            expect = json.loads((case / "expect.json").read_text())
+            profile_path = case / expect.get("profile", "child.json")
+            variants = [[]]
+            if "base_dir" in expect:
+                variants = [["--base-dir", str(case / expect["base_dir"])], []]
+            for extra in variants:
+                name = f"{rel(profile_path)} extends" + (" with --base-dir" if extra else "")
+                dirs = [extra[1]] if extra else []
+                py_run = subprocess.run([sys.executable, str(ROOT / "tools" / "evaluate.py"), *extra,
+                                         "--resolve-only", str(profile_path)], capture_output=True, text=True)
+                js_run = subprocess.run(["node", NODE_EVALUATOR, *extra, "--resolve-only", str(profile_path)],
+                                        capture_output=True, text=True)
+                if py_run.returncode != js_run.returncode or py_run.stdout != js_run.stdout \
+                        or py_run.stderr != js_run.stderr:
+                    print(f"DISAGREE  {name} (resolve-only)")
+                    failed += 1
+                    continue
+                if py_run.returncode != 0:
+                    print(f"AGREE  {name} (both refuse with the same message)")
+                    passed += 1
+                    continue
+                try:
+                    profile = load_profile(profile_path, dirs)
+                    sample = generate_sample(profile)
+                except UnsupportedProfileError:
+                    print(f"AGREE  {name} (resolves, evaluation refused)")
+                    passed += 1
+                    continue
+                evidence_path = Path(tmp) / f"{case.name}.json"
+                evidence_path.write_text(json.dumps(sample))
+                drift = DriftDetector(profile.drift_window, profile.drift_signals) if profile.drift_window > 0 else None
+                py_result = strip(evaluate(profile, sample, drift))
+                proc = subprocess.run(["node", NODE_EVALUATOR, *extra, str(profile_path), str(evidence_path)],
+                                      capture_output=True, text=True)
+                js_result = strip(json.loads(proc.stdout)) if proc.returncode == 0 else None
+                digest_ok = py_result["evaluation"]["profile_digest"] == profile.digest is not None
+                if js_result == py_result and digest_ok and \
+                        py_result["evaluation"]["result_hash"] == js_result["evaluation"]["result_hash"]:
+                    print(f"AGREE  {name} (same result_hash {py_result['evaluation']['result_hash'][:12]})")
+                    passed += 1
+                else:
+                    print(f"DISAGREE  {name}\n  Python: {py_result}\n  NodeJS: {js_result or proc.stderr}")
+                    failed += 1
+    return passed, failed
+
+
 def main() -> int:
     profiles = sorted((ROOT / "tests" / "profiles" / "valid").glob("*.json"))
     profiles += sorted((ROOT / "examples").glob("*/trp.json"))
@@ -56,31 +113,6 @@ def main() -> int:
         clean_path = Path(tmp) / "clean_ev.json"
 
         for profile_path in profiles:
-            with open(profile_path) as f:
-                uses_extends = "extends" in json.load(f)
-            if uses_extends:
-                # Section 7: both evaluators must reject a profile that uses extends.
-                try:
-                    load_profile(profile_path)
-                    py_rejected = False
-                except UnsupportedProfileError:
-                    py_rejected = True
-                proc = subprocess.run(
-                    ["node", NODE_EVALUATOR, str(profile_path),
-                     str(ROOT / "tests" / "evidence" / "all-healthy.json")],
-                    capture_output=True, text=True,
-                )
-                node_rejected = proc.returncode == 2
-                name = f"{rel(profile_path)} (extends rejected)"
-                if py_rejected and node_rejected:
-                    print(f"AGREE  {name}")
-                    passed += 1
-                else:
-                    print(f"DISAGREE  {name}: python rejected={py_rejected}, "
-                          f"node rejected={node_rejected}")
-                    failed += 1
-                continue
-
             profile = load_profile(profile_path)
             for evidence_path in evidences:
                 with open(evidence_path) as f:
@@ -122,6 +154,10 @@ def main() -> int:
                     print(f"  Python: {py_result}")
                     print(f"  NodeJS: {js_result}")
                     failed += 1
+
+    ext_passed, ext_failed = extends_cases()
+    passed += ext_passed
+    failed += ext_failed
 
     print()
     print(f"Cross-evaluator agreement: {passed}/{passed + failed}")

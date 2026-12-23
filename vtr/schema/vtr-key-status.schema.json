@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.6/vtr-key-status.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) key status list claims",
+  "description": "The JSON object a key status list signs. The list is a compact JWS with typ vtr-key-status+jwt that an issuer publishes at /.well-known/vtr-key-status.jwt. The revoked member and its revoked_at and reason members are the ones OpenID Federation 1.0 section 8.7.2 registers for a JSON Web Key. vtr/spec.md, Key Status, is normative and adds the rules this schema cannot state, which are the signature, the canonical form, the signing key and the unique kid for each entry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "iat",
+    "exp",
+    "revoked_keys"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The issuer whose keys the list covers, equal to the iss of the receipts"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Issue time in integer Unix seconds"
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "The time at which the list stops being usable, in integer Unix seconds. A verifier refuses the list when its own time is at or after exp"
+    },
+    "revoked_keys": {
+      "type": "array",
+      "description": "The revoked keys, one entry for each kid",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kid",
+          "revoked"
+        ],
+        "properties": {
+          "kid": {
+            "type": "string",
+            "description": "The RFC 7638 thumbprint of the revoked key"
+          },
+          "revoked": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "revoked_at"
+            ],
+            "properties": {
+              "revoked_at": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Unix seconds. A receipt or batch statement whose iat is at or after this time is refused"
+              },
+              "reason": {
+                "type": "string",
+                "description": "For example unspecified, compromised or superseded, as OpenID Federation 1.0 section 8.7.3 lists"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

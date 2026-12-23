@@ -1,0 +1,41 @@
+{
+  "https://receipts.cloud-model-api.example": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "U27QmQL0Ax-D5SVZxlGutCc8vzMR0G51ikX4IoyItFE",
+        "y": "TVyNDi4cC26XF1seu6Ry7frDWdFQ2cRzpYz_0h_e2D8",
+        "kid": "t-JF4B918BbY7-dgRb6Yh_fMmx53HR1XwAM3D1CKwLQ",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:private-cloud:eu-central-ops": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "aGjAwaGJLtWwp9gPhog2YBtVuP2ZhnI4Z6tJgBoTGpA",
+        "y": "qti0qmLeKoNYCSRZYvMHjlM1RdONw5ag1Z9WCjtvhzs",
+        "kid": "J5_wtR-cTVkBXwbbV8L0C1eS8WonhHfw6DX9D1guv8c",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:edge:fleet-lyon": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "KnqC9qvlGWPfK7iG8eGpXXBi74UC-PUVvC2l6kpAkec",
+        "y": "oJx8kMg4Rh7q-fDHJMqgwVkB4Lxb-KTcnbzAlni_820",
+        "kid": "fxgPlQAAUkOEK5rCATPeno24xrFucXfWztdiOVrOywg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  }
+}

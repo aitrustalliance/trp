@@ -1,0 +1,10 @@
+{
+  "_test_description": "bands-two: a triggered hard rule, so the worst band.",
+  "_profile": "bands-two.json",
+  "_expected_standing": "failing",
+  "_expected_response": "unknown",
+  "_expected_hard_override": true,
+  "heavy": 0.05,
+  "light": 0.05,
+  "blocked": true
+}

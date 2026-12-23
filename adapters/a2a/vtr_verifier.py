@@ -16,6 +16,20 @@ the exchange. Its iss must be the issuer the deployment names for the agent, or 
 deployment names none. Its sub must be the subject prefix followed by the returned task's id, so a receipt from
 another task cannot be replayed. Its mode must be one the deployment accepts, by default only enforced. Its
 on_behalf_of must name this caller.
+
+When the delegation sent a trp_ref (the trp-ref extension in trp_a2a.py), the receipt must name that profile in its own
+trp_ref and is checked against the profile the caller sent. A receipt that names the agent's
+own trusted profile also passes, since the remote's gate always judges against its own profile as a floor and signs
+one receipt for each profile it evaluates. The verifier checks each receipt alone, so it does not notice a set that
+lacks the receipt for the caller's profile. A relying party that needs that assurance verifies the returned receipts
+as a receipt set with vtr.verify_set (TRP Section 16.2), with the delegate named in the profile's required_parties.
+
+When the delegation sent grants with the reference (the `delegation` member, TRP Section 16.3.2), the receipt for the
+sent profile must carry a `grant_digest` claim that names the last grant sent. The verifier then runs the whole chain
+check of vtr.verify, which needs the key set of each grantor. The deployment supplies those in `grantor_keys`, as
+{iss: JWKS}. Without the keys the chain fails closed. A receipt that names a grant the caller did not send fails. A grant names the subject it covers, and the caller cannot
+know a task id before it sends the task, so a delegation that sends grants accepts the grant's subject in place of the
+task-bound subject.
 """
 from __future__ import annotations
 
@@ -55,6 +69,7 @@ class TrustedAgent:
     issuer: str | None = None  # the iss its receipts must carry, or None for the issuer its card names
     allow_eddsa: bool = False  # vtr/spec.md requires refusing Ed25519 receipts unless the operator allows them
     modes: frozenset[str] = field(default_factory=lambda: frozenset({"enforced"}))
+    grantor_keys: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)  # {iss: JWKS} of each delegation grantor
 
 
 class VTRVerifier:
@@ -81,7 +96,8 @@ class VTRVerifier:
         {"subject_prefix": "urn:trp:a2a:task:", "require_caller": true,
          "agents": {"https://planner.example.com": {"jwks": "planner.jwks.json", "profile": "a2a-delegation.trp.json",
                                                     "issuer": "urn:example:planner", "allow_eddsa": false,
-                                                    "modes": ["enforced"]}}}
+                                                    "modes": ["enforced"],
+                                                    "grantor_keys": {"urn:example:owner": "owner.jwks.json"}}}}
 
         `jwks` and `profile` are each a file path or the JSON object itself.
         """
@@ -104,11 +120,15 @@ class VTRVerifier:
             modes = spec.get("modes", ["enforced"])
             if not isinstance(modes, list) or not all(isinstance(m, str) for m in modes):
                 raise TrustFileError(f"{p}: {address} modes must be a list of mode names")
+            grantors = {}
+            for grantor, keys in (spec.get("grantor_keys") or {}).items():
+                grantors[grantor] = load(keys, f"grantor_keys for {grantor}", address)
             issuer = spec.get("issuer")
             if issuer is not None and (not isinstance(issuer, str) or not issuer):
                 raise TrustFileError(f"{p}: {address} issuer must be a non-empty string")
             agents[address] = TrustedAgent(jwks=load(spec.get("jwks"), "jwks", address), profile=load(spec.get("profile"), "profile", address),
-                                           issuer=issuer, allow_eddsa=bool(spec.get("allow_eddsa", False)), modes=frozenset(modes))
+                                           issuer=issuer, allow_eddsa=bool(spec.get("allow_eddsa", False)), modes=frozenset(modes),
+                                           grantor_keys=grantors)
         return cls(agents, subject_prefix=str(raw.get("subject_prefix", SUBJECT_PREFIX)),
                    require_caller=bool(raw.get("require_caller", True)))
 
@@ -116,16 +136,40 @@ class VTRVerifier:
         trusted = self.agents.get(ctx.agent)
         if trusted is None:
             return f"no receipt keys are trusted for {ctx.agent}"
-        ok, why = vtr.verify(receipt, dict(trusted.jwks), profile=dict(trusted.profile), allow_eddsa=trusted.allow_eddsa)
-        if not ok:
-            return str(why)
+        profiles = [trusted.profile] if ctx.sent_profile is None else [ctx.sent_profile, trusted.profile]
+        grants = list(ctx.sent_delegation)
+        reasons = []
+        for profile in profiles:
+            ok, why = vtr.verify(receipt, dict(trusted.jwks), profile=dict(profile), allow_eddsa=trusted.allow_eddsa,
+                                 grants=grants, issuer_keys=dict(trusted.grantor_keys))
+            if ok:
+                break
+            reasons.append((profile, str(why)))
+        else:
+            # report the reason from the profile the receipt names, so a failed chain shows its own cause
+            try:
+                named_ref = json.loads(vtr.unb64u(receipt.split(".")[1])).get("trp_ref")
+            except Exception:  # noqa: BLE001  an unreadable receipt has no reference to match
+                named_ref = None
+            for profile, why in reasons:
+                if named_ref is not None and named_ref == vtr.trp_ref(dict(profile)):
+                    return why
+            return reasons[-1][1]
         claims = json.loads(vtr.unb64u(receipt.split(".")[1]))
+        named = claims.get("grant_digest")
+        if named is not None and (not grants or named != vtr.statement_digest(grants[-1])):
+            return "the receipt names a delegation grant the caller did not send"
+        if grants and ctx.sent_trp_ref is not None and claims["trp_ref"] == ctx.sent_trp_ref and named is None:
+            return "the caller sent delegation grants and the receipt for the sent profile names none"
         issuer = trusted.issuer or ctx.issuer
         if issuer is None:
             return "neither the deployment nor the agent's card names the issuer"
         if claims["iss"] != issuer:
             return f"the receipt names the issuer {claims['iss']}, and {issuer} was expected"
-        if claims["sub"] != self.subject_prefix + ctx.task_id:
+        granted_sub = json.loads(vtr.unb64u(grants[-1].split(".")[1])).get("sub") if grants else None
+        if named is not None and claims["sub"] != granted_sub:
+            return f"the receipt is about {claims['sub']}, and the last grant the caller sent names {granted_sub}"
+        if claims["sub"] not in (self.subject_prefix + ctx.task_id, granted_sub):
             return f"the receipt is about {claims['sub']}, which is not the returned task"
         if claims["mode"] not in trusted.modes:
             return f"the receipt has mode {claims['mode']}, which the deployment does not accept"

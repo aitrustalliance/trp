@@ -1,0 +1,295 @@
+{
+  "trp_id": "iso-42001",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "ISO/IEC 42001 AI Management System",
+  "description": "Starter profile for an organization that operates an AI system under an AI management system modeled on ISO/IEC 42001:2023, using the clause structure of clauses 4 through 10.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "iso-42001-management-system"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that the management system clauses on context, leadership, planning, support, operation, performance evaluation and improvement are in place for one operated AI system.",
+    "boundary": "The AI management system and the AI systems in its scope.",
+    "jurisdiction": [
+      "international"
+    ],
+    "out_of_scope": [
+      "Annex A reference controls and Annex B implementation guidance, which could not be read",
+      "Certification or audit by an accredited body",
+      "Clause 1 to 3 content"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "clause_8_2_days_since_ai_risk_assessment",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 180,
+      "critical_threshold": 365,
+      "unit": "days",
+      "reason": "Clause 8.2 is titled AI risk assessment. The interval is set here as an illustration.",
+      "x_source": "ISO/IEC 42001:2023, clause 8.2 (AI risk assessment)",
+      "x_evidence": "Days since the latest AI risk assessment was performed."
+    },
+    {
+      "signal": "clause_9_2_days_since_internal_audit",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 365,
+      "critical_threshold": 540,
+      "unit": "days",
+      "reason": "Audits run to a programme. The interval is set here as an illustration.",
+      "x_source": "ISO/IEC 42001:2023, clause 9.2 (Internal audit)",
+      "x_evidence": "Days since the latest internal audit of the management system."
+    },
+    {
+      "signal": "clause_9_3_days_since_management_review",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 365,
+      "critical_threshold": 540,
+      "unit": "days",
+      "reason": "Reviews run at planned intervals. The interval is set here as an illustration.",
+      "x_source": "ISO/IEC 42001:2023, clause 9.3 (Management review)",
+      "x_evidence": "Days since the latest management review."
+    },
+    {
+      "signal": "clause_10_2_overdue_corrective_actions_ratio",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio",
+      "reason": "Overdue corrective actions show a management system that does not close findings.",
+      "x_source": "ISO/IEC 42001:2023, clause 10.2 (Nonconformity and corrective action)",
+      "x_evidence": "Share of open corrective actions past their due date."
+    },
+    {
+      "signal": "clause_6_2_objectives_on_track_ratio",
+      "weight": 15,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.8,
+      "critical_threshold": 0.5,
+      "unit": "ratio",
+      "reason": "Objectives without progress indicate weak planning.",
+      "x_source": "ISO/IEC 42001:2023, clause 6.2 (AI objectives and planning to achieve them)",
+      "x_evidence": "Share of AI objectives on track against their measures."
+    },
+    {
+      "signal": "clause_8_4_impact_assessment_coverage_ratio",
+      "weight": 15,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.99,
+      "critical_threshold": 0.9,
+      "unit": "ratio",
+      "reason": "Coverage shows whether the process reaches every system.",
+      "x_source": "ISO/IEC 42001:2023, clause 8.4 (AI system impact assessment)",
+      "x_evidence": "Share of in-scope AI systems with a current impact assessment."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "clause_4_2_interested_party_needs_documented",
+      "field": "clause_4_2_interested_party_needs_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 4.2 (Understanding the needs and expectations of interested parties)",
+      "x_evidence": "Register of interested parties and their requirements."
+    },
+    {
+      "rule": "clause_4_3_management_system_scope_determined",
+      "field": "clause_4_3_management_system_scope_determined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 4.3 (Determining the scope of the AI management system)",
+      "x_evidence": "Scope statement."
+    },
+    {
+      "rule": "clause_5_2_ai_policy_established",
+      "field": "clause_5_2_ai_policy_established",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 5.2 (AI policy)",
+      "x_evidence": "Approved AI policy with owner and date."
+    },
+    {
+      "rule": "clause_5_3_roles_responsibilities_authorities_assigned",
+      "field": "clause_5_3_roles_responsibilities_authorities_assigned",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 5.3 (Roles, responsibilities and authorities)",
+      "x_evidence": "Role assignment record."
+    },
+    {
+      "rule": "clause_6_1_2_ai_risk_assessment_process_defined",
+      "field": "clause_6_1_2_ai_risk_assessment_process_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.1.2 (AI risk assessment)",
+      "x_evidence": "Risk assessment procedure."
+    },
+    {
+      "rule": "clause_6_1_3_ai_risk_treatment_process_defined",
+      "field": "clause_6_1_3_ai_risk_treatment_process_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.1.3 (AI risk treatment)",
+      "x_evidence": "Risk treatment procedure."
+    },
+    {
+      "rule": "clause_6_1_4_impact_assessment_process_defined",
+      "field": "clause_6_1_4_impact_assessment_process_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.1.4 (AI system impact assessment)",
+      "x_evidence": "Impact assessment procedure."
+    },
+    {
+      "rule": "clause_6_2_ai_objectives_established",
+      "field": "clause_6_2_ai_objectives_established",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.2 (AI objectives and planning to achieve them)",
+      "x_evidence": "Objectives with owners and measures."
+    },
+    {
+      "rule": "clause_6_3_changes_planned",
+      "field": "clause_6_3_changes_planned",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.3 (Planning of changes)",
+      "x_evidence": "Change planning procedure applied to the system."
+    },
+    {
+      "rule": "clause_7_2_competence_determined",
+      "field": "clause_7_2_competence_determined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 7.2 (Competence)",
+      "x_evidence": "Competence matrix for roles that affect the system."
+    },
+    {
+      "rule": "clause_7_5_3_documented_information_controlled",
+      "field": "clause_7_5_3_documented_information_controlled",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 7.5.3 (Control of documented information)",
+      "x_evidence": "Document control procedure."
+    },
+    {
+      "rule": "clause_8_3_risk_treatment_implemented",
+      "field": "clause_8_3_risk_treatment_implemented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 8.3 (AI risk treatment)",
+      "x_evidence": "Treatment plan with implementation status."
+    },
+    {
+      "rule": "clause_8_4_impact_assessment_performed",
+      "field": "clause_8_4_impact_assessment_performed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 8.4 (AI system impact assessment)",
+      "x_evidence": "Completed impact assessment for the system."
+    },
+    {
+      "rule": "clause_9_2_internal_audit_programme_operating",
+      "field": "clause_9_2_internal_audit_programme_operating",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 9.2.2 (Internal audit programme)",
+      "x_evidence": "Audit programme and latest report."
+    },
+    {
+      "rule": "clause_9_3_management_review_conducted",
+      "field": "clause_9_3_management_review_conducted",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 9.3 (Management review)",
+      "x_evidence": "Management review minutes."
+    },
+    {
+      "rule": "clause_10_2_corrective_action_process_defined",
+      "field": "clause_10_2_corrective_action_process_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 10.2 (Nonconformity and corrective action)",
+      "x_evidence": "Corrective action procedure and log."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "The standard text is sold and was not read. Rules cite clause numbers and titles taken from a distributor's published preview, and each requirement is described from the clause title only.",
+    "Annex A control numbers are not cited because they could not be read. A reviewer with a licensed copy should add them.",
+    "A conformity claim to ISO/IEC 42001 needs the licensed text and an assessment by a qualified party."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-13",
+    "sources": [
+      {
+        "title": "ISO/IEC 42001:2023 Information technology - Artificial intelligence - Management system, ISO catalogue page",
+        "url": "https://www.iso.org/standard/81230.html",
+        "retrieved": "2026-12-12",
+        "read": "Catalogue page read for title, edition, publication date and a summary of scope. The standard text is sold and was not read."
+      },
+      {
+        "title": "ISO/IEC 42001:2023 preview sample as hosted by iTeh Standards, a standards distributor",
+        "url": "https://cdn.standards.iteh.ai/samples/81230/4c1911ebc9a641fcb6ee21aa09c28ad3/ISO-IEC-42001-2023.pdf",
+        "retrieved": "2026-12-11",
+        "read": "Table of contents read for clause numbers and titles 4 through 10. Clause body text, Annex A control numbers and Annex B were not visible in the sample."
+      }
+    ],
+    "not_read": [
+      "Body text of every clause",
+      "Annex A control objectives and control numbers",
+      "Annex B implementation guidance",
+      "Annexes C and D"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true
+  }
+}

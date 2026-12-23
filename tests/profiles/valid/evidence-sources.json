@@ -1,0 +1,68 @@
+{
+  "x_test_description": "Member added in 0.8.0. Two evidence sources, a SCITT signed statement with a transparency service and an in-toto Simple Verification Result.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "evidence-sources",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "residency",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "evidence_sources": [
+    {
+      "source": "registry",
+      "type": "scitt-signed-statement",
+      "issuer": "https://issuer.example",
+      "keys": [
+        "V_7ltASZAM4u30nSwg6f2sJpfV0idXdmm5Trvd-3twc"
+      ],
+      "fields": {
+        "data_residency_satisfied": "/residency/satisfied"
+      },
+      "max_age": 86400,
+      "transparency": {
+        "issuer": "https://ts.example",
+        "keys": [
+          "RK1j9grw9ttv3ebVGG73gXY2ffJh-ga-MHm2yAyK26Q"
+        ]
+      }
+    },
+    {
+      "source": "build",
+      "type": "in-toto-svr",
+      "issuer": "https://verifier.example/v1",
+      "keys": [
+        "n8Y2CC-cqQsfGBzHe34vrJEl7PJnMi5GTpp1vDyZ9_U"
+      ],
+      "fields": {
+        "error_rate": "property:EXAMPLE_ERROR_RATE"
+      }
+    }
+  ]
+}

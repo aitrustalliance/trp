@@ -308,26 +308,143 @@ def test_evaluator_determinism(results: Results, verbose: bool):
         )
 
 
-def test_unsupported_extends(results: Results, verbose: bool):
-    """Section 7: a consumer that does not support `extends` MUST reject a
-    profile that uses it. Every valid profile that declares `extends` must be
-    rejected by the reference evaluator, and every other one must load."""
+EXTENDS_DIR = PROJECT_ROOT / "tests" / "extends"
+
+
+def run_both(args: list[str]) -> dict:
+    """Run the Python and the Node.js evaluator with the same arguments."""
+    commands = {
+        "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
+        "node": ["node", str(PROJECT_ROOT / "tools" / "evaluate.js")],
+    }
+    return {lang: subprocess.run(cmd + args, capture_output=True, text=True)
+            for lang, cmd in commands.items()}
+
+
+def check_expected_members(resolved: dict, expect: dict) -> str | None:
+    """The first way a resolved profile differs from what a case expects, or None."""
+    if "extends" in resolved:
+        return "the resolved profile still has an extends member"
+    signals = {s["signal"]: s for s in resolved.get("scored_signals", [])}
+    rules = {r["rule"]: r for r in resolved.get("hard_rules", [])}
+    if "signal_order" in expect and [s["signal"] for s in resolved.get("scored_signals", [])] != expect["signal_order"]:
+        return f"signal order {[s['signal'] for s in resolved.get('scored_signals', [])]}"
+    if "rule_order" in expect and [r["rule"] for r in resolved.get("hard_rules", [])] != expect["rule_order"]:
+        return f"rule order {[r['rule'] for r in resolved.get('hard_rules', [])]}"
+    for kind, table in (("signals", signals), ("rules", rules)):
+        for name, fields in expect.get(kind, {}).items():
+            for key, value in fields.items():
+                if table.get(name, {}).get(key) != value:
+                    return f"{kind[:-1]} {name} has {key} {table.get(name, {}).get(key)!r}, expected {value!r}"
+    for key, value in expect.get("members", {}).items():
+        if resolved.get(key) != value:
+            return f"member {key} is {resolved.get(key)!r}, expected {value!r}"
+    if "critical_extensions" in expect and resolved.get("critical_extensions") != expect["critical_extensions"]:
+        return f"critical_extensions is {resolved.get('critical_extensions')!r}"
+    return None
+
+
+def extends_case(results: Results, verbose: bool, name: str, profile: Path, base_dirs: list[str],
+                 expect: dict) -> None:
+    """One inheritance case. Both evaluators must give the same exit code, the same
+    bytes on standard output and the same message on standard error."""
+    args = [arg for d in base_dirs for arg in ("--base-dir", d)]
+    runs = run_both(args + ["--resolve-only", str(profile)])
+    codes = {lang: r.returncode for lang, r in runs.items()}
+    if "error" in expect:
+        messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+        if set(codes.values()) != {2}:
+            results.fail(name, f"exit codes {codes}, expected 2 from both", verbose)
+        elif messages["python"] != messages["node"]:
+            results.fail(name, f"messages differ: {messages}", verbose)
+        elif expect["error"] not in messages["python"]:
+            results.fail(name, f"expected {expect['error']!r}, got {messages['python']!r}", verbose)
+        else:
+            results.ok(name, verbose)
+        return
+    if set(codes.values()) != {0}:
+        results.fail(name, f"exit codes {codes}, stderr {runs['python'].stderr.strip()!r}", verbose)
+        return
+    if runs["python"].stdout != runs["node"].stdout:
+        results.fail(name, "the resolved profiles differ between the evaluators", verbose)
+        return
+    resolved = json.loads(runs["python"].stdout)
+    problem = check_expected_members(resolved, expect)
+    if problem:
+        results.fail(name, problem, verbose)
+        return
+    if "evaluation_error" in expect:
+        runs = run_both(args + [str(profile), str(PROJECT_ROOT / "tests" / "evidence" / "all-healthy.json")])
+        messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+        if {r.returncode for r in runs.values()} != {2} or messages["python"] != messages["node"] \
+                or expect["evaluation_error"] not in messages["python"]:
+            results.fail(name, f"evaluation did not refuse as expected: {messages}", verbose)
+            return
+    results.ok(name, verbose)
+
+
+def test_extends(schema: dict, results: Results, verbose: bool):
+    """Section 7: both evaluators resolve `extends` locally, identically and to the letter
+    of the inheritance rules, and refuse a cycle, a missing base, a base at another
+    version and a chain deeper than 16."""
+    for path in sorted(EXTENDS_DIR.rglob("*.json")):
+        if path.name == "expect.json":
+            continue
+        with open(path) as f:
+            errors = validate_profile(json.load(f), schema)
+        name = f"extends/schema/{path.relative_to(EXTENDS_DIR)}"
+        expect_file = path.parent / "expect.json"
+        refused = expect_file.exists() and json.loads(expect_file.read_text()).get("schema_invalid") is True
+        if refused:
+            if errors:
+                results.ok(name, verbose)
+            else:
+                results.fail(name, "the schema should refuse it", verbose)
+        elif errors:
+            results.fail(name, f"should validate but got: {errors[0]}", verbose)
+        else:
+            results.ok(name, verbose)
+
+    for case in sorted(p for p in EXTENDS_DIR.iterdir() if p.is_dir()):
+        with open(case / "expect.json") as f:
+            expect = json.load(f)
+        profile = case / expect.get("profile", "child.json")
+        base_dirs = [str(case / expect["base_dir"])] if "base_dir" in expect else []
+        extends_case(results, verbose, f"extends/{case.name}", profile, base_dirs, expect)
+        if "error_without_base_dir" in expect:
+            extends_case(results, verbose, f"extends/{case.name}/without-base-dir", profile, [],
+                         {"error": expect["error_without_base_dir"]})
+
+    # The depth limit: 16 bases resolve and 17 do not.
+    for bases, expect in ((16, {"signal_order": ["s0"]}), (17, {"error": "extends chain is deeper than 16 levels"})):
+        with tempfile.TemporaryDirectory() as tmp:
+            for i in range(bases + 1):
+                doc = {"trp_id": f"depth-{i}", "spec_version": "0.8", "version": "1.0.0",
+                       "authority": "aitrustalliance.com", "scope": {"intended_use": "Depth limit test."},
+                       "scored_signals": [{"signal": "s0", "weight": 1, "direction": "higher_is_unsafe",
+                                           "warning_threshold": 1, "critical_threshold": 2}],
+                       "standing_bands": [{"band": "good", "severity": 0}]}
+                if i < bases:
+                    doc["extends"] = {"trp_id": f"depth-{i + 1}", "version": "1.0.0"}
+                (Path(tmp) / f"depth-{i}.json").write_text(json.dumps(doc))
+            extends_case(results, verbose, f"extends/depth-{bases}-bases", Path(tmp) / "depth-0.json", [], expect)
+
+    # Every valid profile that declares `extends` loads, and the base is found in its own folder.
     valid_dir = PROJECT_ROOT / "tests" / "profiles" / "valid"
     for path in sorted(valid_dir.glob("*.json")):
         with open(path) as f:
             uses_extends = "extends" in json.load(f)
-        name = f"extends/{path.name}"
+        if not uses_extends:
+            continue
         try:
-            load_profile(path)
-            loaded = True
-        except UnsupportedProfileError:
-            loaded = False
-        if uses_extends and loaded:
-            results.fail(name, "profile uses extends but was not rejected", verbose)
-        elif not uses_extends and not loaded:
-            results.fail(name, "profile without extends was rejected", verbose)
+            profile = load_profile(path)
+            ok = profile.digest is not None
+        except (UnsupportedProfileError, ValueError):
+            ok = False
+        if ok:
+            results.ok(f"extends/valid/{path.name}", verbose)
         else:
-            results.ok(name, verbose)
+            results.fail(f"extends/valid/{path.name}", "profile that uses extends was refused", verbose)
 
 
 def case_profile_path(name, profiles_dir: Path) -> Path | None:
@@ -370,7 +487,8 @@ def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
     evaluators must exit with code 2 on every profile in
     tests/profiles/invalid/, which the schema refuses, and on every profile in
     tests/profiles/refused/, which the schema accepts but the specification
-    forbids. Both must report the same problems."""
+    forbids. Both must report the same problems, and a profile whose
+    x_test_expected_message member is present must produce that text from both."""
     evidence = PROJECT_ROOT / "tests" / "evidence" / "all-healthy.json"
     commands = {
         "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
@@ -389,10 +507,14 @@ def test_evaluators_refuse(schema: dict, results: Results, verbose: bool):
                     for lang, cmd in commands.items()}
             codes = {lang: r.returncode for lang, r in runs.items()}
             messages = {lang: r.stderr.strip() for lang, r in runs.items()}
+            with open(path) as f:
+                expected_message = json.load(f).get("x_test_expected_message")
             if set(codes.values()) != {2}:
                 results.fail(name, f"exit codes {codes}, expected 2 from both", verbose)
             elif messages["python"] != messages["node"]:
                 results.fail(name, f"messages differ: {messages}", verbose)
+            elif expected_message is not None and any(expected_message not in m for m in messages.values()):
+                results.fail(name, f"expected the message {expected_message!r} from both, got {messages}", verbose)
             else:
                 results.ok(name, verbose)
 
@@ -437,6 +559,11 @@ def test_validity_window(results: Results, verbose: bool):
         "open-window": ({"valid_from": "2000-01-01T00:00:00Z", "valid_to": "2999-12-31T23:59:59Z"}, True),
         "expired": ({"valid_to": "2001-01-01T00:00:00.5+01:00"}, False),
         "not-yet": ({"valid_from": "2999-01-01T00:00:00Z"}, False),
+        "year-0000": ({"valid_from": "0000-01-01T00:00:00Z"}, "refused"),
+        "day-outside-month": ({"valid_from": "2023-02-30T00:00:00Z"}, "refused"),
+        "day-outside-april": ({"valid_to": "2023-04-31T00:00:00Z"}, "refused"),
+        "leap-day": ({"valid_from": "2024-02-29T00:00:00Z"}, True),
+        "year-0050": ({"valid_from": "0050-01-01T00:00:00Z"}, True),
     }
     commands = {
         "python": [sys.executable, str(PROJECT_ROOT / "tools" / "evaluate.py")],
@@ -453,6 +580,9 @@ def test_validity_window(results: Results, verbose: bool):
             got = {}
             for lang, cmd in commands.items():
                 run = subprocess.run(cmd + [str(path), str(evidence)], capture_output=True, text=True)
+                if expected == "refused":
+                    got[lang] = "refused" if run.returncode == 2 and "Traceback" not in run.stderr else f"exit {run.returncode}"
+                    continue
                 if run.returncode != 0:
                     got[lang] = f"exit {run.returncode}"
                     continue
@@ -531,8 +661,8 @@ def main():
     print("\n4. Evaluator determinism (expected standings)")
     test_evaluator_determinism(results, args.verbose)
 
-    print("\n5. Unsupported extends (must be rejected)")
-    test_unsupported_extends(results, args.verbose)
+    print("\n5. Inheritance via extends (resolved locally, identically in both evaluators)")
+    test_extends(schema, results, args.verbose)
 
     print("\n6. Extension registry")
     test_extension_registry(results, args.verbose)

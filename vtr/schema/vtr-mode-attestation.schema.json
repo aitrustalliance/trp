@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.7/vtr-mode-attestation.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) mode attestation claims",
+  "description": "The JSON object a mode attestation signs. The attestation is a compact JSON Web Signature (JWS) with typ vtr-mode-attestation+jwt. vtr/spec.md, Mode Attestation, is normative and adds the rules this schema cannot state, which are the signature, the sorted order of profiles, that nbf is before exp, that the attester differs from the receipt issuer and the checks against a receipt. The evidence digests bind the attester's claim to outside evidence, and the verifier does not read that evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["vtr_version", "iss", "receipt_issuer", "profiles", "enforcement_point", "mode", "method", "nbf", "exp"],
+  "properties": {
+    "vtr_version": { "const": "0.7" },
+    "iss": { "type": "string", "minLength": 1, "description": "The attester" },
+    "receipt_issuer": { "type": "string", "minLength": 1, "description": "The iss of the receipts the attestation covers, which differs from the attester" },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+      "description": "The digests of the resolved profiles the attestation covers, sorted"
+    },
+    "enforcement_point": { "type": "string", "minLength": 1, "description": "The identifier of the enforcement point the attester examined" },
+    "mode": { "const": "enforced" },
+    "method": { "enum": ["audit", "test-harness", "hardware-attestation"], "description": "How the attester checked that the enforcement point blocks a violation" },
+    "nbf": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991, "description": "The attestation covers a receipt whose iat is at or after this time" },
+    "exp": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991, "description": "The attestation covers a receipt whose iat is before this time, and exp is later than nbf" },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "digest"],
+        "properties": {
+          "type": { "enum": ["eat", "report"], "description": "eat is an Entity Attestation Token of the IETF RATS working group, and report is an audit or test report" },
+          "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "description": "The SHA-256 of the evidence octets exactly as the attester examined them, encoded as base64url without padding" }
+        }
+      }
+    }
+  }
+}

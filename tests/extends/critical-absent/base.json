@@ -1,0 +1,49 @@
+{
+  "trp_id": "crit-abs-base",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile inheritance."
+  },
+  "scored_signals": [
+    {
+      "signal": "alpha",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  }
+}

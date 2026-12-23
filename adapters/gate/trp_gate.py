@@ -352,7 +352,7 @@ class ReceiptIssuer:
     Receipts go to `out` as one compact JWS per line.
     """
 
-    def __init__(self, key_path, iss, out, subject=None, mode="enforced"):
+    def __init__(self, key_path, iss, out, subject=None, mode="enforced", claims=None):
         if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
             from ..vtr import vtr
         else:  # run from the source tree
@@ -364,6 +364,7 @@ class ReceiptIssuer:
         self.out = Path(out)
         self.subject = subject
         self.mode = mode
+        self.claims = claims  # optional function (rec, args, state) -> dict of optional VTR claims to add, such as on_behalf_of
         self.lock = threading.Lock()
 
     def issue(self, profile_raw, rec, args, state):
@@ -378,6 +379,8 @@ class ReceiptIssuer:
         prev = state.get("last_receipt", {}).get(sub)
         if prev:
             opt["prev"] = prev
+        if self.claims:
+            opt.update(self.claims(rec, args, state) or {})
         claims = v.claims_for(profile_raw, rec["evidence"], iss=self.iss, sub=sub, mode=self.mode, **opt)
         jws = v.sign(claims, self.key)
         state.setdefault("last_receipt", {})[sub] = v.digest(claims)

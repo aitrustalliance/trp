@@ -1,0 +1,289 @@
+{
+  "trp_id": "procurement-ai-questionnaire",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "AI Vendor Procurement Questionnaire",
+  "description": "Starter profile that turns the questions buyers ask AI vendors into requirements, answered once by the vendor with an evidence reference for each answer.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "procurement-ai-questionnaire"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that a vendor of an AI product has answered the common buyer questions on documentation, assessment, security, data handling and incident notification, with a document behind each answer.",
+    "boundary": "One AI product or service offered to buyers, as described by its vendor.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Buyer-specific legal terms",
+      "Pricing and commercial terms",
+      "Questions about the vendor company outside the AI product, such as financial standing"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "incident_notification_commitment_hours",
+      "weight": 25,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 72,
+      "critical_threshold": 168,
+      "unit": "hours",
+      "reason": "Buyers set their own limit. The limits here are an illustration.",
+      "x_source": "Template question. Buyer threshold for notice of an incident. The sources set no hour limit.",
+      "x_evidence": "Hours within which the vendor commits to notify the customer of an incident."
+    },
+    {
+      "signal": "answers_with_evidence_ratio",
+      "weight": 30,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.95,
+      "critical_threshold": 0.8,
+      "unit": "ratio",
+      "reason": "An answer without evidence cannot be checked.",
+      "x_source": "Template question. Share of answers backed by a document.",
+      "x_evidence": "Share of the questionnaire answers that link to an evidence document."
+    },
+    {
+      "signal": "days_since_questionnaire_review",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 180,
+      "critical_threshold": 365,
+      "unit": "days",
+      "reason": "Answers go stale as the product changes. The limits here are an illustration.",
+      "x_source": "Template question. Freshness of the answers.",
+      "x_evidence": "Days since the vendor last reviewed and re-signed the answers."
+    },
+    {
+      "signal": "oldest_evidence_document_age_days",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 365,
+      "critical_threshold": 730,
+      "unit": "days",
+      "reason": "Old evidence may not describe the current product. The limits here are an illustration.",
+      "x_source": "Template question. Age of the evidence behind the answers.",
+      "x_evidence": "Age in days of the oldest evidence document cited."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "q01_intended_use_and_limits_documented",
+      "field": "q01_intended_use_and_limits_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Colorado SB24-205 as signed (repealed and reenacted by Colorado SB 26-189, signed 2026-05-14, effective 2027-01-01, cited as a reference practice only), C.R.S. 6-1-1702(2). Regulation (EU) 2024/1689, Article 13(3)",
+      "x_evidence": "Vendor document that states intended uses, known harmful uses, capabilities and limits."
+    },
+    {
+      "rule": "q02_training_data_summary_available",
+      "field": "q02_training_data_summary_available",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Colorado SB24-205 as signed (repealed and reenacted by Colorado SB 26-189, signed 2026-05-14, effective 2027-01-01, cited as a reference practice only), C.R.S. 6-1-1702(2)(a)",
+      "x_evidence": "Summary of training data and its limitations, or a dataset card."
+    },
+    {
+      "rule": "q03_evaluation_results_available",
+      "field": "q03_evaluation_results_available",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Colorado SB24-205 as signed (repealed and reenacted by Colorado SB 26-189, signed 2026-05-14, effective 2027-01-01, cited as a reference practice only), C.R.S. 6-1-1702(2)(b). Regulation (EU) 2024/1689, Article 15(3)",
+      "x_evidence": "Evaluation report with the metrics and the test conditions."
+    },
+    {
+      "rule": "q04_human_oversight_guidance_provided",
+      "field": "q04_human_oversight_guidance_provided",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Colorado SB24-205 as signed (repealed and reenacted by Colorado SB 26-189, signed 2026-05-14, effective 2027-01-01, cited as a reference practice only), C.R.S. 6-1-1702(2)(c). Regulation (EU) 2024/1689, Article 14(3). NIST AI RMF 1.0 (NIST AI 100-1), MAP 3.5",
+      "x_evidence": "Customer guidance on human monitoring of outputs."
+    },
+    {
+      "rule": "q05_ai_policy_and_accountable_roles_defined",
+      "field": "q05_ai_policy_and_accountable_roles_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clauses 5.2 and 5.3. NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 2.1",
+      "x_evidence": "Vendor AI policy and role assignment record."
+    },
+    {
+      "rule": "q06_risk_assessment_performed",
+      "field": "q06_risk_assessment_performed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.1.2. NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 1.1",
+      "x_evidence": "Latest AI risk assessment, with date."
+    },
+    {
+      "rule": "q07_impact_assessment_performed",
+      "field": "q07_impact_assessment_performed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "ISO/IEC 42001:2023, clause 6.1.4. NIST AI RMF 1.0 (NIST AI 100-1), MAP 5.1",
+      "x_evidence": "Latest impact assessment, with date."
+    },
+    {
+      "rule": "q08_security_and_adversarial_testing_performed",
+      "field": "q08_security_and_adversarial_testing_performed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 15(5). NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.7",
+      "x_evidence": "Penetration test or adversarial test summary, with date."
+    },
+    {
+      "rule": "q09_bias_and_fairness_evaluation_performed",
+      "field": "q09_bias_and_fairness_evaluation_performed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 10(2). NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.11",
+      "x_evidence": "Bias and fairness evaluation summary."
+    },
+    {
+      "rule": "q10_customer_event_logs_available",
+      "field": "q10_customer_event_logs_available",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Articles 12(1) and 13(3)",
+      "x_evidence": "Description of the logs a customer can retrieve."
+    },
+    {
+      "rule": "q11_post_deployment_monitoring_in_place",
+      "field": "q11_post_deployment_monitoring_in_place",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 72(1). NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 4.1",
+      "x_evidence": "Monitoring procedure and a sample report."
+    },
+    {
+      "rule": "q12_third_party_models_and_subprocessors_disclosed",
+      "field": "q12_third_party_models_and_subprocessors_disclosed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 6.1 and MAP 4.1",
+      "x_evidence": "List of third-party models, data sources and subprocessors."
+    },
+    {
+      "rule": "q13_customer_data_excluded_from_training_by_default",
+      "field": "q13_customer_data_excluded_from_training_by_default",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "OWASP LLM02:2025 (opt-out from training, retention and deletion policies)",
+      "x_evidence": "Contract clause or documented setting for customer data use."
+    },
+    {
+      "rule": "q14_data_return_and_deletion_at_termination_defined",
+      "field": "q14_data_return_and_deletion_at_termination_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 1.7",
+      "x_evidence": "Contract clause or procedure for return and deletion of customer data."
+    },
+    {
+      "rule": "q15_incident_notification_commitment_made",
+      "field": "q15_incident_notification_commitment_made",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 4.3",
+      "x_evidence": "Contract clause on incident notification."
+    },
+    {
+      "rule": "q16_independent_assessment_available",
+      "field": "q16_independent_assessment_available",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 1.3 (independent experts involved in assessments)",
+      "x_evidence": "Report or letter from an independent assessor, with date."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "The questions are the template author's synthesis. No published buyer questionnaire was read. Each rule cites the framework section that supports the question and does not claim the section asks it.",
+    "A vendor reports an evidence reference for every answer in the evidence file. The reference fields are named after the answer field with the suffix _evidence_ref."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-13",
+    "sources": [
+      {
+        "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+        "retrieved": "2026-12-12",
+        "read": "Core tables read through a summarizing fetch tool."
+      },
+      {
+        "title": "Regulation (EU) 2024/1689 (Artificial Intelligence Act), Official Journal text on EUR-Lex",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202401689",
+        "retrieved": "2026-11-30",
+        "read": "Articles 9 to 15 and 72 read through a summarizing fetch tool."
+      },
+      {
+        "title": "Colorado Senate Bill 24-205, signed act text, section 6-1-1702 (repealed and reenacted by Colorado SB 26-189, signed 2026-05-14, effective 2027-01-01, cited as a reference practice only)",
+        "url": "https://content.leg.colorado.gov/sites/default/files/2024a_205_signed.pdf",
+        "retrieved": "2026-12-13",
+        "read": "Section 6-1-1702 read through a summarizing fetch tool. It lists what a developer gives a deployer."
+      },
+      {
+        "title": "ISO/IEC 42001:2023 preview sample as hosted by iTeh Standards, a standards distributor",
+        "url": "https://cdn.standards.iteh.ai/samples/81230/4c1911ebc9a641fcb6ee21aa09c28ad3/ISO-IEC-42001-2023.pdf",
+        "retrieved": "2026-12-11",
+        "read": "Table of contents read for clause numbers and titles."
+      },
+      {
+        "title": "OWASP Top 10 for LLM Applications 2025, LLM02 Sensitive Information Disclosure",
+        "url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/",
+        "retrieved": "2026-12-12",
+        "read": "Read for mitigations through a summarizing fetch tool."
+      }
+    ],
+    "not_read": [
+      "Any published buyer questionnaire such as a consortium or standards body AI questionnaire",
+      "Full text of ISO/IEC 42001",
+      "Articles 16, 17 and 43 of the EU AI Act"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true
+  }
+}

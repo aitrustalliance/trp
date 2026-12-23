@@ -1,0 +1,62 @@
+{
+  "x_test_description": "MUST be refused by both evaluators though the schema accepts it: two evidence sources map one field.",
+  "x_test_expected_message": "evidence_sources[1].fields maps error_rate, which another evidence source maps",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "evidence-source-field-mapped-twice",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "residency",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "evidence_sources": [
+    {
+      "source": "a",
+      "type": "acta-receipt",
+      "issuer": "i",
+      "keys": [
+        "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs"
+      ],
+      "fields": {
+        "error_rate": "/x"
+      }
+    },
+    {
+      "source": "b",
+      "type": "vaara-receipt",
+      "issuer": "j",
+      "keys": [
+        "PiPoFgA5WUoziU9lZOGxNIu9egCI1CxKy3PurtWcAJ0"
+      ],
+      "fields": {
+        "error_rate": "/y"
+      }
+    }
+  ]
+}

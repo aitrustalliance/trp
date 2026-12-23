@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.7/vtr-admission.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) admission statement claims",
+  "description": "The JSON object an admission statement signs. The statement is a compact JSON Web Signature (JWS) with typ vtr-admission+jwt. A trust anchor named in required_standing.trust_anchors signs the first statement of a chain, and an admitted issuer can sign later ones. Section 16.3.1 of the Trust Requirements Profile specification and vtr/spec.md, Delegated Trust, are normative and add the rules this schema cannot state, which are the signature, the digest in parent, and that a statement never widens the limits of the statement above it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "vtr_version",
+    "iss",
+    "iat",
+    "admits"
+  ],
+  "properties": {
+    "vtr_version": {
+      "const": "0.7"
+    },
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The admitting issuer"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Issue time in integer Unix seconds"
+    },
+    "admits": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The issuers the statement admits, each with the thumbprints of the keys admitted. An issuer that is not an https URI lists its keys",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issuer"
+        ],
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "issuer": {
+              "not": {
+                "pattern": "^https://"
+              }
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "keys"
+          ]
+        }
+      }
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "The digest of the statement that admitted iss, absent on a statement an anchor signed"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Limits on the receipts the chain admits. A later statement never widens them",
+      "properties": {
+        "subjects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^*]*\\*?$"
+          },
+          "description": "Receipt sub values, each an exact value or a prefix that ends in one *"
+        },
+        "modes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "enforced",
+              "test",
+              "shadow",
+              "observed"
+            ]
+          }
+        },
+        "not_before": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "not_after": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "How many further statements may follow, 0 when absent"
+        }
+      }
+    }
+  }
+}

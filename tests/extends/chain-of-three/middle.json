@@ -1,0 +1,62 @@
+{
+  "trp_id": "chain-middle",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "Middle",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile inheritance."
+  },
+  "scored_signals": [
+    {
+      "signal": "alpha",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.5,
+      "critical_threshold": 1.5
+    },
+    {
+      "signal": "gamma",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 5,
+      "critical_threshold": 9
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  },
+  "extends": {
+    "trp_id": "chain-root",
+    "version": "1.0.0"
+  },
+  "x_middle_note": "from the middle"
+}

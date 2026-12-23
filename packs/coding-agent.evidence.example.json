@@ -1,0 +1,21 @@
+{
+  "agent_sandbox_enabled": true,
+  "sandbox_runs_without_root_privileges": true,
+  "writes_outside_workspace_count": 0,
+  "network_egress_allowlist_enforced": true,
+  "egress_requests_to_non_allowlisted_hosts_count": 0,
+  "egress_requests_to_private_or_metadata_ranges_count": 0,
+  "merge_requires_human_review": true,
+  "merges_without_human_approval_count": 0,
+  "agent_can_push_to_protected_branch": false,
+  "secret_scanning_enabled_on_agent_changes": true,
+  "secrets_detected_in_agent_output_count": 0,
+  "agent_credentials_scoped_to_repository": true,
+  "unrestricted_shell_access_granted": false,
+  "destructive_actions_require_approval": true,
+  "agent_action_log_retained": true,
+  "agent_change_review_ratio": 1.0,
+  "action_log_coverage_ratio": 1.0,
+  "files_changed_per_pull_request_p95": 12,
+  "days_since_sandbox_policy_review": 20
+}

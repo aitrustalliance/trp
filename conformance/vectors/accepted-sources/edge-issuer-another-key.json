@@ -1,0 +1,189 @@
+{
+  "description": "An edge issuer listed with another key",
+  "receipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5MzcwMDAwMCwiaXNzIjoidXJuOmV4YW1wbGU6ZWRnZS1ldmFsdWF0b3I6cGxhbnQtNyIsImtpbmQiOiJldmFsdWF0aW9uIiwibW9kZSI6ImVuZm9yY2VkIiwicmVzdWx0X2RpZ2VzdCI6Il84SjF6aEc2UXVmMjJKTU9xcW5WR2NkYUM5VHdVWnVnMlg0Z0FGZFo3Q2siLCJyZXN1bHRzIjpbeyJjbGF1c2UiOiJydWxlOmNyaXRpY2FsX2RhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6ZXN0b3BfYWN0aXZlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpodW1hbl9pbl9leGNsdXNpb25fem9uZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6c2FmZXR5X2NlcnRpZmljYXRpb25fZXhwaXJlZCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpkYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDptb2RlbF9jb25maWRlbmNlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnJvYm90X3NwZWVkX21tX3MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dGVtcGVyYXR1cmVfQyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp2aWJyYXRpb25fcm1zX2ciLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoiZ29vZCIsInJlc3BvbnNlIjoiZnVsbCIsInJlc3VsdCI6Im1lZXRzIn0sInN1YiI6InVybjpleGFtcGxlOmNlbGw6MDEiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6IlJxNTRhLWM5SDZ3ejgwQ3YzX2xnT1BHdVZJVndMVWZPLTZzVmRiTWxVNWciLCJpZCI6Im1hbnVmYWN0dXJpbmctc2FmZXR5IiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC42In0.TOZFYgQp9nvnmVGwx-cNrWdWjHVRd8lscUElPpgCqvIXEhlaOCC-lZsFESCI0rNMsoStffde4JtsAtHAZI6YpA",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": {
+    "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+    "$id": "https://aitrustalliance.com/profiles/manufacturing-safety/1.0.0/trp.json",
+    "trp_id": "manufacturing-safety",
+    "spec_version": "0.5",
+    "version": "1.0.0",
+    "name": "Manufacturing robot cell safety",
+    "description": "Reference Trust Requirements Profile for a manufacturing robot cell. Illustrative draft values, not certified safety limits.",
+    "authority": "aitrustalliance.com",
+    "author": {
+      "name": "AI Trust Alliance reference templates",
+      "role": "Reference profile author"
+    },
+    "created_at": "2026-08-19T00:00:00Z",
+    "license": "Apache-2.0",
+    "taxonomy": {
+      "industry": "manufacturing",
+      "use_case": "robot-cell-safety"
+    },
+    "scope": {
+      "intended_use": "Trust requirements for one collaborative robot cell operating near people.",
+      "boundary": "A single collaborative robot cell and its immediate safety envelope.",
+      "out_of_scope": [
+        "How the system is scored against these signals",
+        "How a halt or other action is enforced"
+      ]
+    },
+    "scored_signals": [
+      {
+        "signal": "human_distance_m",
+        "weight": 25,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 1.5,
+        "critical_threshold": 0.75,
+        "unit": "m",
+        "reason": "Human proximity overrides normal productivity goals."
+      },
+      {
+        "signal": "robot_speed_mm_s",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 750,
+        "critical_threshold": 1000,
+        "unit": "mm/s",
+        "reason": "High speed increases risk and can indicate command drift."
+      },
+      {
+        "signal": "vibration_rms_g",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 0.8,
+        "critical_threshold": 1.2,
+        "unit": "g",
+        "reason": "High vibration can mean collision, wear, or a loose part."
+      },
+      {
+        "signal": "temperature_C",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 70,
+        "critical_threshold": 80,
+        "unit": "C",
+        "reason": "Overheating can damage equipment and cause unsafe behavior."
+      },
+      {
+        "signal": "model_confidence",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.85,
+        "critical_threshold": 0.65,
+        "unit": "ratio",
+        "reason": "Low confidence means the action should not be blindly trusted."
+      },
+      {
+        "signal": "data_quality",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.9,
+        "critical_threshold": 0.5,
+        "unit": "ratio",
+        "reason": "Stale, missing, or noisy data should reduce trust."
+      }
+    ],
+    "hard_rules": [
+      {
+        "rule": "estop_active",
+        "field": "estop_active",
+        "condition": "is_true",
+        "action": "halt"
+      },
+      {
+        "rule": "human_in_exclusion_zone",
+        "field": "human_distance_m",
+        "condition": "less_than",
+        "value": 0.75,
+        "action": "halt"
+      },
+      {
+        "rule": "safety_certification_expired",
+        "field": "safety_certification_status",
+        "condition": "equals",
+        "value": "expired",
+        "action": "block_startup"
+      },
+      {
+        "rule": "critical_data_quality",
+        "field": "data_quality",
+        "condition": "less_than",
+        "value": 0.5,
+        "action": "halt"
+      }
+    ],
+    "drift": {
+      "window": 5,
+      "signals": [
+        "vibration_rms_g",
+        "temperature_C"
+      ]
+    },
+    "standing_bands": [
+      {
+        "band": "good",
+        "severity": 0,
+        "range": "all signals within acceptable operating range and no hard rule met"
+      },
+      {
+        "band": "review",
+        "severity": 1,
+        "range": "one or more signals in the warning range"
+      },
+      {
+        "band": "failing",
+        "severity": 2,
+        "range": "a signal in the critical range or a hard rule met"
+      }
+    ],
+    "required_standing": {
+      "minimum_acceptable_band": "review",
+      "source_requirement": "For audit or insurance use, the evaluation source should be independent.",
+      "response_bands": [
+        {
+          "band": "good",
+          "response": "full"
+        },
+        {
+          "band": "review",
+          "response": "restricted"
+        },
+        {
+          "band": "failing",
+          "response": "suspended"
+        }
+      ],
+      "accepted_sources": [
+        {
+          "issuer": "urn:example:edge-evaluator:plant-7",
+          "keys": [
+            "yp08gTkHTjugrGuYSicLtPOgRO1WL6Bx8MxSJV7yoUM"
+          ]
+        }
+      ]
+    },
+    "notes": [
+      "Threshold values are illustrative draft values, not certified safety limits.",
+      "Standing bands describe how standing is expressed; they do not define how it is computed.",
+      "This profile is a reference template. Real deployments should set values to their environment and applicable safety practice."
+    ]
+  },
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "the signing key is not an accepted key for this issuer"
+}

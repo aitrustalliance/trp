@@ -1,0 +1,9 @@
+{
+  "_test_description": "Evaluated against optional-weight.json. The signal without weight and the weighted signal are both within thresholds. Expected standing: good.",
+  "_profile": "optional-weight.json",
+  "_expected_standing": "good",
+  "_expected_response": "unknown",
+  "_expected_hard_override": false,
+  "unweighted_metric": 0.01,
+  "weighted_metric": 0.95
+}

@@ -1,0 +1,183 @@
+{
+  "trp_id": "post-quantum-readiness",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "Post-Quantum Readiness",
+  "description": "Starter profile for a repository or service that signs tokens, establishes keys and runs agents, with a cryptography inventory, no weak algorithms, no committed private keys and a stated path to post-quantum signatures and key exchange.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "post-quantum-readiness"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that one repository inventories the signing and key exchange algorithms it names, uses none that are weak, commits no private key, and has a migration path to the post-quantum algorithms of NIST FIPS 203, FIPS 204 and FIPS 205.",
+    "boundary": "The source, configuration and key files of one repository, plus the owner's records of its cryptography inventory and migration plan.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Cryptography inside dependencies and operating systems",
+      "Hardware security modules and key custody",
+      "Certificate authority practices",
+      "Symmetric encryption and hash use outside signatures",
+      "Runtime behavior of deployed systems"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "classical_signing_algorithm_count",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": 20,
+      "unit": "findings",
+      "reason": "Each classical signature algorithm named in a file is a place to migrate before a quantum computer can forge its signatures.",
+      "x_source": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards, which deprecates RSA, ECDSA and EdDSA signatures after 2030 and disallows them after 2035. RFC 9964 defines the ML-DSA values of the JOSE alg header. The thresholds are template values.",
+      "x_evidence": "Count of classical signature algorithm names found in the repository files by the owner's inventory, one for each algorithm in each file."
+    },
+    {
+      "signal": "classical_key_exchange_count",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": 5,
+      "unit": "findings",
+      "reason": "A TLS group list with no ML-KEM hybrid leaves recorded sessions open to later decryption.",
+      "x_source": "NIST FIPS 203 specifies ML-KEM. The TLS hybrid group X25519MLKEM768 is registered in the IANA TLS Supported Groups registry as code point 4588 through the IETF document named in x_pack.",
+      "x_evidence": "Count of explicit TLS group or curve lists that name no ML-KEM hybrid group, taken from the owner's inventory."
+    },
+    {
+      "signal": "classical_without_post_quantum_count",
+      "weight": 25,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": 10,
+      "unit": "findings",
+      "reason": "A repository that names classical algorithms and no post-quantum algorithm states no migration path in code or configuration.",
+      "x_source": "NIST FIPS 204 specifies ML-DSA, FIPS 205 specifies SLH-DSA and FIPS 203 specifies ML-KEM. Template requirement, not a rule of a standard. The count equals the classical findings when no file names a post-quantum algorithm, and zero otherwise.",
+      "x_evidence": "Equals the count of classical findings in the inventory when it finds no post-quantum algorithm in any file, and zero otherwise."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "weak_crypto_algorithm_count",
+      "field": "weak_crypto_algorithm_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "block_startup",
+      "x_source": "Template requirement, not a rule of a standard. Covers an unsigned token algorithm, a short literal HMAC secret, an RSA key under 2048 bits and an MD5 or SHA-1 signature.",
+      "x_evidence": "Count of weak algorithm uses found by the owner's inventory, one for each unsigned token algorithm, short literal HMAC secret, RSA key under 2048 bits and MD5 or SHA-1 signature."
+    },
+    {
+      "rule": "committed_private_key_count",
+      "field": "committed_private_key_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Template requirement, not a rule of a standard. A private key in version control is exposed to every reader of the history.",
+      "x_evidence": "Count of private key files or PEM private key blocks committed to version control, from the owner's inventory."
+    },
+    {
+      "rule": "cryptography_inventory_exists",
+      "field": "cryptography_inventory_exists",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Template requirement, not a rule of a standard. A file search sees only one repository, so an owner records the algorithms in dependencies, services and hardware.",
+      "x_evidence": "Inventory document that lists each algorithm, key length, location and owner."
+    },
+    {
+      "rule": "migration_plan_with_owners_exists",
+      "field": "migration_plan_with_owners_exists",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST IR 8547 sets the transition timeline for quantum-vulnerable algorithms. Template requirement, not a rule of a standard. The plan itself is the owner's.",
+      "x_evidence": "Migration plan that names an owner and a target algorithm for each inventory entry."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "Signal thresholds are illustrative. The sources do not set them, and each deployment sets its own.",
+    "The owner supplies every evidence field, the first five as counts from an inventory of the repository files and the last two as records of the inventory and the migration plan.",
+    "A repository file inventory does not show that a system uses no weak or classical cryptography, since dependencies, services and hardware sit outside it.",
+    "Standards named here change. Check the current NIST publications before relying on a date."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-13",
+    "sources": [
+      {
+        "title": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+        "retrieved": "2026-12-13",
+        "read": "Title page and the deprecation timeline read through a summarizing fetch tool. The title page does not label the report final or draft, and its link points to a final URL. The summary gave deprecation after 2030 and disallowance after 2035 for RSA, ECDSA and EdDSA signatures and for finite-field and elliptic-curve key establishment."
+      },
+      {
+        "title": "RFC 9964, ML-DSA for JSON Object Signing and Encryption (JOSE) and CBOR Object Signing and Encryption (COSE)",
+        "url": "https://datatracker.ietf.org/doc/rfc9964/",
+        "retrieved": "2026-12-13",
+        "read": "Status and the JOSE alg values ML-DSA-44, ML-DSA-65 and ML-DSA-87 read through a summarizing fetch tool. Proposed Standard, May 2026."
+      },
+      {
+        "title": "draft-ietf-tls-ecdhe-mlkem, Post-quantum hybrid ECDHE-MLKEM key agreement for TLS 1.3",
+        "url": "https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/",
+        "retrieved": "2026-12-13",
+        "read": "Group names and code points read through a summarizing fetch tool. X25519MLKEM768 is 4588 (0x11EC), SecP256r1MLKEM768 is 4587 and SecP384r1MLKEM1024 is 4589. The page reported the document as RFC 10024 and says IANA registered the three entries."
+      },
+      {
+        "title": "NIST announcement of FIPS 203, FIPS 204 and FIPS 205",
+        "url": "https://www.nist.gov/news-events/news/2024/08/nist-releases-first-3-finalized-post-quantum-encryption-standards",
+        "retrieved": "2026-12-13",
+        "read": "Located through a web search. The page text and the three standards were not read."
+      }
+    ],
+    "not_read": [
+      "The text of NIST FIPS 203, FIPS 204 and FIPS 205",
+      "The TLS Supported Groups registry page of the Internet Assigned Numbers Authority, which a fetch refused",
+      "The full text of NIST IR 8547 beyond the title page and the deprecation tables",
+      "Any sector rule on cryptography, such as payment card or health data rules"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true
+  }
+}

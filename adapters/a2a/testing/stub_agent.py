@@ -51,7 +51,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "vtr" / "tools"))
-from trp_a2a import EXTENSION
+from trp_a2a import EXTENSION, TRP_REF_EXTENSION
 
 import vtr
 
@@ -103,17 +103,21 @@ class StubAgent(AgentExecutor):
 
 
 def stub_card(name: str, url: str, *, receipts_issuer: str | None = None, bearer: bool = False,
-              extra_interfaces: Sequence[str] = ()) -> AgentCard:
+              extra_interfaces: Sequence[str] = (), trp_ref: bool = False, trp_ref_required: bool = False) -> AgentCard:
     """A card for an agent served at `url` over JSON-RPC (JavaScript Object Notation Remote Procedure Call).
 
     `receipts_issuer` lists EXTENSION with that issuer. `bearer` declares an HTTP bearer scheme and requires it,
-    as Section 7.3 of the A2A specification describes. `extra_interfaces` adds more interface addresses.
+    as Section 7.3 of the A2A specification describes. `extra_interfaces` adds more interface addresses. `trp_ref`
+    lists TRP_REF_EXTENSION, with `required` set from `trp_ref_required`.
     """
     base = url.rstrip("/")
     extensions = []
     if receipts_issuer is not None:
         extensions.append(AgentExtension(uri=EXTENSION, required=False, params={"issuer": receipts_issuer},
                                          description="Returns the receipts the agent's TRP gate signed for the task"))
+    if trp_ref:
+        extensions.append(AgentExtension(uri=TRP_REF_EXTENSION, required=trp_ref_required,
+                                         description="Judges each task against the caller's TRP profile when it has the profile"))
     card = AgentCard(
         name=name, description=f"{name} for the A2A adapter checks", version="1.0.0",
         supported_interfaces=[AgentInterface(url=u, protocol_binding=TransportProtocol.JSONRPC.value,

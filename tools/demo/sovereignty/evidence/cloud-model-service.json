@@ -1,0 +1,10 @@
+{
+  "data_residency_satisfied": true,
+  "days_since_model_review": 30,
+  "deployment_region_allowed": true,
+  "deployment_target_allowed": true,
+  "model_artifact_digest_matches_approved": true,
+  "model_family_allowed": true,
+  "requests_served_outside_allowed_regions_count": 0,
+  "safety_eval_pass_ratio": 0.985
+}

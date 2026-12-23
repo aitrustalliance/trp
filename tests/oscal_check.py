@@ -504,7 +504,7 @@ def nist_checks(tmp: Path) -> None:
         want = {("", "'scope' is a required property"), ("", "'standing_bands' is a required property")} | {
             (f"scored_signals/{i}", f"'{m}' is a required property")
             for i in range(live)
-            for m in ("weight", "direction", "warning_threshold", "critical_threshold")
+            for m in ("direction", "warning_threshold", "critical_threshold")
         }
         check(
             f"{path.name}: the skeleton fails the TRP schema only where a person must decide",

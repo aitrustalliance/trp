@@ -35,9 +35,9 @@ called `my-profile.json`:
 
 ```json
 {
-  "$schema": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json",
   "trp_id": "my-use-case",
-  "spec_version": "0.7",
+  "spec_version": "0.8",
   "version": "1.0.0",
   "authority": "your-organization.com",
   "scope": {
@@ -137,7 +137,10 @@ data will use to report a measurement.
 
 **weight**: How much this signal matters relative to others. Weights express
 relative importance and don't need to sum to 100, so a signal with weight
-30 is three times more significant than a signal with weight 10.
+30 is three times more significant than a signal with weight 10. The member
+is optional and counts as 1 when absent. In 0.8.0 a weight scales the
+reported penalty and does not change the band, and weight 0 marks a signal
+as informational.
 
 **direction**: Which way is dangerous?
 - `"lower_is_unsafe"`: higher values are better (accuracy, coverage), and
@@ -341,10 +344,13 @@ The mapping documents why your signals and thresholds exist and links your
 trust requirements to the regulatory frameworks they implement, without
 changing what the profile requires.
 
-## Step 6: Add Drift Detection
+## Step 6: Declare Drift
 
-Drift detection watches for sustained trends that might not trigger an
-individual threshold but indicate degradation over time:
+A drift block names the signals and the window over which an evaluation
+source may judge sustained trends that might not trigger an individual
+threshold but indicate degradation over time. In 0.8.0 the reference
+evaluators do not judge drift, they report `drift_detected` as false, and
+drift does not change the band:
 
 ```json
 "drift": {

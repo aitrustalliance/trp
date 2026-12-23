@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.6/vtr-timestamped.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) timestamped receipt",
+  "description": "A receipt carried unchanged beside an RFC 3161 time stamp token over its signature. The container is outside the signed receipt, so adding or removing it never changes the receipt's claims digest. vtr/spec.md, Trusted Time, is normative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receipt",
+    "timestamp"
+  ],
+  "properties": {
+    "receipt": {
+      "description": "A compact JWS receipt, or a batched receipt with claims and proof",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+        },
+        {
+          "type": "object",
+          "required": [
+            "claims",
+            "proof"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "claims": {
+              "type": "object"
+            },
+            "proof": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "timestamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "token"
+      ],
+      "properties": {
+        "method": {
+          "const": "rfc3161"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "description": "The DER TimeStampToken of RFC 3161 section 2.4.2, which is a CMS ContentInfo, in base64url without padding. Its message imprint is the SHA-256 digest of the signature octets of the compact JWS, or of the batch statement for a batched receipt"
+        }
+      }
+    }
+  }
+}

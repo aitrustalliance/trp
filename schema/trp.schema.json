@@ -1,27 +1,50 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json",
-  "title": "Trust Requirements Profile (TRP) v0.7.0 draft",
-  "description": "Draft JSON Schema for a Trust Requirements Profile. Defines the shape of a profile: how signals, rules, drift, bands, and standing are expressed. It is an open-ended grammar, not a fixed list of signals; a profile may declare any number of signals. It does not define how a standing is computed. Version 0.7.0 draft, expected to evolve.",
+  "$id": "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json",
+  "title": "Trust Requirements Profile (TRP) v0.8.0 draft",
+  "description": "Draft JSON Schema for a Trust Requirements Profile. Defines the shape of a profile: how signals, rules, drift, bands, and standing are expressed. It is an open-ended grammar, not a fixed list of signals; a profile may declare any number of signals. It does not define how a standing is computed. Version 0.8.0 draft, expected to evolve.",
   "type": "object",
   "required": [
     "trp_id",
     "spec_version",
-    "version",
-    "authority",
-    "scope",
-    "standing_bands"
+    "version"
   ],
-  "anyOf": [
-    {
-      "required": ["scored_signals"],
-      "properties": {"scored_signals": {"minItems": 1}}
-    },
-    {
-      "required": ["hard_rules"],
-      "properties": {"hard_rules": {"minItems": 1}}
+  "if": {
+    "not": {
+      "required": [
+        "extends"
+      ]
     }
-  ],
+  },
+  "then": {
+    "required": [
+      "authority",
+      "scope",
+      "standing_bands"
+    ],
+    "anyOf": [
+      {
+        "required": [
+          "scored_signals"
+        ],
+        "properties": {
+          "scored_signals": {
+            "minItems": 1
+          }
+        }
+      },
+      {
+        "required": [
+          "hard_rules"
+        ],
+        "properties": {
+          "hard_rules": {
+            "minItems": 1
+          }
+        }
+      }
+    ]
+  },
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -37,7 +60,7 @@
     },
     "spec_version": {
       "type": "string",
-      "description": "The TRP spec version this profile targets, for example 0.7. A profile that declares 0.5 or 0.6 stays valid.",
+      "description": "The TRP spec version this profile targets, for example 0.8. A profile that declares 0.5, 0.6 or 0.7 stays valid.",
       "minLength": 1
     },
     "version": {
@@ -179,7 +202,6 @@
         "type": "object",
         "required": [
           "signal",
-          "weight",
           "direction",
           "warning_threshold",
           "critical_threshold"
@@ -191,7 +213,7 @@
           },
           "weight": {
             "type": "number",
-            "description": "Relative contribution to standing. Weight 0 means monitored but not scored.",
+            "description": "Optional relative importance, 1 when absent. Weight 0 means monitored but not scored. In 0.8.0 a nonzero weight scales the reported penalty and does not change the band.",
             "minimum": 0
           },
           "direction": {
@@ -291,7 +313,7 @@
     },
     "drift": {
       "type": "object",
-      "description": "A sustained trend toward an unsafe state across successive assessments, independent of the thresholds.",
+      "description": "Declares the signals and the window for judging a sustained trend toward an unsafe state across successive assessments, independent of the thresholds. In 0.8.0 the reference evaluators do not judge drift and report drift_detected as false.",
       "required": [
         "window",
         "signals"
@@ -319,7 +341,7 @@
     },
     "standing_bands": {
       "type": "array",
-      "description": "The named outcome levels a profile declares. Describes how standing is expressed, not how it is computed.",
+      "description": "The named outcome levels a profile declares. Section 3.8 of the specification states how an evaluation source assigns one of them.",
       "minItems": 1,
       "items": {
         "type": "object",
@@ -365,6 +387,114 @@
           "type": "string",
           "description": "Any requirement the profile places on the evaluation source, for example that it be independent or accredited."
         },
+        "accepted_sources": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The evaluation sources whose receipts a relying party accepts as proof that a subject meets this profile. When absent, acceptance is the relying party's own policy.",
+          "items": {
+            "type": "object",
+            "required": [
+              "issuer"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The iss value of an accepted receipt issuer."
+              },
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                },
+                "description": "RFC 7638 thumbprints of the accepted issuer keys. Required when issuer is not an https URI."
+              }
+            },
+            "if": {
+              "required": [
+                "issuer"
+              ],
+              "properties": {
+                "issuer": {
+                  "not": {
+                    "pattern": "^https://"
+                  }
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "keys"
+              ]
+            }
+          }
+        },
+        "trust_anchors": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Unreleased. The issuers, each pinned by the RFC 7638 thumbprint of one key, whose signed admission statements can admit further receipt issuers (Section 16.3). A relying party accepts an issuer through a trust anchor chain or through accepted_sources.",
+          "items": {
+            "type": "object",
+            "required": ["issuer", "key"],
+            "additionalProperties": false,
+            "properties": {
+              "issuer": { "type": "string", "minLength": 1, "description": "The iss value of the trust anchor." },
+              "key": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "description": "The RFC 7638 thumbprint of the key that signs the anchor's admission statements." }
+            }
+          }
+        },
+        "required_parties": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Unreleased. The parties that must each return a valid receipt for the same subject before a relying party treats a receipt set as meeting this profile (Section 16.2). Each issuer named here must also appear in accepted_sources when accepted_sources is present and trust_anchors is absent.",
+          "items": {
+            "type": "object",
+            "required": [
+              "party",
+              "issuers"
+            ],
+            "properties": {
+              "party": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+                "description": "A label for the party, unique within the array."
+              },
+              "issuers": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The iss values whose receipts count for this party. A receipt from any one of them satisfies the party."
+              },
+              "class": {
+                "type": "string",
+                "enum": [
+                  "urn:trp:class:receipt-issuer",
+                  "urn:trp:class:intermediary"
+                ],
+                "description": "The conformance class the party claims (Section 16.1). Default urn:trp:class:receipt-issuer."
+              }
+            },
+            "additionalProperties": false,
+            "patternProperties": {
+              "^x_": {},
+              "^https://\\S+$": {},
+              "^urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+$": {}
+            }
+          }
+        },
+        "max_receipt_age": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740992,
+          "description": "Unreleased. The greatest age in seconds, measured from the receipt's iat, at which a relying party accepts a receipt as fresh (Section 16.2). A relying party may set a smaller age."
+        },
         "response_bands": {
           "type": "array",
           "items": {
@@ -403,6 +533,112 @@
         "^urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+$": {}
       }
     },
+    "evidence_sources": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Unreleased. Receipts and attestations in other formats that supply evidence fields, each checked for its signature, issuer and digest before any field it carries reaches the evaluation (Section 3.9). A field mapped here is absent from the evidence when its source fails a check.",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "type",
+          "issuer",
+          "keys",
+          "fields"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+            "description": "A label for the source, unique within the array."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "scitt-signed-statement",
+              "in-toto-svr",
+              "vaara-receipt",
+              "acta-receipt",
+              "gaip-act-receipt"
+            ],
+            "description": "The foreign format (Section 3.9)."
+          },
+          "issuer": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The issuer the foreign object must name in its signed content."
+          },
+          "keys": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{43}$"
+            },
+            "description": "RFC 7638 thumbprints of the issuer keys accepted for this source."
+          },
+          "fields": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^((/([^~/]|~[01])*)*|property:[\\s\\S]+)$"
+            },
+            "description": "Each member names an evidence field and gives an RFC 6901 JSON Pointer into the signed content, or property:NAME for an in-toto Simple Verification Result property."
+          },
+          "max_age": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740992,
+            "description": "The greatest age in seconds of the foreign object, measured from the time it states."
+          },
+          "transparency": {
+            "type": "object",
+            "required": [
+              "issuer",
+              "keys"
+            ],
+            "description": "For scitt-signed-statement only. The transparency service whose COSE Receipt must accompany the statement.",
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "patternProperties": {
+              "^x_": {},
+              "^https://\\S+$": {},
+              "^urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+$": {}
+            }
+          },
+          "key_status": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "For gaip-act-receipt only. The key status values the owner accepts on the act log service's key. Default [\"active\"]."
+          }
+        },
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x_": {},
+          "^https://\\S+$": {},
+          "^urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+$": {}
+        }
+      }
+    },
     "assurance_mapping": {
       "type": "array",
       "description": "Informative mappings of the profile's requirements to external frameworks. Does not change normative requirements.",
@@ -435,6 +671,16 @@
         "type": "string"
       }
     },
+    "critical_extensions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Proposed for version 0.8. Extension members of this profile that a consumer must understand before it relies on the profile. A consumer that does not implement every listed extension refuses the profile. Each entry must name an extension member present at the top level of this profile. The consumer checks that each named member is present.",
+      "items": {
+        "type": "string",
+        "pattern": "^(x_[\\s\\S]*|https://\\S+|urn:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+)$"
+      }
+    },
     "extends": {
       "type": "object",
       "description": "Inheritance from a base profile. The child inherits all base fields; scalars override; scored_signals and hard_rules merge by identifier; a child must not remove a base signal or rule; resolves to a single base from the root down. Cross-file merge rules are enforced by the evaluation source, not the schema.",
@@ -448,6 +694,11 @@
         },
         "version": {
           "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "Added in 0.8.0. The pack digest of the base, the word sha256, a colon and 64 lowercase hexadecimal characters. A consumer computes the digest of the base it resolves and refuses the profile when the two differ (Section 7)."
         }
       },
       "additionalProperties": false,

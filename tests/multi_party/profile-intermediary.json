@@ -1,0 +1,136 @@
+{
+  "trp_id": "multi-party-owner",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "Multi-Party Owner Profile (Test Data)",
+  "description": "Test data. One owner's requirements for a service that runs on three platforms, each of which returns its own receipt.",
+  "authority": "example.org",
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "multi-party-test"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Test vectors for receipt sets.",
+    "boundary": "One service on three platforms.",
+    "out_of_scope": [
+      "Anything outside the test vectors"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.03,
+      "critical_threshold": 0.1,
+      "unit": "ratio",
+      "reason": "Errors reach the people the service serves."
+    },
+    {
+      "signal": "p95_latency_ms",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 500,
+      "critical_threshold": 2000,
+      "unit": "ms",
+      "reason": "Slow answers time out."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "data_residency",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "good",
+      "severity": 0
+    },
+    {
+      "band": "review",
+      "severity": 1
+    },
+    {
+      "band": "failing",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "good",
+    "response_bands": [
+      {
+        "band": "good",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "failing",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://receipts.cloud-platform.example",
+        "keys": [
+          "-jwGR4k1vbyPGGQGnYJwNR1OGba5RjQoBMm4-Q1Qcrk"
+        ]
+      },
+      {
+        "issuer": "urn:example:private-cloud:ops",
+        "keys": [
+          "hIQpd52KUz-qGSMVPKir3wn4fMCYy_oaPDE4MSskbEs"
+        ]
+      },
+      {
+        "issuer": "urn:example:edge:fleet-7",
+        "keys": [
+          "0ZdhaKeKuILP5nFFqBrF_UsOMiWRyolCCZAlu6syTv4"
+        ]
+      },
+      {
+        "issuer": "urn:example:orchestrator:intake",
+        "keys": [
+          "-41K0ELgm2LhVvBZziJZCaT31u-b2JLoxYlm55IqYyo"
+        ]
+      },
+      {
+        "issuer": "urn:example:delegate:document-reader",
+        "keys": [
+          "fOgOXie3JYqA_H7OfulGOOQLC8GD6TyyP0tJogHfqvM"
+        ]
+      },
+      {
+        "issuer": "urn:example:auditor:field-checks",
+        "keys": [
+          "MlcdcwJb5417WhOaGZM720hOANE_4MrL8srdg7wIHdo"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "orchestrator",
+        "issuers": [
+          "urn:example:orchestrator:intake"
+        ],
+        "class": "urn:trp:class:intermediary"
+      },
+      {
+        "party": "delegate",
+        "issuers": [
+          "urn:example:delegate:document-reader"
+        ],
+        "class": "urn:trp:class:receipt-issuer"
+      }
+    ],
+    "max_receipt_age": 604800
+  }
+}

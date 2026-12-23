@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.aitrustalliance/trp",
+  "title": "TRP Tools",
+  "description": "Evaluate evidence against Trust Requirements Profiles and verify Verifiable Trust Receipts.",
+  "repository": {
+    "url": "https://github.com/aitrustalliance/trp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/aitrustalliance/trp",
+  "version": "0.8.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "trust-requirements-profile",
+      "version": "0.8.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

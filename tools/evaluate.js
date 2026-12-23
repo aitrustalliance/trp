@@ -21,8 +21,9 @@ const path = require("path");
 // --- Errors -----------------------------------------------------------------
 
 // Raised when a profile uses a feature this evaluator does not support.
-// Section 7 requires a consumer that does not support `extends` to reject
-// the profile instead of ignoring the base.
+// Section 3.1 requires rejecting a specification version the consumer does
+// not read, and Section 7.1 requires rejecting a profile that lists a
+// critical extension the consumer does not implement.
 class UnsupportedProfileError extends Error {}
 
 // Raised when a profile breaks the rules a consumer MUST check. The
@@ -181,6 +182,41 @@ function hasLoneSurrogate(value) {
   return false;
 }
 
+const PARSE_DEPTH = 64;  // the deepest nesting that parseJsonBounded reads, for objects that arrive from outside
+
+function hasUnsafeInteger(value) {
+  const stack = [value];
+  while (stack.length) {
+    const v = stack.pop();
+    if (v instanceof UnsafeInteger) return true;
+    if (Array.isArray(v)) for (const x of v) stack.push(x);
+    else if (v !== null && typeof v === "object") for (const k of Object.keys(v)) stack.push(v[k]);
+  }
+  return false;
+}
+
+// parseJson that first refuses nesting deeper than maxDepth. A reader that checks the values itself, such as the receipt
+// verifier, uses this one and keeps its own reasons for a large integer or a repeated member name.
+function parseJsonNested(text, maxDepth = PARSE_DEPTH) {
+  if (jsonDepth(text) > maxDepth) throw new InvalidJsonError(`the JSON is nested deeper than ${maxDepth} levels`);
+  return parseJson(text);
+}
+
+// parseJson for an object that arrives from outside, such as an evidence source. It refuses, with one InvalidJsonError, nesting
+// deeper than maxDepth, an integer beyond 2^53 in magnitude and a lone surrogate, as parse_json_bounded does in Python.
+function parseJsonBounded(text, maxDepth = PARSE_DEPTH) {
+  if (jsonDepth(text) > maxDepth) throw new InvalidJsonError(`the JSON is nested deeper than ${maxDepth} levels`);
+  let value;
+  try {
+    value = parseJson(text);
+  } catch (e) {
+    if (e instanceof InvalidJsonError) throw e;
+    throw new InvalidJsonError("the JSON is not strict JSON within the limits");
+  }
+  if (hasUnsafeInteger(value) || hasLoneSurrogate(value)) throw new InvalidJsonError("the JSON is not strict JSON within the limits");
+  return value;
+}
+
 function loadJson(filePath) {
   const bytes = fs.readFileSync(filePath);
   let text;
@@ -225,8 +261,8 @@ function valueType(value) {
 
 // --- Profile loading --------------------------------------------------------
 
-function loadProfile(filePath) {
-  return profileFromObject(loadJson(filePath), filePath);
+function loadProfile(filePath, baseDirs = []) {
+  return profileFromObject(loadJson(filePath), filePath, baseDirs, path.dirname(path.resolve(filePath)));
 }
 
 // --- Profile checks (Conformance, Sections 3 and 4) --------------------------
@@ -239,10 +275,12 @@ const ACTIONS = ["halt", "block_startup", "require_review"];  // most restrictiv
 // consumer to reject a MAJOR version it does not support, and while the MAJOR
 // version is 0 a MINOR version may break compatibility (Section 13), so the
 // evaluator also refuses a MINOR version newer than it knows.
-const SPEC_VERSION = /^0\.(5|6|7)(\.[0-9]+)?$/;
-const SUPPORTED_SPEC_VERSIONS = "0.5, 0.6 and 0.7";
+const SPEC_VERSION = /^0\.(5|6|7|8)(\.[0-9]+)?$/;
+const SUPPORTED_SPEC_VERSIONS = "0.5, 0.6, 0.7 and 0.8";
 const RESPONSES = ["full", "restricted", "suspended", "revoked"];
 const REQUIRED_MEMBERS = ["trp_id", "spec_version", "version", "authority", "scope", "standing_bands"];
+// Members a profile that uses `extends` may leave to its base.
+const INHERITABLE_MEMBERS = ["authority", "scope", "standing_bands"];
 const TRP_ID = /^[a-z0-9][a-z0-9-]*$/;
 const VERSION = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const RULE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
@@ -259,7 +297,8 @@ const SHAPES = {
     valid_to: CHECKED, license: "string", taxonomy: "object", scope: CHECKED,
     scored_signals: CHECKED, hard_rules: CHECKED, drift: CHECKED,
     standing_bands: CHECKED, required_standing: CHECKED,
-    assurance_mapping: "array", notes: "strings", extends: CHECKED },
+    assurance_mapping: "array", notes: "strings", extends: CHECKED,
+    critical_extensions: CHECKED, evidence_sources: CHECKED },
   author: { name: "string", role: "string", credential: "string" },
   taxonomy: { industry: "string", use_case: "string" },
   scope: { subject_type: "subject type", intended_use: "string", boundary: "string",
@@ -271,13 +310,29 @@ const SHAPES = {
   drift: { window: CHECKED, signals: CHECKED },
   band: { band: CHECKED, severity: CHECKED, range: "string" },
   required_standing: { minimum_acceptable_band: CHECKED, source_requirement: "string",
-    response_bands: CHECKED },
+    response_bands: CHECKED, accepted_sources: CHECKED, required_parties: CHECKED, max_receipt_age: CHECKED,
+    trust_anchors: CHECKED },
   response_band: { band: CHECKED, response: CHECKED },
+  accepted_source: { issuer: CHECKED, keys: CHECKED },
+  required_party: { party: CHECKED, issuers: CHECKED, class: CHECKED },
+  trust_anchor: { issuer: CHECKED, key: CHECKED },
+  evidence_source: { source: CHECKED, type: CHECKED, issuer: CHECKED, keys: CHECKED, fields: CHECKED,
+    max_age: CHECKED, transparency: CHECKED, key_status: CHECKED },
+  transparency: { issuer: CHECKED, keys: CHECKED },
   assurance: { framework: "string", reference: "string" },
+  extends: { trp_id: "string", version: "string", digest: "pin digest" },
 };
+const PIN_DIGEST = /^sha256:[0-9a-f]{64}$/;  // the form of the digest member of an extends reference
+const THUMBPRINT = /^[A-Za-z0-9_-]{43}$/;
+// The conformance classes a required party may claim (Section 16.1), and the foreign receipt types an evidence source
+// may name (Section 3.9).
+const PARTY_CLASSES = ["urn:trp:class:receipt-issuer", "urn:trp:class:intermediary"];
+const EVIDENCE_SOURCE_TYPES = ["scitt-signed-statement", "in-toto-svr", "vaara-receipt", "acta-receipt", "gaip-act-receipt"];
+const JSON_POINTER = /^(\/([^~/]|~[01])*)*$/;
 const TYPE_WORDS = { string: "a string", text: "a non-empty string", "date-time": "an RFC 3339 date-time",
   object: "an object", array: "an array", strings: "an array of strings",
-  "subject type": "a listed subject type or an https or urn name" };
+  "subject type": "a listed subject type or an https or urn name",
+  "pin digest": "sha256: followed by 64 lowercase hexadecimal characters" };
 const DATE_TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(\.[0-9]+)?([Zz]|[+-][0-9]{2}:[0-9]{2})$/;
 
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -287,13 +342,24 @@ const isInteger = (v) => isNumber(v) && Number.isInteger(v) && Math.abs(v) <= 2 
 const member = (obj, key) => (has(obj, key) ? obj[key] : undefined);
 
 // An RFC 3339 date-time as [seconds since the epoch, fraction digits].
+// Date.UTC reads the years 0 to 99 as 1900 to 1999, so the year is set apart.
+function utcOf(y, monthIndex, d) {
+  const t = new Date(0);
+  t.setUTCFullYear(y, monthIndex, d);
+  return t.getTime();
+}
+
+function daysInMonth(y, mo) {
+  return Math.round((utcOf(y, mo, 1) - utcOf(y, mo - 1, 1)) / 86400000);
+}
+
 function instant(text) {
   if (typeof text !== "string") return null;
   const m = DATE_TIME.exec(text);
   if (!m) return null;
   const [y, mo, d, h, mi, sec] = [1, 2, 3, 4, 5, 6].map((i) => Number(m[i]));
-  if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && h <= 23 && mi <= 59 && sec <= 60)) return null;
-  const days = Math.round((Date.UTC(y, mo - 1, 1) - Date.UTC(1970, 0, 1)) / 86400000) + d - 1;
+  if (!(y >= 1 && mo >= 1 && mo <= 12 && d >= 1 && d <= daysInMonth(y, mo) && h <= 23 && mi <= 59 && sec <= 60)) return null;
+  const days = Math.round((utcOf(y, mo - 1, 1) - Date.UTC(1970, 0, 1)) / 86400000) + d - 1;
   let seconds = days * 86400 + h * 3600 + mi * 60 + sec;
   const zone = m[8];
   if (zone !== "Z" && zone !== "z") {
@@ -319,6 +385,7 @@ function hasType(v, kind) {
   if (kind === "object") return isObject(v);
   if (kind === "array") return Array.isArray(v);
   if (kind === "strings") return Array.isArray(v) && v.every((x) => typeof x === "string");
+  if (kind === "pin digest") return typeof v === "string" && PIN_DIGEST.test(v);
   return typeof v === "string" && (SUBJECT_TYPES.includes(v) || NAMESPACED.test(v));
 }
 
@@ -351,6 +418,10 @@ function shapeProblems(raw) {
     });
   }
   if (isObject(member(raw, "drift"))) problems.push(...memberProblems(raw.drift, "drift", "drift"));
+  if (has(raw, "extends")) {
+    if (isObject(raw.extends)) problems.push(...memberProblems(raw.extends, "extends", "extends", ["trp_id", "version"]));
+    else problems.push("extends must be an object");
+  }
   const req = member(raw, "required_standing");
   if (isObject(req)) {
     problems.push(...memberProblems(req, "required_standing", "required_standing"));
@@ -358,18 +429,153 @@ function shapeProblems(raw) {
     (Array.isArray(rbs) ? rbs : []).forEach((rb, i) => {
       if (isObject(rb)) problems.push(...memberProblems(rb, `required_standing.response_bands[${i}]`, "response_band"));
     });
+    const srcs = member(req, "accepted_sources");
+    (Array.isArray(srcs) ? srcs : []).forEach((src, i) => {
+      if (isObject(src)) problems.push(...memberProblems(src, `required_standing.accepted_sources[${i}]`, "accepted_source"));
+    });
+    const parties = member(req, "required_parties");
+    (Array.isArray(parties) ? parties : []).forEach((party, i) => {
+      if (isObject(party)) problems.push(...memberProblems(party, `required_standing.required_parties[${i}]`, "required_party"));
+    });
+    const anchors = member(req, "trust_anchors");
+    (Array.isArray(anchors) ? anchors : []).forEach((anchor, i) => {
+      if (isObject(anchor)) problems.push(...memberProblems(anchor, `required_standing.trust_anchors[${i}]`, "trust_anchor"));
+    });
   }
+  const sources = member(raw, "evidence_sources");
+  (Array.isArray(sources) ? sources : []).forEach((src, i) => {
+    if (isObject(src)) {
+      problems.push(...memberProblems(src, `evidence_sources[${i}]`, "evidence_source"));
+      if (isObject(member(src, "transparency"))) {
+        problems.push(...memberProblems(src.transparency, `evidence_sources[${i}].transparency`, "transparency"));
+      }
+    }
+  });
+  return problems;
+}
+
+// Whether a value is a non-empty array of RFC 7638 thumbprints.
+const isThumbprints = (v) => Array.isArray(v) && v.length > 0 && v.every((k) => typeof k === "string" && THUMBPRINT.test(k));
+
+// required_standing.required_parties and max_receipt_age (Section 3.7).
+function partyProblems(req) {
+  const problems = [];
+  if (has(req, "required_parties")) {
+    let parties = req.required_parties;
+    if (!Array.isArray(parties) || parties.length === 0) {
+      problems.push("required_standing.required_parties must be a non-empty array");
+      parties = [];
+    }
+    const srcs = member(req, "accepted_sources");
+    const accepted = Array.isArray(srcs) && srcs.length > 0 && !has(req, "trust_anchors") ? new Set(srcs.filter(isObject).map((x) => member(x, "issuer"))) : null;
+    const labels = new Set();
+    parties.forEach((party, i) => {
+      const where = `required_standing.required_parties[${i}]`;
+      if (!isObject(party)) {
+        problems.push(`${where} must be an object`);
+        return;
+      }
+      const label = member(party, "party");
+      if (!(typeof label === "string" && RULE_ID.test(label))) problems.push(`${where}.party must match [A-Za-z0-9][A-Za-z0-9_-]*`);
+      else if (labels.has(label)) problems.push(`${where}.party repeats the name ${label}`);
+      else labels.add(label);
+      const issuers = member(party, "issuers");
+      if (!(Array.isArray(issuers) && issuers.length > 0 && issuers.every((x) => typeof x === "string" && x !== "") &&
+            new Set(issuers).size === issuers.length)) {
+        problems.push(`${where}.issuers must be a non-empty array of unique non-empty strings`);
+      } else if (accepted !== null) {
+        for (const x of issuers) if (!accepted.has(x)) problems.push(`${where}.issuers names ${x}, which accepted_sources does not list`);
+      }
+      if (has(party, "class") && !PARTY_CLASSES.includes(party.class)) {
+        problems.push(`${where}.class must be ${PARTY_CLASSES[0]} or ${PARTY_CLASSES[1]}`);
+      }
+    });
+  }
+  if (has(req, "max_receipt_age")) {
+    const age = req.max_receipt_age;
+    if (!(isInteger(age) && age >= 1)) problems.push("required_standing.max_receipt_age must be an integer of at least 1");
+  }
+  return problems;
+}
+
+// evidence_sources (Section 3.9).
+function evidenceSourceProblems(raw, references, signalNames, ruleFields) {
+  const srcs = raw.evidence_sources;
+  const problems = [];
+  if (!Array.isArray(srcs) || srcs.length === 0) return ["evidence_sources must be a non-empty array"];
+  const labels = new Set();
+  const mapped = new Set();
+  srcs.forEach((src, i) => {
+    const where = `evidence_sources[${i}]`;
+    if (!isObject(src)) {
+      problems.push(`${where} must be an object`);
+      return;
+    }
+    const label = member(src, "source");
+    if (!(typeof label === "string" && RULE_ID.test(label))) problems.push(`${where}.source must match [A-Za-z0-9][A-Za-z0-9_-]*`);
+    else if (labels.has(label)) problems.push(`${where}.source repeats the name ${label}`);
+    else labels.add(label);
+    const kind = member(src, "type");
+    if (!EVIDENCE_SOURCE_TYPES.includes(kind)) {
+      problems.push(`${where}.type must be ${EVIDENCE_SOURCE_TYPES.slice(0, -1).join(", ")} or ${EVIDENCE_SOURCE_TYPES[EVIDENCE_SOURCE_TYPES.length - 1]}`);
+    }
+    const issuer = member(src, "issuer");
+    if (!(typeof issuer === "string" && issuer !== "")) problems.push(`${where}.issuer must be a non-empty string`);
+    if (!isThumbprints(member(src, "keys"))) problems.push(`${where}.keys must be a non-empty array of RFC 7638 thumbprints`);
+    let fields = member(src, "fields");
+    if (!(isObject(fields) && Object.keys(fields).length > 0)) {
+      problems.push(`${where}.fields must be an object with at least one member`);
+      fields = {};
+    }
+    for (const name of Object.keys(fields).sort()) {
+      const selector = fields[name];
+      if (typeof selector !== "string" || !(JSON_POINTER.test(selector) ||
+          (kind === "in-toto-svr" && selector.startsWith("property:") && selector.length > 9))) {
+        problems.push(`${where}.fields.${name} must be a JSON Pointer, or property:NAME for in-toto-svr`);
+      }
+      if (mapped.has(name)) problems.push(`${where}.fields maps ${name}, which another evidence source maps`);
+      mapped.add(name);
+      if (references && !signalNames.has(name) && !ruleFields.has(name)) {
+        problems.push(`${where}.fields maps ${name}, which no scored signal or hard rule reads`);
+      }
+    }
+    if (has(src, "max_age") && !(isInteger(src.max_age) && src.max_age >= 1)) problems.push(`${where}.max_age must be an integer of at least 1`);
+    if (has(src, "key_status")) {
+      const ks = src.key_status;
+      if (kind !== "gaip-act-receipt") problems.push(`${where}.key_status applies only to gaip-act-receipt`);
+      else if (!(Array.isArray(ks) && ks.length > 0 && ks.every((x) => typeof x === "string" && x !== "") && new Set(ks).size === ks.length)) {
+        problems.push(`${where}.key_status must be a non-empty array of unique non-empty strings`);
+      }
+    }
+    if (has(src, "transparency")) {
+      const t = src.transparency;
+      if (kind !== "scitt-signed-statement") problems.push(`${where}.transparency applies only to scitt-signed-statement`);
+      else if (!isObject(t)) problems.push(`${where}.transparency must be an object`);
+      else {
+        const tIssuer = member(t, "issuer");
+        if (!(typeof tIssuer === "string" && tIssuer !== "")) problems.push(`${where}.transparency.issuer must be a non-empty string`);
+        if (!isThumbprints(member(t, "keys"))) problems.push(`${where}.transparency.keys must be a non-empty array of RFC 7638 thumbprints`);
+      }
+    }
+  });
   return problems;
 }
 
 // Every rule the profile breaks, in a fixed order, as short messages. The
 // Python evaluator runs the same checks in the same order and writes the same
 // messages, so both refuse the same profiles.
-function checkProfile(raw) {
+//
+// A profile that uses `extends` inherits what it leaves out. `references` is
+// false for such a profile before resolution, which checks only the members it
+// declares and skips the required members it may inherit, the rule that a
+// profile declares a signal or a rule, and the checks that follow a name to its
+// declaration. The resolved profile is checked with `references` true.
+function checkProfile(raw, references = true) {
   if (!isObject(raw)) return ["profile must be a JSON object"];
   if (hasLoneSurrogate(raw)) return ["profile holds a lone surrogate, which UTF-8 cannot carry"];
   const problems = [];
   for (const name of REQUIRED_MEMBERS) {
+    if (!references && INHERITABLE_MEMBERS.includes(name)) continue;
     if (!has(raw, name)) problems.push(`missing required member ${name}`);
   }
   if (has(raw, "trp_id") && !(typeof raw.trp_id === "string" && TRP_ID.test(raw.trp_id))) {
@@ -396,7 +602,7 @@ function checkProfile(raw) {
     rules = [];
   }
   if (signals.length === 0 && rules.length === 0) {
-    problems.push("profile must declare at least one scored signal or hard rule");
+    if (references) problems.push("profile must declare at least one scored signal or hard rule");
   }
   signals.forEach((s, i) => {
     const where = `scored_signals[${i}]`;
@@ -409,7 +615,7 @@ function checkProfile(raw) {
     else if (signalNames.has(name)) problems.push(`${where}.signal repeats the name ${name}`);
     else signalNames.add(name);
     const weight = member(s, "weight");
-    if (!(isNumber(weight) && weight >= 0)) problems.push(`${where}.weight must be a finite number of at least 0`);
+    if (has(s, "weight") && !(isNumber(weight) && weight >= 0)) problems.push(`${where}.weight must be a finite number of at least 0`);
     const direction = member(s, "direction");
     if (!SIGNAL_DIRECTIONS.includes(direction)) {
       problems.push(`${where}.direction must be higher_is_unsafe or lower_is_unsafe`);
@@ -490,7 +696,7 @@ function checkProfile(raw) {
       const floor = member(req, "minimum_acceptable_band");
       if (typeof floor !== "string") {
         problems.push("required_standing.minimum_acceptable_band must be a string");
-      } else if (!bandNames.has(floor)) {
+      } else if (references && !bandNames.has(floor)) {
         problems.push(`required_standing.minimum_acceptable_band names the undeclared band ${floor}`);
       }
       let rbs = has(req, "response_bands") ? req.response_bands : [];
@@ -506,11 +712,54 @@ function checkProfile(raw) {
         }
         const band = member(rb, "band");
         if (typeof band !== "string") problems.push(`${where}.band must be a string`);
-        else if (!bandNames.has(band)) problems.push(`${where}.band names the undeclared band ${band}`);
+        else if (references && !bandNames.has(band)) problems.push(`${where}.band names the undeclared band ${band}`);
         if (!RESPONSES.includes(member(rb, "response"))) {
           problems.push(`${where}.response must be full, restricted, suspended or revoked`);
         }
       });
+      if (has(req, "accepted_sources")) {
+        let srcs = req.accepted_sources;
+        if (!Array.isArray(srcs) || srcs.length === 0) {
+          problems.push("required_standing.accepted_sources must be a non-empty array");
+          srcs = [];
+        }
+        srcs.forEach((src, i) => {
+          const where = `required_standing.accepted_sources[${i}]`;
+          if (!isObject(src)) {
+            problems.push(`${where} must be an object`);
+            return;
+          }
+          const issuer = member(src, "issuer");
+          if (typeof issuer !== "string" || issuer === "") problems.push(`${where}.issuer must be a non-empty string`);
+          if (has(src, "keys")) {
+            const keys = src.keys;
+            if (!Array.isArray(keys) || keys.length === 0 || !keys.every((k) => typeof k === "string" && THUMBPRINT.test(k))) {
+              problems.push(`${where}.keys must be a non-empty array of RFC 7638 thumbprints`);
+            }
+          } else if (typeof issuer === "string" && !issuer.startsWith("https://")) {
+            problems.push(`${where}.keys is required when the issuer is not an https URI`);
+          }
+        });
+      }
+      if (has(req, "trust_anchors")) {
+        let anchors = req.trust_anchors;
+        if (!Array.isArray(anchors) || anchors.length === 0) {
+          problems.push("required_standing.trust_anchors must be a non-empty array");
+          anchors = [];
+        }
+        anchors.forEach((anchor, i) => {
+          const where = `required_standing.trust_anchors[${i}]`;
+          if (!isObject(anchor)) {
+            problems.push(`${where} must be an object`);
+            return;
+          }
+          const issuer = member(anchor, "issuer");
+          if (typeof issuer !== "string" || issuer === "") problems.push(`${where}.issuer must be a non-empty string`);
+          const key = member(anchor, "key");
+          if (!(typeof key === "string" && THUMBPRINT.test(key))) problems.push(`${where}.key must be an RFC 7638 thumbprint`);
+        });
+      }
+      problems.push(...partyProblems(req));
     }
   }
 
@@ -528,7 +777,7 @@ function checkProfile(raw) {
       }
       names.forEach((n, i) => {
         if (typeof n !== "string") problems.push(`drift.signals[${i}] must be a string`);
-        else if (!signalNames.has(n)) problems.push(`drift.signals[${i}] names the undeclared signal ${n}`);
+        else if (references && !signalNames.has(n)) problems.push(`drift.signals[${i}] names the undeclared signal ${n}`);
       });
     }
   }
@@ -539,23 +788,265 @@ function checkProfile(raw) {
     if (has(raw, name) && value === null) problems.push(`${name} must be an RFC 3339 date-time`);
   }
   if (start !== null && end !== null && compareInstants(end, start) < 0) problems.push("valid_to must be at or after valid_from");
+  if (has(raw, "critical_extensions")) {
+    const crit = raw.critical_extensions;
+    const BAD_LIST = "critical_extensions must be a non-empty array of unique strings";
+    if (!Array.isArray(crit) || crit.length === 0 || !crit.every((c) => typeof c === "string") ||
+        new Set(crit).size !== crit.length) {
+      problems.push(BAD_LIST);
+    } else {
+      crit.forEach((name, i) => {
+        if (!(name.startsWith("x_") || NAMESPACED.test(name))) {
+          problems.push(`critical_extensions[${i}] must name an extension member (x_ or a URI key)`);
+        } else if (references && !has(raw, name)) {
+          problems.push(`critical_extensions[${i}] names ${name}, which is not present in the profile`);
+        }
+      });
+    }
+  }
+  if (has(raw, "evidence_sources")) {
+    const ruleFields = new Set(rules.filter((r) => isObject(r) && typeof member(r, "field") === "string").map((r) => r.field));
+    problems.push(...evidenceSourceProblems(raw, references, signalNames, ruleFields));
+  }
   problems.push(...shapeProblems(raw));
   return problems;
 }
 
-// A profile from an already parsed profile document.
-function profileFromObject(raw, filePath = "profile") {
-  if (isObject(raw) && has(raw, "extends")) {
-    throw new UnsupportedProfileError(
-      `${filePath}: profile uses 'extends', which this reference evaluator ` +
-      "does not support. Section 7 requires rejecting the profile. " +
-      "Resolve the inheritance into a single profile before evaluating."
-    );
+// --- Inheritance (Section 7) ------------------------------------------------
+
+const MAX_EXTENDS_DEPTH = 16;  // the most bases one chain of `extends` may name
+const MAX_PROFILE_FILE_BYTES = 4 * 1024 * 1024;  // a larger file is never read as a base
+const SKIPPED_FOLDERS = [".git", "node_modules"];  // the lookup never descends into these
+
+// The packs folder beside this file's folder, in a source checkout and in an installed package.
+function packagedPacksDir() {
+  return path.resolve(__dirname, "..", "packs");
+}
+
+// Every *.json file under a folder, in a fixed order. The walk skips links,
+// hidden version control folders and node_modules, and reads no file above
+// MAX_PROFILE_FILE_BYTES.
+function jsonFiles(folder, found = []) {
+  let entries;
+  try {
+    entries = fs.readdirSync(folder, { withFileTypes: true });
+  } catch (err) {
+    return found;
   }
-  const problems = checkProfile(raw);
-  if (problems.length > 0) {
-    throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+  const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  entries.sort(byName);
+  for (const e of entries) {
+    if (e.isFile() && !e.isSymbolicLink() && e.name.endsWith(".json")) {
+      const full = path.join(folder, e.name);
+      try {
+        if (fs.statSync(full).size <= MAX_PROFILE_FILE_BYTES) found.push(full);
+      } catch (err) {
+        // an unreadable file is not a base
+      }
+    }
   }
+  for (const e of entries) {
+    if (e.isDirectory() && !e.isSymbolicLink() && !SKIPPED_FOLDERS.includes(e.name)) {
+      jsonFiles(path.join(folder, e.name), found);
+    }
+  }
+  return found;
+}
+
+// The profiles found in the lookup folders, read once and in a fixed order.
+class BaseIndex {
+  constructor(folders) {
+    this.entries = [];
+    const seen = new Set();
+    for (const folder of folders) {
+      let isDir = false;
+      try { isDir = fs.statSync(folder).isDirectory(); } catch (err) { isDir = false; }
+      if (!isDir) continue;
+      for (const file of jsonFiles(folder)) {
+        let real;
+        try { real = fs.realpathSync(file); } catch (err) { continue; }
+        if (seen.has(real)) continue;
+        seen.add(real);
+        let doc;
+        try {
+          doc = loadJson(file);
+        } catch (err) {
+          if (err instanceof InvalidJsonError || err.code) continue;
+          throw err;
+        }
+        if (isObject(doc) && typeof member(doc, "trp_id") === "string" && typeof member(doc, "version") === "string") {
+          this.entries.push([doc.trp_id, doc.version, doc]);
+        }
+      }
+    }
+  }
+
+  // The first profile with this trp_id and version, and the sorted versions found for the trp_id.
+  find(trpId, version) {
+    const versions = new Set();
+    for (const [id, v, doc] of this.entries) {
+      if (id === trpId) {
+        if (v === version) return [doc, []];
+        versions.add(v);
+      }
+    }
+    return [null, [...versions].sort()];
+  }
+}
+
+// Base entries in order, each replaced in place by the child entry with the
+// same identifier, followed by the child entries with new identifiers.
+function mergeBy(base, child, key) {
+  const merged = base.slice();
+  const position = new Map(merged.map((e, i) => [e[key], i]));
+  for (const entry of child) {
+    if (position.has(entry[key])) {
+      merged[position.get(entry[key])] = entry;
+    } else {
+      position.set(entry[key], merged.length);
+      merged.push(entry);
+    }
+  }
+  return merged;
+}
+
+// One step of Section 7. `base` is already resolved. Nothing is mutated.
+function mergeProfile(base, child) {
+  const merged = {};
+  for (const name of Object.keys(base)) setOwn(merged, name, base[name]);
+  for (const name of Object.keys(child)) {
+    const value = child[name];
+    if (name === "extends") continue;
+    if (name === "scored_signals") setOwn(merged, name, mergeBy(has(merged, name) ? merged[name] : [], value, "signal"));
+    else if (name === "hard_rules") setOwn(merged, name, mergeBy(has(merged, name) ? merged[name] : [], value, "rule"));
+    else if (name === "critical_extensions") {
+      const have = has(merged, name) ? merged[name] : [];
+      setOwn(merged, name, have.concat(value.filter((c) => !have.includes(c))));
+    } else setOwn(merged, name, value);
+  }
+  return merged;
+}
+
+function containsUnsafeInteger(value) {
+  if (value instanceof UnsafeInteger) return true;
+  if (Array.isArray(value)) return value.some(containsUnsafeInteger);
+  if (value !== null && typeof value === "object") return Object.keys(value).some((k) => containsUnsafeInteger(value[k]));
+  return false;
+}
+
+// The digest of a profile as vtr/spec.md defines it: SHA-256 of the RFC 8785
+// canonical form, written as base64url without padding. A profile that holds
+// a number with no canonical form has no digest, and this returns null.
+function profileDigest(raw) {
+  try {
+    if (containsUnsafeInteger(raw)) return null;
+    return crypto.createHash("sha256").update(canonicalJson(raw), "utf8").digest("base64url");
+  } catch (err) {
+    return null;
+  }
+}
+
+// A copy of a JSON value that shares nothing with the original.
+function cloneJson(value) {
+  if (Array.isArray(value)) return value.map(cloneJson);
+  if (isObject(value)) {
+    const out = {};
+    for (const k of Object.keys(value)) setOwn(out, k, cloneJson(value[k]));
+    return out;
+  }
+  return value;
+}
+
+// The digest of a pack, the one a review signs: the profile digest of the profile without x_pack.review and
+// x_pack.status, because both members record the review state that follows from signed reviews.
+function packDigest(profile) {
+  const copied = cloneJson(profile);
+  const meta = member(copied, "x_pack");
+  if (isObject(meta)) {
+    delete meta.review;
+    delete meta.status;
+  }
+  return profileDigest(copied);
+}
+
+// The pack digest in the form of the digest member of an extends reference, the word
+// sha256, a colon and the same SHA-256 bytes as packDigest in 64 lowercase hexadecimal characters.
+function packDigestPin(profile) {
+  const text = packDigest(profile);
+  return text === null ? null : "sha256:" + Buffer.from(text, "base64url").toString("hex");
+}
+
+// The profile that Section 7 inheritance produces from `raw`, with no
+// `extends` member and every inherited field in place. A profile without
+// `extends` is checked and returned as it is. Bases come from the folders in
+// `baseDirs`, then `profileDir`, then the packs folder of this package,
+// with no network lookup. Every failure throws InvalidProfileError with a
+// message the Python evaluator repeats.
+function resolveProfile(raw, filePath = "profile", baseDirs = [], profileDir = null) {
+  if (!isObject(raw) || !has(raw, "extends")) {
+    const problems = checkProfile(raw);
+    if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+    return raw;
+  }
+  let problems = checkProfile(raw, false);
+  if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+
+  const folders = baseDirs.slice();
+  if (profileDir !== null) folders.push(profileDir);
+  folders.push(packagedPacksDir());
+  let index = null;
+
+  const chain = [raw];
+  const names = [`${raw.trp_id}@${raw.version}`];
+  let current = raw;
+  while (has(current, "extends")) {
+    if (chain.length - 1 >= MAX_EXTENDS_DEPTH) {
+      throw new InvalidProfileError(`${filePath}: extends chain is deeper than ${MAX_EXTENDS_DEPTH} levels`);
+    }
+    const ref = current.extends;
+    const name = `${ref.trp_id}@${ref.version}`;
+    if (names.includes(name)) {
+      throw new InvalidProfileError(`${filePath}: extends cycle: ` + names.concat([name]).join(" -> "));
+    }
+    if (index === null) index = new BaseIndex(folders);
+    const [base, versions] = index.find(ref.trp_id, ref.version);
+    if (base === null) {
+      if (versions.length > 0) {
+        throw new InvalidProfileError(
+          `${filePath}: extends base version mismatch: ${name} was requested ` +
+          `and only ${ref.trp_id} versions ${versions.join(", ")} were found`);
+      }
+      throw new InvalidProfileError(`${filePath}: extends base not found: ${name}`);
+    }
+    const actual = packDigestPin(base) ?? "no digest, because the base holds a number with no canonical form";
+    const want = member(ref, "digest");
+    if (want !== undefined && want !== actual) {
+      throw new InvalidProfileError(`${filePath}: extends base digest mismatch: ${name} expected ${want} and found ${actual}`);
+    }
+    problems = checkProfile(base, !has(base, "extends"));
+    if (problems.length > 0) {
+      throw new InvalidProfileError(`${filePath}: invalid base profile ${name}: ` + problems.join("; "));
+    }
+    chain.push(base);
+    names.push(name);
+    current = base;
+  }
+
+  let resolved = chain[chain.length - 1];
+  for (let i = chain.length - 2; i >= 0; i--) resolved = mergeProfile(resolved, chain[i]);
+  problems = checkProfile(resolved);
+  if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid resolved profile: ` + problems.join("; "));
+  return resolved;
+}
+
+// The resolved profile document in a file.
+function loadResolved(filePath, baseDirs = []) {
+  return resolveProfile(loadJson(filePath), filePath, baseDirs, path.dirname(path.resolve(filePath)));
+}
+
+// A profile from an already parsed profile document. Inheritance resolves first.
+function profileFromObject(raw, filePath = "profile", baseDirs = [], profileDir = null) {
+  raw = resolveProfile(raw, filePath, baseDirs, profileDir);
   if (!SPEC_VERSION.test(raw.spec_version)) {
     throw new UnsupportedProfileError(
       `${filePath}: profile targets specification version ${raw.spec_version}, ` +
@@ -563,10 +1054,13 @@ function profileFromObject(raw, filePath = "profile") {
       "Section 3.1 requires rejecting a version the consumer does not support."
     );
   }
+  if (has(raw, "critical_extensions")) {
+    throw new UnsupportedProfileError(`${filePath}: critical extension not supported: ${raw.critical_extensions[0]}`);
+  }
 
   const scoredSignals = (raw.scored_signals || []).map((s) => ({
     signal: s.signal,
-    weight: s.weight,
+    weight: has(s, "weight") ? s.weight : 1, // Section 3.3: an absent weight is 1
     direction: s.direction,
     warningThreshold: s.warning_threshold,
     criticalThreshold: s.critical_threshold,
@@ -611,6 +1105,7 @@ function profileFromObject(raw, filePath = "profile") {
     responseBands,
     validFrom: instant(member(raw, "valid_from")),
     validTo: instant(member(raw, "valid_to")),
+    digest: profileDigest(raw),
   };
 }
 
@@ -963,6 +1458,7 @@ function evaluate(profile, signals, driftDetector) {
   result.evaluation = {
     profile_id: profile.trpId,
     profile_version: profile.version,
+    profile_digest: profile.digest,
     spec_version: profile.specVersion,
     evaluator: "trp-reference-nodejs",
     evaluated_at: new Date(now * 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
@@ -1036,15 +1532,32 @@ function main() {
   if (args.length === 0) {
     console.error(
       "Usage:\n" +
-      "  node evaluate.js <profile.json> <evidence.json>\n" +
-      "  node evaluate.js --generate-sample <profile.json>"
+      "  node evaluate.js [--base-dir DIR] <profile.json> <evidence.json>\n" +
+      "  node evaluate.js [--base-dir DIR] --generate-sample <profile.json>\n" +
+      "  node evaluate.js [--base-dir DIR] --resolve-only <profile.json>"
     );
     process.exitCode = 1;  // lets a long message finish writing to a pipe
     return;
   }
 
-  const generateMode = args.includes("--generate-sample");
-  const filePaths = args.filter((a) => !a.startsWith("--"));
+  let generateMode = false;
+  let resolveOnly = false;
+  const baseDirs = [];
+  const filePaths = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--generate-sample") generateMode = true;
+    else if (a === "--resolve-only") resolveOnly = true;
+    else if (a === "--base-dir") {
+      if (i + 1 >= args.length) {
+        console.error("Error: --base-dir needs a folder.");
+        process.exitCode = 1;  // lets a long message finish writing to a pipe
+        return;
+      }
+      baseDirs.push(args[++i]);
+    } else if (a.startsWith("--base-dir=")) baseDirs.push(a.slice("--base-dir=".length));
+    else if (!a.startsWith("--")) filePaths.push(a);
+  }
 
   if (filePaths.length === 0) {
     console.error("Error: provide a profile path.");
@@ -1054,7 +1567,11 @@ function main() {
 
   let profile;
   try {
-    profile = loadProfile(filePaths[0]);
+    if (resolveOnly) {
+      console.log(canonicalJson(loadResolved(filePaths[0], baseDirs)));
+      return;
+    }
+    profile = loadProfile(filePaths[0], baseDirs);
   } catch (err) {
     if (err instanceof UnsupportedProfileError || err instanceof InvalidProfileError || err instanceof InvalidJsonError) {
       console.error(`error: ${err.message}`);
@@ -1108,6 +1625,6 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  loadProfile, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
-  parseJson, loadJson, hasLoneSurrogate, UnsafeInteger, DuplicateMemberError, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
+  loadProfile, loadResolved, resolveProfile, profileDigest, packDigest, packDigestPin, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
+  parseJson, parseJsonBounded, parseJsonNested, loadJson, hasLoneSurrogate, UnsafeInteger, instant, compareInstants, DuplicateMemberError, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
 };

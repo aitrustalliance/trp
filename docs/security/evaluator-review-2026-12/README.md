@@ -16,7 +16,7 @@ The two evaluators agree on every input in the repository's own suites.
 | `tests/cross_evaluator_check.py` | 281 of 281 outputs agree, 280 of 280 result hashes agree |
 | `tests/vtr_check.py` | 188 checks passed |
 
-Canonical JSON matched across both languages on 23,497 fuzzed values, and half-to-even rounding matched on 50,001. Neither evaluator builds a file path from input or accepts `extends`, and no global prototype pollution is reachable in Node.js.
+Canonical JSON matched across both languages on 23,497 fuzzed values, and half-to-even rounding matched on 50,001. At the time of the review neither evaluator built a file path from input or accepted `extends`, and no global prototype pollution is reachable in Node.js. Version 0.8.0 resolves `extends` locally, and the review of that change is in the last section of this note.
 
 The findings involve input that the suites do not exercise.
 
@@ -158,7 +158,7 @@ Reproduce with `run_pair.py` on each profile below. Every profile here fails the
 
 Expected. A consumer MUST reject an invalid document.
 
-Fix. Validate against the schema before evaluating, with jsonschema in Python and an equivalent check written by hand in Node.js, add the checks from SR-03 and SR-04, exit with code 2 on failure as `extends` already does, and correct `tools/README.md`.
+Fix. Validate against the schema before evaluating, with jsonschema in Python and an equivalent check written by hand in Node.js, add the checks from SR-03 and SR-04, exit with code 2 on failure as a refused profile already does, and correct `tools/README.md`.
 
 ### SR-06 Python VTR Sorts Results By Code Point
 
@@ -244,7 +244,7 @@ Informational. `equals` does not fire on a Unicode Normalization Form D (NFD) or
 
 ## Passed Checks
 
-- **Path handling in the evaluators** Neither evaluator joins a path from input. `extends` is refused on key presence, including `"extends": null`, with exit code 2, so there is no inheritance chain or cycle to attack. Node.js uses `hasOwnProperty`, so a JSON `__proto__` cannot hide `extends`.
+- **Path handling in the evaluators** At the time of the review neither evaluator joined a path from input. `extends` was refused on key presence, including `"extends": null`, with exit code 2, so there was no inheritance chain or cycle to attack. Node.js uses `hasOwnProperty`, so a JSON `__proto__` cannot hide `extends`. Version 0.8.0 resolves `extends`, see Inheritance Lookup below.
 - **Node.js evidence lookups** They use `hasOwnProperty`, and every write keyed by input goes to a fresh local object, so no global prototype pollution is reachable.
 - **The 0.6.0 finite number rule for evidence** NaN, Infinity, 1e309, numeric strings, booleans, null, arrays and objects are each treated as a type mismatch with `on_missing` deciding, the same in both evaluators. Negative zero gives the same standing and hash.
 - **Hard rule typing** Booleans never count as numbers, and a missing or mistyped field is inconclusive and leads to the worst band.
@@ -256,3 +256,7 @@ Informational. `equals` does not fire on a Unicode Normalization Form D (NFD) or
 - **Keys and failure mode** P-256 points are validated, and unexpected exceptions end in a non-zero exit, so the command line fails closed.
 
 Not reviewed. `tools/trp_oscal.py` and the adapters under `adapters/`, since neither evaluator loads them.
+
+## Inheritance Lookup
+
+Version 0.8.0 resolves `extends` in both evaluators. The base lookup reads `*.json` files under the folders named with `--base-dir`, the profile's own folder and the packaged `packs/` folder. No path comes from a profile, because `extends` carries only a `trp_id` and a `version`, and a profile cannot name a file. The lookup skips links, `.git` and `node_modules`, skips files above 4 MiB, reads every file with the same strict JSON rules as a profile, and makes no network request. A cycle is refused by name, a chain of more than 16 bases is refused, and every profile in the chain is checked before it is merged. The folder a user passes with `--base-dir` and the folder that holds the profile are trusted as local input, so a person who can write a profile into either folder can supply a base. A user who evaluates a profile from a shared folder should check the resolved profile with `--resolve-only` first. This section was written with the change and has not had the independent review the rest of this note covers.

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json",
+  "trp_id": "bands-five",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Standing assignment conformance test. Five bands. The middle band is the third. The signal heavy has weight 1000 and the signal light has weight 0.001."
+  },
+  "scored_signals": [
+    {
+      "signal": "heavy",
+      "weight": 1000,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.1,
+      "critical_threshold": 0.5
+    },
+    {
+      "signal": "light",
+      "weight": 0.001,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.1,
+      "critical_threshold": 0.5
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "excellent",
+      "severity": 0
+    },
+    {
+      "band": "good",
+      "severity": 1
+    },
+    {
+      "band": "review",
+      "severity": 2
+    },
+    {
+      "band": "limited",
+      "severity": 3
+    },
+    {
+      "band": "failing",
+      "severity": 4
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "blocked",
+      "field": "blocked",
+      "condition": "is_true",
+      "action": "halt"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "excellent",
+        "response": "full"
+      },
+      {
+        "band": "good",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "limited",
+        "response": "suspended"
+      },
+      {
+        "band": "failing",
+        "response": "revoked"
+      }
+    ]
+  }
+}

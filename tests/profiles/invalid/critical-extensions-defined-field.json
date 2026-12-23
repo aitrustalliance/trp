@@ -1,0 +1,30 @@
+{
+  "x_test_description": "MUST be refused: the entry names scope, a defined TRP member and not an extension key.",
+  "x_test_expected_message": "critical_extensions[0] must name an extension member (x_ or a URI key)",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "critical-extensions-defined-field",
+  "spec_version": "0.5",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "critical_extensions": [
+    "scope"
+  ]
+}

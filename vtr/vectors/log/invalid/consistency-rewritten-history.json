@@ -1,0 +1,31 @@
+{
+  "description": "The larger head comes from a log in which entry 1 was replaced, with the proof that log gives",
+  "input": {
+    "first": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwNzEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6ImQ3TUVuc0g0RTdwTWVkTlJrTXFGODVYTHVVUjZRTW9RSFg5TWFCLUZPZ3ciLCJ0cmVlX3NpemUiOjMsInZ0cl92ZXJzaW9uIjoiMC42In0.9Q2Q77F-uh_SCGBnknVTS3jeeeghHwt2qJTybaftbxlgvPry5NbVB-K4XipXq5OfpPMqINkDh6np9pBTzr1C2w",
+    "second": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6IkEzSVFwXzdURzVvWUxqVnk0eHFJT01sbVdVNEV5alFqMkVxQkZBQXVFZUEiLCJ0cmVlX3NpemUiOjgsInZ0cl92ZXJzaW9uIjoiMC42In0.sJOs58m_SQogEwpM7Ry4mS198GqA5w4k12L8ZMKXub1Hutjt2BCvD2AOJlhNxmKPTZuGde-gcjfdH8MHCTwqxg",
+    "proof": [
+      "adXtO_KXDR420wopvABsHFQxv2Ts1GVHkPs2DJsfxRQ",
+      "kPJxbdRc-w9tV8xcOBgC-a8XExUKJAnklLcqwmcUD70",
+      "Alu0eVc9_xJqW2UnzFQHNBEF3yWLkepxg18gWPAJjDU",
+      "BlwKj4NESbG70JtfnAzM5WdC7_H2fxNmw7MtzP0fcbc"
+    ]
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "the consistency proof does not lead to both signed roots"
+}

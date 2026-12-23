@@ -1,0 +1,80 @@
+{
+  "description": "Test data. The orchestrator passed on the delegate's receipt unchanged beside its own.",
+  "profile": "profile-intermediary.json",
+  "keys_without": null,
+  "policy": {
+    "subject": "urn:example:service:claims-assistant",
+    "now": 1793800000
+  },
+  "receipts": [
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6Ii00MUswRUxnbTJMaFZ2Qlp6aUpaQ2FUMzF1LWIySkxveFlsbTU1SXFZeW8iLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjgiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0Ijoic0xzUWJMTXFrUm12dk43YlRkR1k0OEdaeGZuUl9rT29WTEtYU2dsemE1USIsImlhdCI6MTc5Mzc5NjQwMCwiaXNzIjoidXJuOmV4YW1wbGU6b3JjaGVzdHJhdG9yOmludGFrZSIsImtpbmQiOiJldmFsdWF0aW9uIiwibW9kZSI6ImVuZm9yY2VkIiwicmVzdWx0X2RpZ2VzdCI6Ijd3SmpTLUI0dXZYRVhGUEZsVGtydko0alE3YU4yQTBSSE5hOFM3VVNZTmciLCJyZXN1bHRzIjpbeyJjbGF1c2UiOiJydWxlOmRhdGFfcmVzaWRlbmN5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmVycm9yX3JhdGUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6cDk1X2xhdGVuY3lfbXMiLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoiZ29vZCIsInJlc3BvbnNlIjoiZnVsbCIsInJlc3VsdCI6Im1lZXRzIn0sInN1YiI6InVybjpleGFtcGxlOnNlcnZpY2U6Y2xhaW1zLWFzc2lzdGFudCIsInRycF9yZWYiOnsiZGlnZXN0IjoiN0VDbkVyYUFtWnBzaGt4LWNtdzduU29fSGwtZ2xqLUxzLW0zN3BMeWsyNCIsImlkIjoibXVsdGktcGFydHktb3duZXIiLCJ2ZXJzaW9uIjoiMS4wLjAifSwidnRyX3ZlcnNpb24iOiIwLjYifQ.0_bMLWyUlX0Ys6xEsFvFdwMwmyOK2xhnrojOvy-7NWMvuq4683d49QjKe2whs-guH12J9K2rzgknr0uB-ehfVA",
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6ImZPZ09YaWUzSllxQV9IN09mdWxHT09RTEM4R0Q2VHl5UDB0Sm9nSGZxdk0iLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjgiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0Ijoic0xzUWJMTXFrUm12dk43YlRkR1k0OEdaeGZuUl9rT29WTEtYU2dsemE1USIsImlhdCI6MTc5Mzc5NjQwMCwiaXNzIjoidXJuOmV4YW1wbGU6ZGVsZWdhdGU6ZG9jdW1lbnQtcmVhZGVyIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJyZXN1bHRfZGlnZXN0IjoiN3dKalMtQjR1dlhFWEZQRmxUa3J2SjRqUTdhTjJBMFJITmE4UzdVU1lOZyIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6ZGF0YV9yZXNpZGVuY3kiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZXJyb3JfcmF0ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpwOTVfbGF0ZW5jeV9tcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJnb29kIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6c2VydmljZTpjbGFpbXMtYXNzaXN0YW50IiwidHJwX3JlZiI6eyJkaWdlc3QiOiI3RUNuRXJhQW1acHNoa3gtY213N25Tb19IbC1nbGotTHMtbTM3cEx5azI0IiwiaWQiOiJtdWx0aS1wYXJ0eS1vd25lciIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNiJ9.pKF3Fcj_BIKsjj0wtJSkWLdY_9iDx3RJboduPrBy3FwGuZYjdS_a8cjMZuuIVzQD3RIKFklgBa0bRQ3NK9TYZQ"
+  ],
+  "expect": {
+    "result": "meets",
+    "parties": {
+      "orchestrator": "satisfied",
+      "delegate": "satisfied"
+    },
+    "receipts": [
+      "accepted",
+      "accepted"
+    ]
+  },
+  "output": {
+    "result": "meets",
+    "complete": true,
+    "consistent": true,
+    "fresh": true,
+    "profile": {
+      "id": "multi-party-owner",
+      "version": "1.0.0",
+      "digest": "7ECnEraAmZpshkx-cmw7nSo_Hl-glj-Ls-m37pLyk24"
+    },
+    "subject": "urn:example:service:claims-assistant",
+    "verified_at": 1793800000,
+    "max_receipt_age": 604800,
+    "parties": [
+      {
+        "party": "orchestrator",
+        "class": "urn:trp:class:intermediary",
+        "issuers": [
+          "urn:example:orchestrator:intake"
+        ],
+        "source": "profile",
+        "status": "satisfied",
+        "receipts": [
+          0
+        ]
+      },
+      {
+        "party": "delegate",
+        "class": "urn:trp:class:receipt-issuer",
+        "issuers": [
+          "urn:example:delegate:document-reader"
+        ],
+        "source": "profile",
+        "status": "satisfied",
+        "receipts": [
+          1
+        ]
+      }
+    ],
+    "receipts": [
+      {
+        "index": 0,
+        "iss": "urn:example:orchestrator:intake",
+        "digest": "uIhed4Zx5RgFA1GV0QxjFjtTAsOpOQsh8meELYzBNC0",
+        "status": "accepted",
+        "reason": null
+      },
+      {
+        "index": 1,
+        "iss": "urn:example:delegate:document-reader",
+        "digest": "4GIIr11vKs_x_VZd-NKZ_iIReYATzApuc6mr8TCZ1GI",
+        "status": "accepted",
+        "reason": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "description": "A reference whose digest differs from the pack digest of the base is refused, and the message names the base, the expected digest and the actual digest.",
+  "error": "extends base digest mismatch: ext-base@1.0.0 expected sha256:0000000000000000000000000000000000000000000000000000000000000000 and found sha256:4f02b81c78f3e3527d4af1349ad90a30858410bebe6c585eb8bf83a2b12d8dfa"
+}

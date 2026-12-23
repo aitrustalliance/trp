@@ -1,0 +1,5 @@
+{
+  "description": "Two profiles that extend each other are refused.",
+  "profile": "a.json",
+  "error": "extends cycle: cycle-a@1.0.0 -> cycle-b@1.0.0 -> cycle-a@1.0.0"
+}

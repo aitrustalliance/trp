@@ -1,0 +1,22 @@
+{
+  "description": "The tagged array has three items",
+  "input": "0oNAoFkEg3siY292ZXJhZ2UiOjEsImV2YWx1YXRvciI6eyJpbXBsZW1lbnRhdGlvbiI6InRycC1yZWZlcmVuY2UtcHl0aG9uIiwic3BlY192ZXJzaW9uIjoiMC41IiwidmVyc2lvbiI6IjAuOC4wIn0sImV2aWRlbmNlX2RpZ2VzdCI6IjZFZ2dScVRnZENaUWhoNXNPZGNDay1tOFE3V1dvWjktcjVxaEEzdUozUlUiLCJpYXQiOjE3OTcxNzcwNTIsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJyZXN1bHRfZGlnZXN0IjoiXzhKMXpoRzZRdWYyMkpNT3FxblZHY2RhQzlUd1VadWcyWDRnQUZkWjdDayIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6Y3JpdGljYWxfZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTplc3RvcF9hY3RpdmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmh1bWFuX2luX2V4Y2x1c2lvbl96b25lIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpzYWZldHlfY2VydGlmaWNhdGlvbl9leHBpcmVkIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmRhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpodW1hbl9kaXN0YW5jZV9tIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOm1vZGVsX2NvbmZpZGVuY2UiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6cm9ib3Rfc3BlZWRfbW1fcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp0ZW1wZXJhdHVyZV9DIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnZpYnJhdGlvbl9ybXNfZyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJnb29kIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6Y2VsbDowMSIsInRycF9yZWYiOnsiZGlnZXN0IjoidElnU1EzTzN4R0RQb0xvZTh3eUdyTDBkQVFuN1dqVGNPeVlOSkxBQXZ2dyIsImlkIjoibWFudWZhY3R1cmluZy1zYWZldHkiLCJ2ZXJzaW9uIjoiMS4wLjAifSwidnRyX3ZlcnNpb24iOiIwLjYifQ",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "not a COSE_Sign1 message"
+}

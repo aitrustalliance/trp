@@ -1,0 +1,102 @@
+{
+  "https://receipts.cloud-platform.example": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "rHIWV27u_A8upGzvXT5RZB5G7CH_AJt-IVhO_FAbz0M",
+        "y": "HU7KPSMf0q1fnqIjkCyIw3KbotWtRftHM4YxVB0jNPQ",
+        "kid": "-jwGR4k1vbyPGGQGnYJwNR1OGba5RjQoBMm4-Q1Qcrk",
+        "alg": "ES256",
+        "use": "sig"
+      },
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "aEld5cKEpkvw8kdfO9LbSHjrRcoB7nbUtckZgKNexDk",
+        "y": "V8_J_GDDHEVB2TqTbwOMDJmfiPK5SGQnp8gOYcyVNGA",
+        "kid": "U23vdKVFEb3AwXDwFegZg16AwYHYa-gMFcErXzZoV_w",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:private-cloud:ops": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "DzikyvpGOE6rAqGKzCmkWmTnxGpIhsLvT_yFw9q4oK0",
+        "y": "F1Th17jCmgGMBV3U24cYWdbghIOw0doFioU4P52FVi4",
+        "kid": "hIQpd52KUz-qGSMVPKir3wn4fMCYy_oaPDE4MSskbEs",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:edge:fleet-7": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9Go7rlUxXqpQfNtdmFl9BAypVOxNn2Yyf3EgZno4uKY",
+        "y": "-rlbccQzBzxVxQa3xBxzTG4vBQ03yHIcv36NKlPRqJU",
+        "kid": "0ZdhaKeKuILP5nFFqBrF_UsOMiWRyolCCZAlu6syTv4",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:orchestrator:intake": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "ylYlIgQVFnWA-OCMENWurYXFLyTbBnMO2znYlS5fys4",
+        "y": "CUqzTjnJD9HlRKW83yCOWX2gpcsS21vLVDcIlf81Jyg",
+        "kid": "-41K0ELgm2LhVvBZziJZCaT31u-b2JLoxYlm55IqYyo",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:delegate:document-reader": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "-C7BAcunNF_z-mKXjwcQoMzRs9u1KaKa2b6VcE6qk2U",
+        "y": "DsieQoU3TIQKqIO8K07MRhmfppRoeZ3WVgtBEfDMFMQ",
+        "kid": "fOgOXie3JYqA_H7OfulGOOQLC8GD6TyyP0tJogHfqvM",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:auditor:field-checks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "di516ps1PysoIqdu1-aDFQZuTgddHckUK3SNWbJC-fU",
+        "y": "121pY6cSrSERKD627uFA8T3zz5HrQ9swhiPbwiBkE6c",
+        "kid": "MlcdcwJb5417WhOaGZM720hOANE_4MrL8srdg7wIHdo",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "urn:example:unlisted-evaluator": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "YP6v466aOUFy9WBye6gOQzhvLu8LcmTCu58S8f4ofgE",
+        "y": "_ELmi6jslWmZAqtzewa2fe2e8BlnX93rZt_o5ByhRVI",
+        "kid": "QODppDvJs1CKFqCDFY2s2BxD27a22Awf87BWeO_umEw",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  }
+}

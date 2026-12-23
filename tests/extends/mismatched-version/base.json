@@ -1,0 +1,73 @@
+{
+  "trp_id": "ext-base",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "Base Profile",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile inheritance."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 2,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio"
+    },
+    {
+      "signal": "latency_ms",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 200,
+      "critical_threshold": 500,
+      "unit": "ms"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "pii-leak",
+      "field": "pii_detected",
+      "condition": "is_true",
+      "action": "halt"
+    },
+    {
+      "rule": "consent-missing",
+      "field": "user_consent",
+      "condition": "is_false",
+      "action": "block_startup"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  }
+}

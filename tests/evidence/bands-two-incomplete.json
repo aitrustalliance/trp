@@ -1,0 +1,9 @@
+{
+  "_test_description": "bands-two: a missing signal with the default on_missing incomplete, so the worst band.",
+  "_profile": "bands-two.json",
+  "_expected_standing": "failing",
+  "_expected_response": "unknown",
+  "_expected_hard_override": false,
+  "heavy": 0.05,
+  "blocked": false
+}

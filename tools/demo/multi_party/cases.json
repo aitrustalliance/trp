@@ -1,0 +1,33 @@
+{
+  "demo": "multi-party",
+  "profile": "profile.json",
+  "issuers": "issuers.json",
+  "policy": "policy.json",
+  "relying_party": "Insurer",
+  "platforms": {
+    "cloud": "Cloud Model Service",
+    "private-cloud": "Private Cloud",
+    "edge": "Edge Device"
+  },
+  "cases": [
+    {
+      "id": "complete",
+      "title": "All Three Receipts",
+      "receipts": [
+        "receipts/cloud.jws",
+        "receipts/private-cloud.jws",
+        "receipts/edge.jws"
+      ],
+      "expect": "meets"
+    },
+    {
+      "id": "missing-edge",
+      "title": "Edge Receipt Missing",
+      "receipts": [
+        "receipts/cloud.jws",
+        "receipts/private-cloud.jws"
+      ],
+      "expect": "incomplete"
+    }
+  ]
+}

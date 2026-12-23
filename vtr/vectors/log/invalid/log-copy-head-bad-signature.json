@@ -1,0 +1,33 @@
+{
+  "description": "The head of the copy has another signature",
+  "input": {
+    "tree_head": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6InZaX0VvNXhLakJHU2pGcUZFVGJ5eDlpdVFKbUhjTU1vejNhVUdycEJ3M28iLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.mGhJCYzAHCPCR_hA_fvwu4l1Ni1sNbH1Y9DaVYbSJCBwU3cmv58L475cHuAdvbLIkdZvcfUSxly9sItoe8WNMg",
+    "entries": [
+      "QYUnAyLCkpoOaw1ru7Ey9XRxiaXv9qdAVa3T3GCf8ro",
+      "yRqcBiaOqNHQ-f59yNMA3zaszVSHZJkoLcm4l3y708k",
+      "39hTvCAjZ81EFw2Rif6a5fnTI3yV5QSabh0A9xO7D6w",
+      "5yyk0ywgko8RP4DGZuZ-dkbhbmpGgzE5sqO8OnZvtQY",
+      "y35TQZoJt_4E5M5I2vdaHSf0e6sG8wHWGHh3cYxx-L8",
+      "bvT5g8yvTIry_gxu2tnVPkLsJoFZYfwr5j3O_PTz0iQ",
+      "OzPvTh4cpjqitupoOjDEH2MBFWS-zod9ZlZcv3Y5E7s"
+    ]
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "the tree head is invalid (bad signature)"
+}
