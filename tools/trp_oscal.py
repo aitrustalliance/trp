@@ -51,7 +51,7 @@ OSCAL_VERSION = "1.2.3"
 OSCAL_NS = "http://csrc.nist.gov/ns/oscal"
 TRP_NS = "https://aitrustalliance.com/ns/trp"
 UUID_NS = uuid.uuid5(uuid.NAMESPACE_URL, TRP_NS)  # every UUID this tool writes is a version 5 UUID under this namespace
-TRP_SCHEMA_URI = "https://aitrustalliance.com/schema/trp/0.7/trp.schema.json"
+TRP_SCHEMA_URI = "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json"
 TRP_SPEC_VERSION = "0.6"
 CATALOG_MEDIA_TYPE = "application/oscal.catalog+json"
 
@@ -271,10 +271,10 @@ def signal_statement(s: Mapping[str, Any], cid: str) -> str:
         text += f" Lower values are unsafe. A value below {w} is a warning, and a value at or below {c} is critical."
     else:
         text += f" Higher values are unsafe. A value above {w} is a warning, and a value at or above {c} is critical."
-    if s["weight"] == 0:
+    if s.get("weight", 1) == 0:
         text += " Weight 0 makes the signal informational, so it is reported and never moves the band."
     else:
-        text += f" Weight {number_text(s['weight'])}."
+        text += f" Weight {number_text(s.get('weight', 1))}."
     missing = {
         "critical": "A missing value counts as critical.",
         "ignore": "A missing value is left out of the assessment.",

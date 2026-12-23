@@ -1,0 +1,82 @@
+{
+  "x_test_description": "Member added in 0.8.0. Evidence sources that name a Vaara receipt, an Acta receipt and an act log receipt.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "evidence-sources-drafts",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "residency",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "act_recorded",
+      "field": "act_kind",
+      "condition": "not_equals",
+      "value": "CHECKED",
+      "action": "halt"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "evidence_sources": [
+    {
+      "source": "gate",
+      "type": "vaara-receipt",
+      "issuer": "urn:example:gate",
+      "keys": [
+        "K0npqMpUhabhW8qdvao61YAgafds4T7xUHCvsT0_m64"
+      ],
+      "fields": {
+        "data_residency_satisfied": "/decisionDerived/decision"
+      }
+    },
+    {
+      "source": "mcp",
+      "type": "acta-receipt",
+      "issuer": "example:issuer:mcp",
+      "keys": [
+        "pyvF8FosUBg5jPZfU42haXj8tJq7dUdyUcXFXLY_ooY"
+      ],
+      "fields": {
+        "error_rate": "/evidence/0/state"
+      }
+    },
+    {
+      "source": "notary",
+      "type": "gaip-act-receipt",
+      "issuer": "example-act-log",
+      "keys": [
+        "2Mod4G13o0zPfurnEN_9W5xfIn8RXTKVOzdAqTVGWis"
+      ],
+      "fields": {
+        "act_kind": "/kind"
+      },
+      "key_status": [
+        "active"
+      ]
+    }
+  ]
+}

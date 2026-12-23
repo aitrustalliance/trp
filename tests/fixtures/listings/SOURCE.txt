@@ -1,0 +1,4 @@
+mcp-server.schema.json
+Source URL: https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
+Retrieved: 2026-12-13
+Origin: official MCP Registry repository, https://github.com/modelcontextprotocol/registry (docs/reference/server-json). The schema file is stored unchanged.

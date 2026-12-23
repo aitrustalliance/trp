@@ -1,0 +1,90 @@
+{
+  "description": "A receipt from a batch whose statement carries an ML-DSA-65 signature",
+  "receipt": {
+    "claims": {
+      "vtr_version": "0.7",
+      "iss": "https://evaluator.example.com",
+      "iat": 1793700000,
+      "sub": "urn:example:cell:01",
+      "kind": "evaluation",
+      "mode": "enforced",
+      "trp_ref": {
+        "id": "manufacturing-safety",
+        "version": "1.0.0",
+        "digest": "tIgSQ3O3xGDPoLoe8wyGrL0dAQn7WjTcOyYNJLAAvvw"
+      },
+      "standing": {
+        "result": "meets",
+        "band": "good",
+        "response": "full"
+      },
+      "coverage": 1.0,
+      "results": [
+        {
+          "clause": "rule:critical_data_quality",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:estop_active",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:human_in_exclusion_zone",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:safety_certification_expired",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:data_quality",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:human_distance_m",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:model_confidence",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:robot_speed_mm_s",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:temperature_C",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:vibration_rms_g",
+          "outcome": "satisfied"
+        }
+      ],
+      "evidence_digest": "6EggRqTgdCZQhh5sOdcCk-m8Q7WWoZ9-r5qhA3uJ3RU",
+      "result_digest": "_8J1zhG6Quf22JMOqqnVGcdaC9TwUZug2X4gAFdZ7Ck",
+      "evaluator": {
+        "implementation": "trp-reference-python",
+        "version": "0.8.0",
+        "spec_version": "0.5"
+      },
+      "nonce": "second"
+    },
+    "proof": {
+      "leaf_index": 1,
+      "tree_size": 2,
+      "path": [
+        "U2I3P4KYzyJyLA6ZJ11hTe1-sxplwHnBHIwxl8h9BIU"
+      ],
+      "batch": "eyJhbGciOiJNTC1EU0EtNjUiLCJraWQiOiJJRVR1NU9OV3VTRDJZc0RrbE9XckVybl9DcWJxejVSVS1yZUYzd2FqY3VRIiwidHlwIjoidnRyLWJhdGNoK2p3dCJ9.eyJpYXQiOjE3OTM3MDAwMDAsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6IlRlWWd2R05FWmR0QktwZ2diN3Q3ZXRMcndkZ1E0NkRWQ29uT2EzZE85eEkiLCJ0cmVlX3NpemUiOjIsInZ0cl92ZXJzaW9uIjoiMC43In0.Uo2nz_rRcZekL1PmpLt9EGnB6al_0trvWBbuINh_1ONrBOVyuzdXiqGsljo9hSbPnAO2lL2pjW9K72UXbFR1N1qKVioMpHfE7q0Pe7kDQJAHKHfqHVcgdMkKFAW4kto655yTUmGLAQKrHYVkoulRuR29m1ZRQ24glbs8qqky4g-KV9Tzt8KTAkD66RFuIDNpKshN02q8Y9dYZQ8oU415fw1BhawBJDfS6NELDToG_OQgYJpuVSlO-wvo6GiiZLuWiei9MqlmNvCvERdPm4F--SmQL1IeOX9oZEvmadTxCxwCkke63QDBEBSmROsmpuMciWV7RpBhU1Hb0UvrQafQKct3Uvm56e-xU4x8UcjQVvgxMdB8DWbnN8cVMXfiaUIxU7GQBKCIo9J9vI88Ncm-qEI3Pok0_6QDz1YCwnFOiaZCo_ddHzeQ2aOl7J02uJGqYVd8n6LidiRKZWfpiN9S4WncVLfWYHn6rhR8ziKoWNZUsAjcQyGxdHnvUspzue0ipLpCb8udX-r5UHRWM-CLhafTvKOFo_pnH-BVTTBeVlmRLITS5Nf3CIxhsKSu949Wyggj-aRNuM7gv2eLSwCFSW_K3KtiS36y6ZiiKmhJssY8eOrfStct3QtA3qwyviMyBDfbDZPhcyIqJib_Z8LhRKSzIJ-OW9MZV8MBy-ZsTucYD8xLdoNJ_6nQlXlmDRic0rWXN5ro9M6_FmeZpFf1iYNNHXCFqfemimdXwD1F3QwMx5aaCYLeqEHpPZ-8Jy7urFnrSkZ1g3lSe8nneniZy47lRyjRB2WClmATBubcJIyJh0ZTXsH_IXKGQzu2Xors_fOQaOCuhvbkks4AMvQ9-oqHYRm2ztp06Fc-GGwLukm_qJwni2-fQJ5KJMkZsgx0jauZl-fgFsnsyvFScfDiJmspjK_gYi4Me_41fg05MDL5OpCd039OKO-7HhspKcqU2RNcxMxk6eFeij-A2Y4yjazl9FMIh2ZvvbxKzppYAKBDtUxWu-8adLJzOecun4AbzRDW8D3IGVeK41wILxOKN48k22nxaTUIN_rgcwARdYjpu3ygfiWYHFHyeF31Tm7CNU8e56E47w0CVMvJ1mC010q7GgxcYTOLK3O-TcpOTp9i8JhE-nfBgvJdXMcw9NkONPLSyXT-IUCfrJXSE-57lQZvNeTIUeMCHNr5XUHCoZzayMoG_QomLuSyv8C52FAECJ-7WuTne5nI5FrgCQliaiIGfSSTtYBqq-UiO6tSlIIcAE8kVS5OKWUYtWn3Kc8Mj236va4JxJIp-SjDe9DtCPDLeMYyw2G9ER7S2Fcbvxtgxa3kK538c2zK1m3OBOrf89XyU2HTR4O-O7pUy0EX1qFZQbYgVzT_Sbkiq1QMJsgjrXOsgY_2MsS22BPcXX3xs25fdImqtc4i_Ga3VdWxLnt7NocBn9Z2raT9rMXTkty45yOf21XIv_ShJKyBbfEHDWs8jrv_akOuJD5-etWw_UJDVjxxJ7AlOV8CblizHGAAs9cqiCR2RU77MyDmNGVn8W7kosbxBwjIAeOjMsxJTiHv5zBvNAUkN_8hv7LiGUgUr7w1pbmnuUH3xMKbbum6WriFiorI1bMq6bG5gcw27ZI6PB28mWK3UAJ8afsfVbnIGuWSlZHsKTzUwY2DHUPk51P8t2e73C3VVbWytnbGmu6CKG3grfMOgDUnoufdpeynOXrw6JZDoUshkPcQPm_fUMLkF6ZussMl-SxF4OyCMUBr_tFS_1I8GLIfnBT6bGLcaTE8Rxg7Ck152a3QfA9chQ1WGALCgv4L0FmuF7o7YmpF9B6Cqd8-KxfEe7LjFbwnIx48br04LSUNk2PENh6PhIiVjIZjJjoM7dZoEO-hcX-tctyCuASADSsVdI0DuwpJksPCN-7XodIxqhjc3BM2KmljuQdOAIWa7tIZ0XLl_oYwFwaFh1EzoG6-7GBUSy6RJh63gmkafSxlC-B_-ITsNZktulMntAKD_TLorzNU2wae-PlYyLWKE9F6mL6_6kce-IhMMtSt34zizE6jF58aagpyfETMoaA9t9Wop1KKIeTXNpvpML99B6t0cssfSdbJRDMJsILdKXcPP3fpxYhh4t_mFHx8A-m0rrJvjmO4-yadf9V8UZv2QczA894RAa5W7LRNmU7-q-t-geDJSwFoDl7mJTWthLMCpkvSsQJRThrepnl3CXFn0qw_py5gIQXY8KXPKbB56T2NDbOn8XV2_VhLFmxdEmNKVhmVa8aWflbAE7sOtYNWex-prbDPGFqki_3gZzF_ovWlHHIb7Jru4Afxc_jQiP2AWNTFR_QUKKBB5cUghfyzTPwHcjVlR7nZ8YClRw6Fv4XgUHfp0G0nCsY0D424a6WSnwsSZgpVTOZE2LR1D6fOJWGOcv-pX-0534nrsLWh7xcRPiKcKa_IAVuQfvF2lminj5Hrs_AXBqhLipts4rz6DNOvicRK3gtv80xhmjJBD-kuAjT8HNxsKNa3Zn2vHyhrumnEv6QOxnuMGfuAlWBo6T28UAtAsVnbK7fofm0LZKoFezguZK1gG3LedzPRFyguNGifhVTSjbKgcrB08RGYPVX5G_rcF0-lB5QYPUpsjnu5ktA2_-84JvFHS5bXNh3jCaPbyIfZrToft1H8mJUJTIqwRtX6f8nM88u9r6-ke1RVdK6cUoMf2zNQT7b5fSuQBlPXm6fqUSncZimXM3ymcHV5-cMZd1TT-KQqxPC_h7HJQVZsOJxLlO6culto6R8Nrc4HSQr6KjwzfJR6zZ8ux_Wm9k8COYbhSVFMBMoS34Pt39oN-iSOTctXmq5zZ4__D84R7tMRpK9T-B2qnb_mTxIqWWuIdx1tEbJU90A7sZ7FKW9YgtYVhcJ4LZlx2iV1U9-379WEuUPMaWTuZ-ZJ7UN1M9K0fo7jgdT_OH3aKBSuax1FlZirA7WwD0X5Y-T8rzvEXKs6AthqrV41-Q_Eq9e9EU9IkC1w9kHN1q3GdYhZHeefjO0TAnkev65z5aqdsR7qTaUZ1OqErkdrApWorkmed5nVW7d7s-vGwEWCK6blBUhyU_AsP5GgJnQUvIsH4_h05gTguOOfLxzwZNZrxfUi7a_goqba89e_bCKVlX48bi9oM8cY_mCCLN6gqABfQzU89l1UH9jPUYCuTe65WMN0xJY3AOGiLI8W6hSC9DCSNmkP-Va_seuLxq5j9nMbMEYYJ2HLcCwHP_nhb4qXUGWNqW0joTTnWqWdhuWVWlKGo05cLuEv0ANPl0vG39r8Y9tC9EJR9wkMYcJkumQchjONAs8Ym6CwCA5tbdNJwROVONZholYTpo_In_aEecX6EmYynVEFTZXMyHBIN0lhwgYHNkbg7hb-DeG96IJPHdvkNU6ctNbXS0dJjAmvG3_z_czIMRYMXHuAlYo51o18X626ZPRn5RgYbgwa7d1m25l--pTaxAmg8SboRAC4Hy9HW0n6UDgdgb7PNSLrIKkOA7QhhNw5FU8MzSzPORQTaV_gEU8bMnlNun-FfXvIM1TiJmAYNtBtuhKhP8qEU38DK0YhvWQddo0N5pe_f0yzZICTTwwklOHNjSxk0rggnffihiBmpTjYVhH41tWlLtPWV94T6SKOHLOQDwOTDSpRseua3OEEB9846c311nTwwCO0QZmvfu0nWYPS2j71rAXbrz4PlEgp4ydtnS4PWCD21BeZFg-YVYnn88DavS3381dUju4cYFYiiLe4NISL1Y6TXFOiUvsvJ9NzcCfXWjhsDGknvn9bHB8HvB-rHUM_NypzVHSBHg_uf49nHG9sRQZ4e29vV8mtfC04i_aNRhlvHka8HbVeoeQ8J81ZfFUf-sL6S2iyovKkIAfWeX0lUwIqZmTbYTkaiEtD0bnTl0UV9ldqcqniPupgV8m8AgqZ54yucQYGZwtygzM6Wn9uTJeZg3A80ywzifWFfKx3wziWdL1V0UtJk4o4Kb8yU0_uaOutSPYmNVc5bQJJnguaBhI4cfM7upN0VVi_gj2SOWAxpNHYSU66SSejLnd78WvODKsU2ml-3qNK3fOsYNWFxheBH_A6YnGIcPgJbj-FObIQEDz-vNZP4x0jv_Br6A2zgbEHryCzaJ17fl_YE6hiOCROWNCRbGrZ81YJ68QkA6mZRtRhHmQM9vO89Rf3NxoOgryQJ9mXDhpZ8_g7v7AEo-hBOn_IoiQNOTDUfS7flMTBFu2nP971GqYWNqvOgq1B2x1dymRCy4QSFGvoU8yBu_SA7XOWSIdnbsrD4BfXwpcC_4aep90WG3EfnC8a8LOR7v2YrOOaCn4CKhRcpKFtm8FTBXIFHk-jrXsMSVdth6iquOYPg7S54jY5R09ro7a5uuPnCRlJeq7DAAgnMoyUmaez6vIJSFCR9gAAAAAAAAAACQ4ZHyov"
+    }
+  },
+  "jwks": "vtr/vectors/keys/post-quantum/jwks.json",
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {
+    "require_pq": true
+  },
+  "expect": "valid"
+}

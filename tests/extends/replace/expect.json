@@ -1,0 +1,28 @@
+{
+  "description": "A child signal replaces the base signal with the same name in place, and a single-valued member declared in the child replaces the base member whole.",
+  "signal_order": [
+    "error_rate",
+    "latency_ms"
+  ],
+  "rule_order": [
+    "pii-leak",
+    "consent-missing"
+  ],
+  "signals": {
+    "error_rate": {
+      "warning_threshold": 0.02,
+      "critical_threshold": 0.1
+    },
+    "latency_ms": {
+      "warning_threshold": 200,
+      "critical_threshold": 500
+    }
+  },
+  "members": {
+    "name": "Tightened Child",
+    "trp_id": "ext-replace",
+    "scope": {
+      "intended_use": "A narrower scope that replaces the base scope."
+    }
+  }
+}

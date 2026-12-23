@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.7/vtr-akp-key.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) ML-DSA public key",
+  "description": "A public ML-DSA key in an issuer's JSON Web Key Set, as RFC 9964 Section 3 defines the Algorithm Key Pair (AKP) key type. The alg member is required and names the parameter set, and the thumbprint of RFC 7638 covers the members alg, kty and pub, so kid changes with the parameter set. A public key set never carries priv. The size of pub is 1312 bytes for ML-DSA-44, 1952 bytes for ML-DSA-65 and 2592 bytes for ML-DSA-87, which a verifier checks and this schema checks by the length of the base64url text. The key validity members nbf and exp of vtr-key-validity.schema.json apply to it as to every key.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "kty",
+    "alg",
+    "pub",
+    "kid"
+  ],
+  "properties": {
+    "kty": {
+      "const": "AKP"
+    },
+    "alg": {
+      "enum": [
+        "ML-DSA-44",
+        "ML-DSA-65",
+        "ML-DSA-87"
+      ]
+    },
+    "pub": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "kid": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "The RFC 7638 thumbprint of the key"
+    },
+    "use": {
+      "const": "sig"
+    },
+    "priv": false
+  },
+  "allOf": [
+    { "if": { "properties": { "alg": { "const": "ML-DSA-44" } } }, "then": { "properties": { "pub": { "minLength": 1750, "maxLength": 1750 } } } },
+    { "if": { "properties": { "alg": { "const": "ML-DSA-65" } } }, "then": { "properties": { "pub": { "minLength": 2603, "maxLength": 2603 } } } },
+    { "if": { "properties": { "alg": { "const": "ML-DSA-87" } } }, "then": { "properties": { "pub": { "minLength": 3456, "maxLength": 3456 } } } }
+  ]
+}

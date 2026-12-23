@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.6/vtr-key-validity.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) key validity window",
+  "description": "The optional validity members of a key in an issuer's JSON Web Key Set. Both are registered JSON Web Key parameters in the IANA JSON Web Key Parameters registry, defined in OpenID Federation 1.0 section 8.7.2 by reference to RFC 7519. A verifier refuses a receipt whose iat is before nbf or at or after exp. The key's other members are the ones RFC 7517 defines.",
+  "type": "object",
+  "properties": {
+    "nbf": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds before which the key is not valid"
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Unix seconds at and after which the key is not valid. The key's nbf, when present, is before exp"
+    }
+  }
+}

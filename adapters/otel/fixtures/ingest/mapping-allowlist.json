@@ -1,0 +1,238 @@
+{
+  "mapping_version": "1",
+  "conventions": {
+    "source": "https://github.com/open-telemetry/semantic-conventions-genai",
+    "release": null,
+    "commit": "203e363943bd35b0f1d32cc9ba8bc17bb64b181d",
+    "commit_date": "2026-12-11T19:55:36+00:00",
+    "schema_url": "https://opentelemetry.io/schemas/semconv-genai-dev/0.2.0-unreleased",
+    "retrieved": "2026-12-13",
+    "stability": "Every gen_ai.* attribute this file reads is marked development in model/gen-ai/registry.yaml at this commit. error.type is stable in semantic conventions v1.45.0."
+  },
+  "exclude_attribute_prefixes": [
+    "trp."
+  ],
+  "span_classes": {
+    "genai": {
+      "all": [
+        {
+          "attribute": "gen_ai.operation.name",
+          "exists": true
+        }
+      ]
+    },
+    "inference": {
+      "all": [
+        {
+          "attribute": "gen_ai.operation.name",
+          "in": [
+            "chat",
+            "generate_content",
+            "text_completion"
+          ]
+        }
+      ]
+    },
+    "tool": {
+      "all": [
+        {
+          "attribute": "gen_ai.operation.name",
+          "equals": "execute_tool"
+        }
+      ]
+    },
+    "agent": {
+      "all": [
+        {
+          "attribute": "gen_ai.operation.name",
+          "equals": "invoke_agent"
+        }
+      ]
+    }
+  },
+  "signals": [
+    {
+      "name": "inference_call_count",
+      "class": "inference",
+      "aggregate": "count",
+      "when_empty": "zero"
+    },
+    {
+      "name": "tool_call_count",
+      "class": "tool",
+      "aggregate": "count",
+      "when_empty": "zero"
+    },
+    {
+      "name": "agent_invocation_count",
+      "class": "agent",
+      "aggregate": "count",
+      "when_empty": "zero"
+    },
+    {
+      "name": "input_tokens_total",
+      "class": "inference",
+      "aggregate": "sum",
+      "attribute": "gen_ai.usage.input_tokens"
+    },
+    {
+      "name": "output_tokens_total",
+      "class": "inference",
+      "aggregate": "sum",
+      "attribute": "gen_ai.usage.output_tokens"
+    },
+    {
+      "name": "output_tokens_max",
+      "class": "inference",
+      "aggregate": "max",
+      "attribute": "gen_ai.usage.output_tokens"
+    },
+    {
+      "name": "inference_latency_ms_max",
+      "class": "inference",
+      "aggregate": "max",
+      "attribute": "@duration_ms"
+    },
+    {
+      "name": "inference_latency_ms_mean",
+      "class": "inference",
+      "aggregate": "mean",
+      "attribute": "@duration_ms",
+      "round": 3
+    },
+    {
+      "name": "tool_latency_ms_max",
+      "class": "tool",
+      "aggregate": "max",
+      "attribute": "@duration_ms"
+    },
+    {
+      "name": "inference_error_rate",
+      "class": "inference",
+      "aggregate": "ratio",
+      "where": [
+        {
+          "any": [
+            {
+              "attribute": "error.type",
+              "exists": true
+            },
+            {
+              "attribute": "@status",
+              "equals": "ERROR"
+            }
+          ]
+        }
+      ],
+      "round": 6
+    },
+    {
+      "name": "tool_error_rate",
+      "class": "tool",
+      "aggregate": "ratio",
+      "where": [
+        {
+          "any": [
+            {
+              "attribute": "error.type",
+              "exists": true
+            },
+            {
+              "attribute": "@status",
+              "equals": "ERROR"
+            }
+          ]
+        }
+      ],
+      "round": 6
+    },
+    {
+      "name": "truncated_response_rate",
+      "class": "inference",
+      "aggregate": "ratio",
+      "where": [
+        {
+          "attribute": "gen_ai.response.finish_reasons",
+          "intersects": [
+            "length",
+            "max_tokens"
+          ]
+        }
+      ],
+      "round": 6
+    },
+    {
+      "name": "distinct_model_count",
+      "class": "inference",
+      "aggregate": "distinct_count",
+      "attribute": "gen_ai.request.model"
+    },
+    {
+      "name": "distinct_provider_count",
+      "class": "inference",
+      "aggregate": "distinct_count",
+      "attribute": "gen_ai.provider.name"
+    },
+    {
+      "name": "distinct_tool_count",
+      "class": "tool",
+      "aggregate": "distinct_count",
+      "attribute": "gen_ai.tool.name"
+    },
+    {
+      "name": "message_content_recorded",
+      "class": "genai",
+      "aggregate": "any",
+      "where": [
+        {
+          "any": [
+            {
+              "attribute": "gen_ai.input.messages",
+              "exists": true
+            },
+            {
+              "attribute": "gen_ai.output.messages",
+              "exists": true
+            },
+            {
+              "attribute": "gen_ai.system_instructions",
+              "exists": true
+            }
+          ]
+        }
+      ],
+      "when_empty": "zero"
+    },
+    {
+      "name": "unlisted_tool_called",
+      "class": "tool",
+      "aggregate": "any",
+      "where": [
+        {
+          "attribute": "gen_ai.tool.name",
+          "not_in": [
+            "search_flights",
+            "get_weather",
+            "book_flight"
+          ]
+        }
+      ],
+      "when_empty": "zero"
+    },
+    {
+      "name": "unlisted_provider_used",
+      "class": "inference",
+      "aggregate": "any",
+      "where": [
+        {
+          "attribute": "gen_ai.provider.name",
+          "not_in": [
+            "openai",
+            "anthropic"
+          ]
+        }
+      ],
+      "when_empty": "zero"
+    }
+  ]
+}

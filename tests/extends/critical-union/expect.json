@@ -1,0 +1,9 @@
+{
+  "description": "critical_extensions of the resolved profile is the union, base entries first. A child entry may name an extension member that only the base carries.",
+  "critical_extensions": [
+    "x_base_ext",
+    "x_child_ext",
+    "x_inherited_ext"
+  ],
+  "evaluation_error": "critical extension not supported: x_base_ext"
+}

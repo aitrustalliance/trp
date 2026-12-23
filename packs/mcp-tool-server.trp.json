@@ -1,0 +1,292 @@
+{
+  "trp_id": "mcp-tool-server",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "MCP Tool Server",
+  "description": "Starter profile for a Model Context Protocol server that exposes tools to AI agents, with pinned versions, no inline secrets, a tool allowlist and receipts for tool calls.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "mcp-tool-server"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that one Model Context Protocol server meets the security requirements of the specification and the template requirements for pinning, secrets, allowlisting and receipts.",
+    "boundary": "One Model Context Protocol server that exposes tools, and its configuration.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Client-side requirements of the specification",
+      "The authorization flow beyond token audience and scope handling",
+      "Resources and prompts features of the server",
+      "The content of individual tools"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "tool_call_receipt_coverage_ratio",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.999,
+      "critical_threshold": 0.99,
+      "unit": "ratio",
+      "reason": "A call without a receipt cannot be audited.",
+      "x_source": "Template requirement, not a rule of the specification. Receipts for tool calls.",
+      "x_evidence": "Share of tool calls in the reporting window with a stored receipt."
+    },
+    {
+      "signal": "tool_error_ratio",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio",
+      "reason": "A rising error ratio can show broken tools or attempted misuse.",
+      "x_source": "Model Context Protocol specification, Tools page, Error Handling",
+      "x_evidence": "Share of tool calls that returned an error."
+    },
+    {
+      "signal": "days_since_tool_definition_review",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 90,
+      "critical_threshold": 180,
+      "unit": "days",
+      "reason": "Tool descriptions are read by models, so changes need review.",
+      "x_source": "Template requirement, not a rule of the specification. Review of tool names and schemas.",
+      "x_evidence": "Days since a reviewer last approved the tool definitions."
+    },
+    {
+      "signal": "granted_scopes_per_tool_mean",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 4,
+      "unit": "count",
+      "reason": "Smaller scope sets limit the damage from a stolen token.",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, Scope Minimization",
+      "x_evidence": "Mean number of scopes granted per tool."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "tools_capability_declared",
+      "field": "tools_capability_declared",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Tools page, Capabilities",
+      "x_evidence": "Server initialization response showing the tools capability."
+    },
+    {
+      "rule": "tool_inputs_validated",
+      "field": "tool_inputs_validated",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Tools page, Security Considerations (servers MUST validate all tool inputs)",
+      "x_evidence": "Input schema validation test results."
+    },
+    {
+      "rule": "tool_outputs_sanitized",
+      "field": "tool_outputs_sanitized",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Tools page, Security Considerations (servers MUST sanitize tool outputs)",
+      "x_evidence": "Output sanitization test results."
+    },
+    {
+      "rule": "tool_access_controls_implemented",
+      "field": "tool_access_controls_implemented",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Tools page, Security Considerations (servers MUST implement proper access controls)",
+      "x_evidence": "Authorization configuration and test results."
+    },
+    {
+      "rule": "tool_invocations_rate_limited",
+      "field": "tool_invocations_rate_limited",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Model Context Protocol specification, Tools page, Security Considerations (servers MUST rate limit tool invocations)",
+      "x_evidence": "Rate limit configuration."
+    },
+    {
+      "rule": "token_passthrough_enabled",
+      "field": "token_passthrough_enabled",
+      "condition": "is_true",
+      "action": "halt",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, Token Passthrough (servers MUST NOT accept tokens not issued for the server)",
+      "x_evidence": "Configuration showing whether the server forwards client tokens to downstream APIs."
+    },
+    {
+      "rule": "token_audience_validated",
+      "field": "token_audience_validated",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, Token Passthrough",
+      "x_evidence": "Token validation configuration showing the audience check."
+    },
+    {
+      "rule": "state_handle_possession_treated_as_authentication",
+      "field": "state_handle_possession_treated_as_authentication",
+      "condition": "is_true",
+      "action": "halt",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, State Handle Hijacking (servers MUST NOT treat possession of a state handle as authentication)",
+      "x_evidence": "Code review record. Report false when the server mints no state handles."
+    },
+    {
+      "rule": "state_handles_bound_to_authenticated_user",
+      "field": "state_handles_bound_to_authenticated_user",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, State Handle Hijacking (servers SHOULD bind handles to the authenticated user)",
+      "x_evidence": "Storage key design showing user binding. Report true when the server mints no state handles."
+    },
+    {
+      "rule": "wildcard_or_omnibus_scopes_in_use",
+      "field": "wildcard_or_omnibus_scopes_in_use",
+      "condition": "is_true",
+      "action": "require_review",
+      "x_source": "Model Context Protocol specification, Security Best Practices page, Scope Minimization, Common Mistakes",
+      "x_evidence": "Scope catalog published by the server."
+    },
+    {
+      "rule": "tool_allowlist_enforced",
+      "field": "tool_allowlist_enforced",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "OWASP LLM06:2025 (minimize extensions, avoid open-ended extensions)",
+      "x_evidence": "Allowlist of tool names and the server check that rejects any other name."
+    },
+    {
+      "rule": "calls_to_tools_outside_allowlist_count",
+      "field": "calls_to_tools_outside_allowlist_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review",
+      "x_source": "OWASP LLM06:2025 (minimize extensions)",
+      "x_evidence": "Count of rejected or served calls to tool names outside the allowlist in the reporting window."
+    },
+    {
+      "rule": "tool_list_matches_approved_digest",
+      "field": "tool_list_matches_approved_digest",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Template requirement, not a rule of the specification. Pins the tool definitions a reviewer approved.",
+      "x_evidence": "Digest of the served tools/list result compared with the approved digest."
+    },
+    {
+      "rule": "unpinned_dependency_count",
+      "field": "unpinned_dependency_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "block_startup",
+      "x_source": "Template requirement, not a rule of the specification. Related risk, malicious payloads in distributed servers, is described in Model Context Protocol specification, Security Best Practices page, Local MCP Server Compromise.",
+      "x_evidence": "Count of dependencies and container images without an exact version or digest."
+    },
+    {
+      "rule": "inline_secret_count",
+      "field": "inline_secret_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "block_startup",
+      "x_source": "Template requirement, not a rule of the specification. The Security Best Practices page has no rule on secrets in configuration.",
+      "x_evidence": "Count of secrets found by a scanner in the server configuration, source and startup commands."
+    },
+    {
+      "rule": "high_impact_tools_require_user_confirmation",
+      "field": "high_impact_tools_require_user_confirmation",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Model Context Protocol specification, Tools page, User Interaction Model (SHOULD keep a human in the loop) and OWASP LLM06:2025 (require user approval)",
+      "x_evidence": "Client policy listing the tools that prompt before they run."
+    },
+    {
+      "rule": "tool_call_receipts_issued",
+      "field": "tool_call_receipts_issued",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Template requirement, not a rule of the specification. The Tools page says clients SHOULD log tool usage for audit purposes.",
+      "x_evidence": "Receipt schema and a sample receipt for one tool call."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "Rules marked as a template requirement come from the template author. The specification does not state them, and the x_source field says so.",
+    "The specification changes between revisions. The latest path pointed to the 2026-07-28 revision on the retrieval date. Check the revision your server implements.",
+    "Where a rule does not apply, for example state handles on a server that mints none, the evidence source reports the passing value and records the reason."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-13",
+    "sources": [
+      {
+        "title": "Model Context Protocol specification, Tools",
+        "url": "https://modelcontextprotocol.io/specification/latest/server/tools",
+        "retrieved": "2026-12-13",
+        "read": "Read in full, including the Security Considerations section. The page links to the 2026-07-28 revision of the specification."
+      },
+      {
+        "title": "Model Context Protocol specification, Security Best Practices",
+        "url": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
+        "retrieved": "2026-12-13",
+        "read": "Read in full, including token passthrough, state handle hijacking, local server compromise and scope minimization."
+      },
+      {
+        "title": "OWASP Top 10 for LLM Applications 2025, LLM06 Excessive Agency",
+        "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+        "retrieved": "2026-12-12",
+        "read": "Read for causes and mitigations through a summarizing fetch tool."
+      }
+    ],
+    "not_read": [
+      "Authorization page of the specification",
+      "Transport pages of the specification",
+      "Resources and prompts pages",
+      "The OWASP LLM06 page was read through a summarizing tool"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true,
+    "specification_revision_seen": "2026-07-28"
+  }
+}

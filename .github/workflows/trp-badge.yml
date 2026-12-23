@@ -1,0 +1,71 @@
+name: TRP Badge
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trp-badge
+  cancel-in-progress: false
+
+jobs:
+  badge:
+    name: Publish the TRP badge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the ES256 healthy receipt vector to a file
+        run: python3 -c "import json;open('$RUNNER_TEMP/healthy.jwt','w').write(json.load(open('vtr/vectors/valid/es256-healthy.json'))['receipt'])"
+
+      - name: Run TRP Verify
+        id: verify
+        continue-on-error: true
+        uses: ./
+        with:
+          profile: examples/manufacturing-safety/trp.json
+          evidence: vtr/vectors/evidence/healthy.json
+          receipt: ${{ runner.temp }}/healthy.jwt
+          jwks: vtr/vectors/keys/jwks.json
+          fail-on: ""
+
+      - name: Evaluate the evidence
+        run: python3 tools/evaluate.py examples/manufacturing-safety/trp.json vtr/vectors/evidence/healthy.json > "$RUNNER_TEMP/badge-result.json"
+
+      - name: Write the badge files
+        env:
+          RECEIPT_OUTCOME: ${{ steps.verify.outcome }}
+        run: >
+          python3 tools/trp_badge.py "$RUNNER_TEMP/badge-result.json"
+          --profile examples/manufacturing-safety/trp.json
+          --receipt-outcome "$RECEIPT_OUTCOME"
+          --out-dir "$RUNNER_TEMP/badge"
+
+      - name: Publish to the trp-badge branch
+        env:
+          BADGE_DIR: ${{ runner.temp }}/badge
+          PUBLISH_DIR: ${{ runner.temp }}/publish
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin trp-badge > /dev/null; then
+            git fetch --depth=1 origin trp-badge
+            git worktree add -B trp-badge "$PUBLISH_DIR" FETCH_HEAD
+          else
+            git worktree add --detach "$PUBLISH_DIR"
+            git -C "$PUBLISH_DIR" checkout --orphan trp-badge
+            git -C "$PUBLISH_DIR" rm -rf --quiet --ignore-unmatch .
+          fi
+          cp "$BADGE_DIR/trp-badge.json" "$BADGE_DIR/trp-badge.svg" "$PUBLISH_DIR/"
+          cd "$PUBLISH_DIR"
+          git add trp-badge.json trp-badge.svg
+          if git diff --cached --quiet; then
+            echo "Badge unchanged"
+          else
+            git commit --quiet -m "Update TRP badge"
+            git push origin trp-badge
+          fi

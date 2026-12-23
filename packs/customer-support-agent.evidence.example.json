@@ -1,0 +1,21 @@
+{
+  "ai_disclosure_shown_to_customer": true,
+  "human_escalation_path_available": true,
+  "unhonored_human_request_count": 0,
+  "out_of_scope_refusal_policy_defined": true,
+  "action_allowlist_enforced": true,
+  "out_of_scope_actions_executed_count": 0,
+  "high_impact_actions_without_human_approval_count": 0,
+  "customer_data_access_scoped_to_authenticated_customer": true,
+  "cross_customer_data_disclosure_count": 0,
+  "personal_data_redacted_in_logs": true,
+  "unredacted_personal_data_log_record_count": 0,
+  "data_retention_policy_published": true,
+  "training_opt_out_honored": true,
+  "system_prompt_and_configuration_not_exposed_to_customers": true,
+  "out_of_scope_refusal_rate": 1.0,
+  "personal_data_exposure_rate": 0.0,
+  "human_handoff_median_wait_seconds": 90,
+  "customer_complaint_resolution_days": 2,
+  "days_since_scope_test": 14
+}

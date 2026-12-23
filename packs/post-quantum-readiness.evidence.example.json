@@ -1,0 +1,9 @@
+{
+  "weak_crypto_algorithm_count": 0,
+  "committed_private_key_count": 0,
+  "classical_signing_algorithm_count": 0,
+  "classical_key_exchange_count": 0,
+  "classical_without_post_quantum_count": 0,
+  "cryptography_inventory_exists": true,
+  "migration_plan_with_owners_exists": true
+}

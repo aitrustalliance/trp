@@ -1,0 +1,34 @@
+{
+  "description": "The proof is for leaf 2 and the index says 3",
+  "input": {
+    "receipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5NzE3NzA1MywiaXNzIjoiaHR0cHM6Ly9ldmFsdWF0b3IuZXhhbXBsZS5jb20iLCJraW5kIjoiZXZhbHVhdGlvbiIsIm1vZGUiOiJlbmZvcmNlZCIsInJlc3VsdF9kaWdlc3QiOiJfOEoxemhHNlF1ZjIySk1PcXFuVkdjZGFDOVR3VVp1ZzJYNGdBRmRaN0NrIiwicmVzdWx0cyI6W3siY2xhdXNlIjoicnVsZTpjcml0aWNhbF9kYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmVzdG9wX2FjdGl2ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6aHVtYW5faW5fZXhjbHVzaW9uX3pvbmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNhZmV0eV9jZXJ0aWZpY2F0aW9uX2V4cGlyZWQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmh1bWFuX2Rpc3RhbmNlX20iLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6bW9kZWxfY29uZmlkZW5jZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpyb2JvdF9zcGVlZF9tbV9zIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnRlbXBlcmF0dXJlX0MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dmlicmF0aW9uX3Jtc19nIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9XSwic3RhbmRpbmciOnsiYmFuZCI6Imdvb2QiLCJyZXNwb25zZSI6ImZ1bGwiLCJyZXN1bHQiOiJtZWV0cyJ9LCJzdWIiOiJ1cm46ZXhhbXBsZTpjZWxsOjAyIiwidHJwX3JlZiI6eyJkaWdlc3QiOiJ0SWdTUTNPM3hHRFBvTG9lOHd5R3JMMGRBUW43V2pUY095WU5KTEFBdnZ3IiwiaWQiOiJtYW51ZmFjdHVyaW5nLXNhZmV0eSIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNiJ9.ACeAAkVaLOQghv1SvpiK-uD4krN15SW9h_uJf_2glKIeXIQaHcQ2URETYb4w46Pcjl6K-Uk3BPQaOa4S3slNrg",
+    "log": {
+      "leaf_index": 3,
+      "tree_size": 7,
+      "path": [
+        "kPJxbdRc-w9tV8xcOBgC-a8XExUKJAnklLcqwmcUD70",
+        "W3QTMVVfORYFji-eYz0dRtju-x7bhBFzks5AXcy_Dtw",
+        "R1-dAMibdcdLyEu8Xx0duLd6drXHI8ZNM7PPtKP6hlU"
+      ],
+      "tree_head": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6InZaX0VvNXhLakJHU2pGcUZFVGJ5eDlpdVFKbUhjTU1vejNhVUdycEJ3M28iLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.PsHKgWw-AlUvTvtec2EQVxK_xfi7o7RpHc6UUpxHPyZsEr_por4HbrcGHeyQ9nz8bBzYcdzaVrMNG659uRTL4A"
+    }
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "the inclusion proof does not lead to the signed root"
+}

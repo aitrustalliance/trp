@@ -1,0 +1,16 @@
+{
+  "description": "A child entry with a new identifier is added after the base entries.",
+  "signal_order": [
+    "error_rate",
+    "latency_ms",
+    "accuracy"
+  ],
+  "rule_order": [
+    "pii-leak",
+    "consent-missing",
+    "audit-gap"
+  ],
+  "members": {
+    "name": "Base Profile"
+  }
+}

@@ -1,0 +1,75 @@
+name: TRP Verify
+description: Evaluates evidence against a Trust Requirements Profile and verifies Verifiable Trust Receipts.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  profile:
+    description: Path to the Trust Requirements Profile JSON file.
+    required: false
+    default: ""
+  evidence:
+    description: Path to the evidence JSON file.
+    required: false
+    default: ""
+  receipt:
+    description: Path to a Verifiable Trust Receipt file. Verification runs only when both receipt and jwks are set.
+    required: false
+    default: ""
+  jwks:
+    description: Path to the JSON Web Key Set (JWKS) file that holds the receipt issuer keys.
+    required: false
+    default: ""
+  fail-on:
+    description: Comma-separated responses that fail the job, from full, restricted, suspended and revoked. Set it to an empty string to report without failing.
+    required: false
+    default: "suspended,revoked"
+  python-version:
+    description: Python version to install.
+    required: false
+    default: "3.12"
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Evaluate evidence
+      shell: bash
+      env:
+        TRP_PROFILE: ${{ inputs.profile }}
+        TRP_EVIDENCE: ${{ inputs.evidence }}
+        TRP_ACTION_PATH: ${{ github.action_path }}
+        TRP_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        if [ -z "$TRP_PROFILE" ] || [ -z "$TRP_EVIDENCE" ]; then
+          echo "::error::profile and evidence are required"
+          exit 1
+        fi
+        python3 "$TRP_ACTION_PATH/tools/evaluate.py" "$TRP_PROFILE" "$TRP_EVIDENCE" > "$RUNNER_TEMP/trp-result.json"
+        cat "$RUNNER_TEMP/trp-result.json"
+        python3 - "$RUNNER_TEMP/trp-result.json" <<'PY'
+        import json, os, sys
+        result = json.load(open(sys.argv[1]))
+        fail_on = {r.strip() for r in os.environ.get("TRP_FAIL_ON", "").split(",") if r.strip()}
+        response = result.get("response")
+        print(f"TRP standing {result.get('standing')}, response {response}")
+        if response in fail_on:
+            print(f"::error::TRP response {response} is in fail-on ({', '.join(sorted(fail_on))})")
+            sys.exit(1)
+        PY
+
+    - name: Verify receipt
+      if: ${{ inputs.receipt != '' && inputs.jwks != '' }}
+      shell: bash
+      env:
+        TRP_PROFILE: ${{ inputs.profile }}
+        TRP_EVIDENCE: ${{ inputs.evidence }}
+        TRP_RECEIPT: ${{ inputs.receipt }}
+        TRP_JWKS: ${{ inputs.jwks }}
+        TRP_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python3 -m pip install "cryptography>=42"
+        python3 "$TRP_ACTION_PATH/vtr/tools/vtr_verify.py" "$TRP_RECEIPT" --jwks "$TRP_JWKS" --profile "$TRP_PROFILE" --evidence "$TRP_EVIDENCE"

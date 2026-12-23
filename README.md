@@ -1,4 +1,4 @@
-[![CI](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml/badge.svg)](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE) [![Spec](https://img.shields.io/badge/Spec-v0.7.0_Draft-orange.svg)](spec/trp-spec.md) [![Release](https://img.shields.io/badge/Release-v0.7.0-blue.svg)](https://github.com/aitrustalliance/trp/releases) [![Schema](https://img.shields.io/badge/Schema-Draft_2020--12-green.svg)](schema/trp.schema.json) [![Conformance](https://img.shields.io/badge/Conformance-128%2F128_passing-brightgreen.svg)](tests/run_conformance.py) [![Evaluators](https://img.shields.io/badge/Evaluators-Python_%7C_Node.js-blue.svg)](tools/) [![Cross--evaluator](https://img.shields.io/badge/Cross--evaluator-verified-brightgreen.svg)](.github/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22099403.svg)](https://doi.org/10.5281/zenodo.22099403)
+[![TRP](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Faitrustalliance%2Ftrp%2Ftrp-badge%2Ftrp-badge.json)](https://github.com/aitrustalliance/trp) [![CI](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml/badge.svg)](https://github.com/aitrustalliance/trp/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE) [![Spec](https://img.shields.io/badge/Spec-v0.8.0_Draft-orange.svg)](spec/trp-spec.md) [![Release](https://img.shields.io/badge/Release-v0.8.0-blue.svg)](https://github.com/aitrustalliance/trp/releases) [![Schema](https://img.shields.io/badge/Schema-Draft_2020--12-green.svg)](schema/trp.schema.json) [![Conformance](https://img.shields.io/badge/Conformance-245%2F245_passing-brightgreen.svg)](tests/run_conformance.py) [![Evaluators](https://img.shields.io/badge/Evaluators-Python_%7C_Node.js-blue.svg)](tools/) [![Cross--evaluator](https://img.shields.io/badge/Cross--evaluator-verified-brightgreen.svg)](.github/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22099403.svg)](https://doi.org/10.5281/zenodo.22099403)
 
 # Trust Requirements Profile (TRP)
 
@@ -12,11 +12,36 @@ Trust infrastructure is the foundation of the AI economy, and TRP is the standar
 
 Trust requirements for AI will be defined with or without an open standard, and without one, authority over those requirements follows resources and utility comes second, which is the outcome TRP exists to prevent.
 
-Specification version 0.7.0, public working draft. Field names and normative requirements may still change before 1.0.
+Specification version 0.8.0, public working draft. Field names and normative requirements may still change before 1.0.
 
-Licensed under the Apache License 2.0. Copyright 2026 Striv AI.
+Licensed under the Apache License 2.0. Copyright 2026 The TRP Authors
 
 ---
+
+## Quick Start
+
+The `trp` command copies starter profiles, evaluates evidence, verifies receipts and runs a recorded demo, all from one install with no setup.
+
+```shell
+uvx --from "trust-requirements-profile[receipts]" trp demo
+uvx --from trust-requirements-profile trp init --list
+```
+
+The package publishes to the Python Package Index (PyPI) on the next release. Until then, run `python tools/trp_cli.py COMMAND` from a source checkout.
+
+The `trp demo` command runs offline and shows one owner profile honored by three platforms that each sign their own receipt, then a region move, a model family swap, a receipt from an issuer the profile does not list, a receipt signed with an unlisted key and a tampered receipt, all checked on your machine. Signature checks need the `receipts` extra, which installs the `cryptography` package. The command exits nonzero when any expected outcome fails, and `--out DIR` writes the profile, evidence, receipts and public keys so you can rerun `trp verify` by hand.
+
+```shell
+trp init --list                                     list the starter packs
+trp init --template nist-ai-rmf                     copy a pack into a profile you own
+trp evaluate PROFILE EVIDENCE                       evaluate evidence against a profile
+trp verify RECEIPT --jwks JWKS                      verify a Verifiable Trust Receipt
+trp verify-set PROFILE RECEIPT... --keys ISSUERS    verify receipts from several issuers against one owner profile
+```
+
+`trp verify` and `trp verify-set` pass the relying party options of `vtr/tools/vtr_verify.py` through under the same names. Both take `--now`, `--max-age`, `--clock-skew`, `--key-status`, `--tsa-cert`, `--require-timestamp`, `--require-inclusion`, `--transparency-keys`, `--require-pq` (refuse a receipt with no valid ML-DSA signature), `--require-attested-mode` with `--attesters` and `--mode-attestations`, and `--nonce-store`, which needs `--max-age`. `trp verify` also takes `--require-nonce` and `--expect-nonce`, and `trp verify-set` also takes `--subject`, `--policy`, `--admissions` and `--grants` for delegated trust. [vtr/README.md](vtr/README.md) describes each option.
+
+Starter packs for the EU AI Act, the NIST AI Risk Management Framework, ISO/IEC 42001, MCP tool servers, coding agents, customer support agents, AI procurement questionnaires and post-quantum readiness are listed in [packs/README.md](packs/README.md). Each is a starting point marked as a draft.
 
 ## Technical Overview
 
@@ -26,7 +51,7 @@ The standard defines the profile and the requirements it carries, along with the
 
 TRP follows a document-based governance model, in which declarative, machine-readable documents carry trust requirements across organizational boundaries, the same pattern that has proven most durable for coordination at scale.
 
-A TRP states what trust requires and how outcomes are expressed, in a form any machine can read and verify. It is defined tightly enough that any conforming evaluation source acting on the same profile reaches the same result, which makes trust checkable and portable across the ecosystem with no dependence on one vendor's tooling. The standard is open, and the engines and services built on it to act on a profile form the ecosystem.
+A TRP states what trust requires and how outcomes are expressed, in a form any machine can read and verify. It is defined tightly enough that any conforming evaluation source given the same profile and the same signal values assigns the same band and response under Section 3.8 of the specification, which makes trust checkable and portable across the ecosystem with no dependence on one vendor's tooling. The standard is open, and the engines and services built on it to act on a profile form the ecosystem.
 
 ## The Trust Requirements Layer
 
@@ -45,7 +70,7 @@ Security teams that run zero trust already work with the parts TRP defines. Nati
 | Identity | TRP takes identity from the identity systems a team already runs, such as workload identity for services and single sign-on for people. A profile states what a subject must do once its identity is known. |
 | Custody | Evidence stays with the party that collected it, and signing keys stay with the evaluation source that issues receipts. A Verifiable Trust Receipt (VTR) carries only digests of the profile and the evidence, and the issuer publishes its public keys, so a relying party can check a decision without taking custody of the evidence or the keys. |
 | Policy | The profile is the policy. It states the signals to measure, their thresholds, the hard rules that stop a subject outright and the standing a subject must reach, in a data document any evaluation source can load. |
-| Continuous Monitoring | Scored signals are measured against their thresholds on every assessment, and drift watches the trend of chosen signals across a window of assessments, so a subject sliding toward an unsafe state is flagged while its values are still in range. |
+| Continuous Monitoring | Scored signals are measured against their thresholds on every assessment. A profile can also declare a drift window over chosen signals. In 0.8.0 the reference evaluators report the drift block and always set `drift_detected` to false, so drift does not yet change a standing. |
 | Policy Decision Point | The evaluation source plays the part of the policy decision point. It assesses a subject against the profile and assigns a standing from the bands the profile declares. Each standing can be issued as a VTR that anyone with the issuer's public key can verify, and a party that also has the profile and the evidence can run the evaluation again and get the same answer. Enforcement stays with the systems that act on the standing, which play the part of the policy enforcement point. |
 
 Requirements are set locally by whoever has authority over the interaction. A government sets them for a regulated activity, a company for its own systems and suppliers, a user for the agents that act for that person, and a compliance framework for every organization that adopts it. TRP is agnostic about who authors a profile. Each profile names its authority and can name its author, and a relying party decides whose requirements it accepts.
@@ -61,19 +86,23 @@ examples/
   trust.json                                     example trust.json discovery file
   manufacturing-safety/trp.json                  reference profile: collaborative robot cell safety
   healthcare-data-governance/trp.json            reference profile: AI processing of protected health information
+packs/                                           starter packs and index.json, copied by trp init
 tools/
   evaluate.py                                    reference evaluator (Python)
   evaluate.js                                    reference evaluator (Node.js)
   trp_oscal.py                                   OSCAL 1.2.3 export and import of TRP profiles
+  trp_cli.py                                     the trp command, init, evaluate, verify and demo
   README.md                                      evaluator documentation and usage
 tests/
   run_conformance.py                             conformance test suite
   cross_evaluator_check.py                       Python and Node.js evaluators must give the same output
+  cli_check.py                                   trp command checks from a source checkout and an installed wheel
   profiles/valid/                                profiles that must pass schema validation
   profiles/invalid/                              profiles that must fail schema validation
   evidence/                                      evidence samples with expected evaluation outcomes
   README.md                                      test suite documentation
-vtr/                                             Verifiable Trust Receipt v0.6: spec, schema, signer, verifiers, test vectors
+vtr/                                             Verifiable Trust Receipt v0.6 and v0.7: spec, schema, signer, verifiers, test vectors
+conformance/                                     command line contract, harness and levels for independent evaluators and verifiers
 adapters/
   gate/trp_gate.py                               one TRP gate for AI agent tool calls and results
   mcp/                                           TRP checkpoint in front of any MCP server, with its profile and policies
@@ -85,11 +114,13 @@ tests/a2a_check.py                               A2A adapter checks against in-p
 tests/otel_check.py, tests/otel_sdk_check.py     OpenTelemetry export checks against golden files and the OpenTelemetry packages
 tests/oscal_check.py                             OSCAL export checked against the official schemas and NIST's own catalogs
 fixtures/oscal/                                  official OSCAL 1.2.3 schemas and NIST OSCAL content, vendored with provenance
-.github/workflows/ci.yml                         CI pipeline: runs on every push and PR
+.github/workflows/ci.yml                         CI pipeline: runs on every push to main and every pull request against main
 INTEGRATIONS.md                                  working adapters and integration architecture with SPIFFE, AAuth, MCP, VCs, A2A
 docs/
   authoring-guide.md                             step-by-step guide to writing your first TRP profile
+  comparison/receipts.md                         field-by-field comparison of the VTR with published receipt formats
   oscal.md                                       how a TRP profile travels in OSCAL, and the x_oscal extension
+  IMPLEMENTING.md                                guide to writing an independent evaluator or verifier and reporting its conformance
 CONTRIBUTING.md                                  how to contribute profiles and spec changes
 GOVERNANCE.md                                    stewardship model and decision process
 ROADMAP.md                                       project direction and planned work
@@ -125,11 +156,11 @@ python3 tools/evaluate.py examples/manufacturing-safety/trp.json --generate-samp
 python3 tools/evaluate.py examples/manufacturing-safety/trp.json sample.json
 ```
 
-The evaluator loads the profile, checks hard rules, scores signals against thresholds, tracks drift, and assigns a standing from the profile's declared bands. See `tools/README.md` for full documentation.
+The evaluator loads the profile, checks hard rules, scores signals against thresholds and assigns a standing from the profile's declared bands. See `tools/README.md` for full documentation.
 
 ## Agent Adapters
 
-`adapters/` connects a TRP profile to the agent frameworks and protocols teams already run. Put the Model Context Protocol (MCP) checkpoint in front of any MCP server, or add the adapter for LangChain, LangGraph, the OpenAI Agents SDK, Google ADK, CrewAI or AG2. Each one judges every tool call before it runs and every tool result before the model sees it. The A2A (Agent2Agent protocol) adapter does the same for delegation between agents, judging each message before it goes to another agent and each answer before the caller uses it. [INTEGRATIONS.md](INTEGRATIONS.md) lists each adapter and the versions it was checked against.
+`adapters/` connects a TRP profile to the agent frameworks and protocols teams already run. Put the Model Context Protocol (MCP) checkpoint in front of any MCP server, or add the adapter for LangChain, LangGraph, the OpenAI Agents SDK, Google ADK, CrewAI or AG2. Each one judges every tool call before it runs and every tool result before the model sees it. The A2A (Agent2Agent protocol) adapter does the same for delegation between agents, judging each message before it goes to another agent and each answer before the caller uses it. [INTEGRATIONS.md](INTEGRATIONS.md) is the catalog of every integration, each with one label for the evidence behind it.
 
 ```bash
 python adapters/mcp/trp_mcp_checkpoint.py \
@@ -150,9 +181,42 @@ python tests/run_conformance.py --verbose
 
 `python tests/cross_evaluator_check.py` runs both reference evaluators on every test and example profile against every evidence sample and requires the same output and the same `result_hash`. The GitHub Actions CI pipeline runs both on every push and pull request. See `tests/README.md` for the full test inventory and instructions for adding new test cases.
 
+## GitHub Action
+
+The repository root carries a composite action that evaluates evidence against a profile and, when a receipt and key set are given, verifies the Verifiable Trust Receipt (VTR). The step fails when either command exits with a non-zero status, which covers an unreadable or invalid profile, invalid evidence and a receipt that does not verify. The step also fails when the evaluation's response is listed in `fail-on`, which by default covers `suspended` and `revoked`, so a halted hard rule or a failing standing stops the job.
+
+| Input | Required | Meaning |
+| --- | --- | --- |
+| `profile` | yes | Path to the profile JSON file |
+| `evidence` | yes | Path to the evidence JSON file |
+| `receipt` | no | Path to the receipt file |
+| `jwks` | no | Path to the JSON Web Key Set (JWKS) file with the issuer keys |
+| `fail-on` | no | Comma-separated responses that fail the job, default `suspended,revoked`. An empty string reports without failing |
+| `python-version` | no | Python version to install, default `3.12` |
+
+Receipt verification runs only when both `receipt` and `jwks` are set. It checks the receipt digests against the supplied profile and evidence.
+
+```yaml
+name: TRP Verify
+on: [push]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aitrustalliance/trp@v0.8.0
+        with:
+          profile: trp.json
+          evidence: evidence.json
+          receipt: receipt.jws
+          jwks: jwks.json
+```
+
+[docs/ACTION.md](docs/ACTION.md) lists every input, the permissions and a workflow to copy.
+
 ## Governance
 
-Striv AI authored TRP and stewards the core, including the decision to promote extensions into it, during the standard's formative stage. Stewardship transfers to the AI Trust Alliance, an independent nonprofit standards body, once the Alliance's governance is formalized. The Ohio State University is a founding participant. [GOVERNANCE.md](GOVERNANCE.md) describes the stewardship model and the transfer to the Alliance. Openness under this standard covers the TRP core and its published profiles, and implementations built on it may be licensed however their authors choose.
+The AI Trust Alliance stewards the TRP core, including the decision to promote extensions into it. Jared Worley founded the Alliance and approves specification changes until the Alliance is incorporated with its own governance, and no date for incorporation is set. The Ohio State University is a founding participant. [GOVERNANCE.md](GOVERNANCE.md) describes the stewardship model and discloses the founder's commercial interest. Openness under this standard covers the TRP core and its published profiles, and implementations built on it may be licensed however their authors choose.
 
 ## Your Contribution
 
@@ -169,3 +233,5 @@ This is an early public draft, complete enough to author and validate profiles a
 ## License
 
 Released under the Apache License 2.0. Individual profiles carry their own license field.
+
+<!-- mcp-name: io.github.aitrustalliance/trp -->

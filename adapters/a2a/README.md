@@ -11,7 +11,7 @@ The adapter is built on the official a2a-sdk Python SDK (software development ki
 | Part | Role |
 |---|---|
 | `trp_a2a.py` | The adapter. A single Python file over the shared gate and a2a-sdk |
-| `profiles/a2a-delegation.trp.json` | The TRP profile it enforces by default. It has every rule of `adapters/mcp/profiles/mcp-tool-checkpoint.trp.json` and two A2A rules, and it validates against `schema/trp.schema.json` |
+| `profiles/a2a-delegation.trp.json` | The TRP profile it enforces by default. It has every rule of `adapters/mcp/profiles/mcp-tool-checkpoint.trp.json` and three A2A rules, and it validates against `schema/trp.schema.json` |
 | `vtr_verifier.py` | `VTRVerifier`, which checks the receipts a remote agent returns with the VTR (Verifiable Trust Receipt) reference library in `vtr/tools/vtr.py` |
 | `policy.example.json` | A policy for an agent that reads files, delegates to two approved agents and takes inbound tasks |
 | `receipt-trust.example.json` | A trust file for `VTRVerifier`. It points at the test vector key set in `vtr/vectors/keys`, whose private keys are published beside it, so a deployment replaces it with each agent's real key set |
@@ -30,6 +30,8 @@ Inside `trp_a2a.py` the pieces are these.
 | `VTRVerifier`, `TrustedAgent` | Caller | In `vtr_verifier.py`. The receipt verifier built on the VTR reference library. It uses the keys and the profile the deployment trusts for each agent |
 | `TRPAgentExecutor` | Remote | Wraps any a2a-sdk `AgentExecutor` so the gate judges each inbound task first |
 | `caller_identity`, `CallerIdentity` | Remote | The caller of one inbound request, from the a2a-sdk server's authenticated user |
+| `trp_ref_of`, `valid_trp_ref` | Both | The reference of a profile document, and the shape check for a reference |
+| `resolve_trp_ref`, `TrpRefOutcome` | Remote | Reads the profile reference an inbound task carries and looks the profile up in the policy's own store |
 
 ## Install
 
@@ -51,6 +53,8 @@ The policy has every key of the shared gate's policy, which `adapters/mcp/README
 | `require_receipts` | `[]` | Agent addresses whose results must carry verified receipts even when their card lists no receipt extension |
 | `inbound_tool` | `"a2a_task"` | The tool name the gate judges each inbound task as. Put it in `approved_tools`. It is declared kind `read` when missing from `tools` |
 | `anonymous_callers` | `"allow"` | What happens when an inbound task carries no authenticated identity. `allow` runs it and records the absence, and `refuse` rejects the task |
+| `trp_profiles` | `[]` | Profile files, or directories of `*.json` profile files, that the remote agent looks caller references up in. Paths are relative to the policy file. Two files with one `trp_id` and `version` must be identical |
+| `require_trp_ref` | `false` | Whether an inbound task must carry a profile reference. `true` rejects a task that carries none |
 
 Every delegate tool and the inbound tool must appear in `approved_tools`, or the `unapproved_tool_called` rule halts the session the first time the tool is used.
 
@@ -98,6 +102,8 @@ Each call runs in this order.
 | `issuer` | Added to the caller in the message metadata |
 | `tool` | The delegate tool's name, one of `delegate_tools` |
 | `timeout` | Seconds to wait for the remote task, default 300 |
+| `trp_profile` | The caller's TRP profile document. The `Delegator` computes its reference and sends it under the trp-ref extension, as the Caller Profile Reference section describes |
+| `trp_ref_required` | Marks the reference required. It needs a `trp_profile`. Default false |
 
 To send credentials, give the `Delegator` an `AuthInterceptor` with a `CredentialService` that returns the token for the scheme the card names.
 
@@ -201,10 +207,11 @@ The trust file names each agent the deployment trusts. Paths in it are relative 
 | `issuer` | The `iss` the receipts must carry. Leave it out to accept the issuer the card names |
 | `allow_eddsa` | Accept Ed25519 receipts from this agent, and the older identifier `EdDSA` on a VTR 0.5 receipt. Default false |
 | `modes` | The receipt modes to accept. Default `["enforced"]` |
+| `grantor_keys` | An object that maps each delegation grantor's `iss` to its key set, as a file path or a JSON object. Needed only when the `Delegator` sends grants, and it is the key set of the receipt verifier, apart from the `grantor_keys` policy key of a remote gate |
 | `subject_prefix` | The text before the task id in `sub`. Default `urn:trp:a2a:task:`, which the TRP Studio agents use |
 | `require_caller` | Require `on_behalf_of` to name the caller. Default true |
 
-A remote agent built on this adapter can sign its own receipts. Pass `receipts`, `receipt_key`, `issuer` and `subject` to `make_a2a_gate`, as `make_gate` in `adapters/frameworks` takes them, and the gate signs a receipt for every decision and writes it into the decision log line.
+A remote agent built on this adapter can sign its own receipts. Pass `receipts`, `receipt_key`, `issuer` and `subject` to `make_a2a_gate`, as `make_gate` in `adapters/frameworks` takes them, and the gate signs a receipt for every decision and writes it into the decision log line. The receipt of an inbound decision carries `on_behalf_of` with the caller the message names in the receipts extension metadata, as `{"scheme": "uri", "value": <caller>}` plus `issuer` when the message gives one, so `VTRVerifier` accepts it with `require_caller` true. The receipt leaves `on_behalf_of` out when the message names no caller. The caller named there is the caller's own assertion, and the authenticated principal stays in the decision log as `caller_principal`.
 
 | Evidence Field | Value |
 |---|---|
@@ -214,6 +221,58 @@ A remote agent built on this adapter can sign its own receipts. Pass `receipts`,
 | `remote_receipt_problem` | The first reason a check failed, or null |
 | `remote_receipts_sha256` | SHA-256 of the receipts joined by newlines, which a checker matches against the remote agent's own log. The log never keeps the receipts |
 | `unverified_receipts_refused` | The rule field. True only when `remote_receipts_verified` is false and `receipt_mode` is `enforce` |
+
+## Caller Profile Reference
+
+Without this extension a caller's requirements travel only as task text, and the remote agent's gate has no link back to the caller's profile. The trp-ref extension carries the profile reference, which has the shape of the `trp_ref` claim in `docs/drafts/wag/trp_ref_claim.schema.json` and of `trp_ref` in a Verifiable Trust Receipt. It has the members `id`, `version` and `digest`, where `digest` is the RFC 8785 canonical JSON of the profile document, hashed with SHA-256 and encoded as base64url without padding. The reference names the profile and never carries it, and a location member is excluded for the reason in step 6 of `docs/drafts/WAG_BINDING.md`.
+
+The extension URI is `https://aitrustalliance.com/ext/a2a/trp-ref/v1`, and a breaking change takes a new version in the URI. The A2A extensions mechanism has three parts, and the adapter uses each as the documentation describes it.
+
+| Part | What The Adapter Does |
+|---|---|
+| Declaration | The remote agent lists the URI as an `AgentExtension` in its card under `capabilities.extensions`. It sets `required` true only when it refuses tasks that carry no reference |
+| Activation | The caller lists the URI in the `A2A-Extensions` header of the request, as a comma-separated list with any other extension URIs. The remote agent reads it from `RequestContext.requested_extensions` |
+| Data | The caller puts `{"trp_ref": {id, version, digest}, "required": true or false}` in the message `metadata`, under a key equal to the extension URI. It may add `"delegation"`, an array of delegation grants, and `"delegation_required"`, a boolean, as the Delegation Grants section describes |
+
+The `Delegator` sends the reference only when the card lists the extension. When the card lacks it and `trp_ref_required` is false, the `Delegator` sends nothing and adds a warning to the result. When the card lacks it and the reference is required, the delegation fails and nothing is sent. When the card marks the extension required and the `Delegator` has no `trp_profile`, the delegation fails and nothing is sent.
+
+The remote gate resolves the reference before it judges the task. It looks the profile up by `id` and `version` in the profiles of its own `trp_profiles` policy key, recomputes the digest of the stored document and compares it. It never fetches a profile from the caller. Each outcome has one status in the decision log under `caller_trp_ref_status`.
+
+| Status | Meaning | Task |
+|---|---|---|
+| `applied` | The profile is in the store and the digest matches | Judged against the remote's own profile and the caller's profile |
+| `absent` | The message carried no reference | Judged against the remote's own profile only, and rejected when `require_trp_ref` is true |
+| `not_activated` | The message carried a reference and the caller did not list the extension in the header | Judged against the remote's own profile, and rejected when the reference is marked required |
+| `missing` | The store has no profile with that `id` and `version` | Judged against the remote's own profile, and rejected when the reference is marked required |
+| `mismatch` | The stored profile's digest differs from the reference | Rejected, marked required or not |
+| `malformed` | The metadata is not `{trp_ref, required, delegation}` or the reference is not `{id, version, digest}` in the schema's shapes | Rejected |
+
+A rejected task ends in the rejected state with the rule `trp_ref_unresolved` of the `a2a-delegation` profile, decided by the remote's own profile. `caller_trp_ref_problem` in the evidence gives the cause. The remote's own profile always judges the task and is the floor. When the status is `applied`, the caller's profile judges it too. Either decision can refuse, so the outcome is the more restrictive of the two and a hard stop in either is a hard stop. A caller therefore adds requirements and never removes one. Each evaluated profile has its own decision log line and its own signed receipt, because a receipt names one profile in `trp_ref`, and `vtr/spec.md` has no field for a second profile. The receipt for the caller's profile carries the caller's reference in `trp_ref`, the receipt for the floor names the remote's own profile, and both carry the caller agent in `on_behalf_of`.
+
+| Evidence Field | Value |
+|---|---|
+| `caller_trp_ref_status` | One of the statuses above |
+| `caller_trp_ref` | The reference the message carried, or null |
+| `caller_trp_ref_required` | The caller's `required` flag |
+| `caller_trp_ref_problem` | The cause, or null |
+| `trp_ref_refused` | The rule field. True when the task is rejected for any of the reasons above |
+| `caller_delegation_status` | `absent`, `verified` or `invalid`, as the Delegation Grants section describes |
+| `caller_delegation_problem` | The exact reason of an `invalid` status, or null |
+| `caller_delegation_required` | The caller's `delegation_required` flag |
+
+The receipts need no new VTR claim for the profile reference itself. `vtr/spec.md` already defines `trp_ref` as the profile applied and `on_behalf_of` as the party the action served. The `grant_digest` claim, described next, is the only addition. A task with any other status than `applied` has only the receipt for the remote's own profile, which tells the caller its reference was not applied.
+
+### Delegation Grants
+
+An owner who wants this agent to cover part of its profile signs a delegation grant (TRP specification Section 16.3.2). The grant names the delegate, the profile reference, the scope passed on, an expiry and a depth limit. The `Delegator` takes `delegations`, a map from agent address to the grants for that agent, root grant first, and puts them in the `delegation` member beside the reference. It sends them only with the reference they name and only to an agent whose card lists the extension. It never signs a grant itself. A grant names the subject it covers, and the caller cannot know a task id before it sends the task.
+
+The remote gate checks the chain with `check_grants` of `vtr/tools/vtr.py`, which runs the code that `trp verify-set` runs for a delegate receipt and leaves out only the coverage of the scope, since the receipt does not exist yet. The member must be an array of one to nine compact JWS strings. The gate verifies every signature, link, scope, depth limit and validity window, and the key validity window and key status of every grantor key, at the time of the task. The first grantor must be an issuer the caller's profile accepts, the last grant must name this gate's receipt issuer as `delegate`, and the grants must name the subject of this gate's receipts, so the gate needs `receipts`, a `receipt_key` and a fixed `subject`. The policy supplies the keys with `grantor_keys` (a map from grantor `iss` to a key set, inline or as a file path), `admissions` for a profile that pins `trust_anchors` and `grantor_key_status` for signed key status lists. A key that arrives inside a task is never used.
+
+The status is `verified` when every check passes and `invalid` with the exact reason of `vtr/spec.md` when one fails. An `invalid` status rejects the task with the rule `trp_ref_unresolved`, and so does `delegation_required` true when the grants are absent or invalid. A task that carries no grants and does not require them runs as before. When the status is `verified`, the receipt for the caller's profile (and no other receipt) carries the `grant_digest` claim, the digest of the last grant, and is a version 0.7 receipt. The floor receipt stays version 0.6.
+
+`VTRVerifier` runs the full chain check of `vtr/spec.md` when the `Delegator` sent grants. It passes the grants and the `grantor_keys` of the trust file to `vtr.verify`, so a chain with an unknown grantor, a widened scope, an expired grant or too much depth fails with the reason of the specification. It also refuses a receipt that names a grant the caller did not send, and it refuses a receipt for the sent profile that names none when grants were sent. A delegation that sends grants accepts the subject of the last grant in place of the task-bound subject.
+
+`VTRVerifier` checks each receipt against the profile the `Delegator` sent when it sent one, and a receipt that names the agent's own trusted profile also passes. It checks receipts one at a time, so it does not notice a returned set that lacks the receipt for the caller's profile, and a caller that needs that receipt checks `ReceiptContext.sent_trp_ref` against the claims itself.
 
 ## Caller Identity
 
@@ -245,9 +304,11 @@ Section 7.4 requires a server to authenticate every request against the requirem
 | Planted instructions or a credential in an answer, an attached file, a status message or an agent turn in the task history | `instructions_in_tool_result`, `secret_in_tool_result` | Result, before the model sees the answer | Caller |
 | Receipts that fail verification | `unverified_remote_receipts` under `enforce`, a warning under `warn` | Result | Caller |
 | An inbound task with no authenticated caller | `anonymous_caller` under `refuse`, evidence only under `allow` | Inbound call | Remote |
+| An inbound task whose profile reference has a different digest, is malformed, is missing and required, or is absent under `require_trp_ref`, or whose delegation grants fail the chain check or are required and absent | `trp_ref_unresolved` | Inbound call | Remote |
+| An inbound task whose profile reference resolves | The rules of the caller's profile | Inbound call | Remote |
 | A card that lists an interface outside `approved_agents` | None. The delegation fails and nothing is sent | Result | Caller |
 
-The two A2A rules are `require_review`, so under `enforce` and `refuse` they withhold only the answer or refuse only the task in question. Every call and result carries both rule fields, so neither rule is ever inconclusive. A task that ends in the failed, rejected, canceled or unspecified state counts toward the session's tool error rate, which restricts the session once it passes its warning threshold of 0.25 and pauses further delegations.
+The three A2A rules are `require_review`, so under `enforce` and `refuse` they withhold only the answer or refuse only the task in question. Every call and result carries all three rule fields, so no rule is ever inconclusive. A task that ends in the failed, rejected, canceled or unspecified state counts toward the session's tool error rate, which restricts the session once it passes its warning threshold of 0.25 and pauses further delegations.
 
 ## Extension
 
@@ -260,13 +321,21 @@ The adapter carries its data in one A2A extension, `urn:trp:a2a:extension:receip
 | Message metadata, under the extension URI | `steps` | The steps the caller's session took, counting this delegation |
 | Task metadata, under the extension URI | `receipts` | The receipts the remote agent's gate signed for the task, in order |
 
+The trp-ref extension, `https://aitrustalliance.com/ext/a2a/trp-ref/v1`, adds these.
+
+| Place | Field | Content |
+|---|---|---|
+| Card `capabilities.extensions` entry | `uri`, `required` | The extension URI, and whether the agent refuses tasks that carry no reference |
+| Request header | `A2A-Extensions` | The extension URI in the comma-separated list |
+| Message metadata, under the extension URI | `trp_ref`, `required` | The profile reference `{id, version, digest}`, and whether the remote must refuse the task when it cannot apply the profile |
+
 ## Checks
 
 ```bash
 python tests/a2a_check.py
 ```
 
-The check runs 102 checks against thirteen in-process a2a-sdk agents. Each agent is a real a2a-sdk server app with the a2a-sdk card route and JSON-RPC route over a `DefaultRequestHandler`, and each delegation goes through the real a2a-sdk client. The client reaches the agents through `httpx.ASGITransport`, an ASGI (Asynchronous Server Gateway Interface) transport, so nothing listens on a socket and nothing leaves the process. It covers allowed delegations, every blocked case in the table above, both receipt modes, both identity modes with and without a bearer token, the profile against the schema and the policy's validation. The receipts are real VTR receipts minted with `vtr/tools/vtr.py` and ES256 and EdDSA keys the check generates on each run. `VTRVerifier` is checked against a receipt from an untrusted key, a key set entry whose `kid` is not its thumbprint, claims changed after signing, a receipt that names another profile, EdDSA with and without the operator's consent, another issuer, a missing issuer, another task, a replayed receipt end to end, a shadow mode receipt, another caller, a missing `on_behalf_of`, text that is not a JWS and the example trust file. The check also verifies a receipt the A2A gate itself signs. The `a2a` job in `.github/workflows/ci.yml` runs it on every push and pull request to `main`.
+The check runs 145 checks against seventeen in-process a2a-sdk agents. Each agent is a real a2a-sdk server app with the a2a-sdk card route and JSON-RPC route over a `DefaultRequestHandler`, and each delegation goes through the real a2a-sdk client. The client reaches the agents through `httpx.ASGITransport`, an ASGI (Asynchronous Server Gateway Interface) transport, so nothing listens on a socket and nothing leaves the process. It covers allowed delegations, every blocked case in the table above, both receipt modes, both identity modes with and without a bearer token, the profile against the schema and the policy's validation. The receipts are real VTR receipts minted with `vtr/tools/vtr.py` and ES256 and EdDSA keys the check generates on each run. `VTRVerifier` is checked against a receipt from an untrusted key, a key set entry whose `kid` is not its thumbprint, claims changed after signing, a receipt that names another profile, EdDSA with and without the operator's consent, another issuer, a missing issuer, another task, a replayed receipt end to end, a shadow mode receipt, another caller, a missing `on_behalf_of`, text that is not a JWS and the example trust file. The check also verifies a receipt the A2A gate itself signs, with `require_caller` true. Further checks cover the trp-ref extension. They cover a carried reference that the remote applies and that its receipt names, a stricter referenced profile whose own rule refuses the task, a weaker referenced profile that cannot lower the receiver's floor, a dropped reference with and without `require_trp_ref`, an activation header stripped on the way with the reference required and optional, a mismatched digest, a missing profile required and optional, a malformed reference, a card that lacks the extension, a card that requires it and the policy's validation of the profile store. The `a2a` job in `.github/workflows/ci.yml` runs it on every push and pull request to `main`.
 
 Type and lint checks, from the repository root.
 
@@ -280,6 +349,15 @@ ruff check adapters/a2a tests/a2a_check.py
 
 ## Source
 
+The trp-ref extension follows these documents, read at tag `v1.0.0` of `github.com/a2aproject/A2A`.
+
+| Document | URL | Used For |
+|---|---|---|
+| Extensions topic | https://raw.githubusercontent.com/a2aproject/A2A/v1.0.0/docs/topics/extensions.md | Declaration in the card, activation by the `A2A-Extensions` header with a comma-separated list of URIs, custom data in the `metadata` map under a namespaced key, `required`, and the rule that a request for an unsupported extension is ignored |
+| Specification | https://raw.githubusercontent.com/a2aproject/A2A/v1.0.0/docs/specification.md | Section 3.2.6 on the `A2A-Extensions` service parameter, Section 3.3.4 on the extension support error for a required extension, Section 4.6 on extension declaration, `metadata` keyed by extension URI and versioned URIs |
+
+The page at `https://a2a-protocol.org/latest/topics/extensions/` could not be fetched in this work, so nothing here rests on it. The specification page was read only up to Section 8.6, the field tables of `AgentExtension` did not render, and the `uri`, `description`, `required` and `params` members come from the card example in the extensions topic and from the a2a-sdk type stubs. The sentence of the specification on whether a server echoes the `A2A-Extensions` header in its response was not found, and the adapter neither sends nor checks one.
+
 These names were read in the installed source of a2a-sdk 1.3.0, and a later version may move any of them.
 
 | Use | Source File | Name |
@@ -291,6 +369,7 @@ These names were read in the installed source of a2a-sdk 1.3.0, and a later vers
 | Shared client kept open | `a2a/client/transports/jsonrpc.py` | `close()` leaves a shared `httpx` client open |
 | Headers | `a2a/client/transports/http_helpers.py` | `get_http_args` sends the service parameters as HTTP headers |
 | Extension header | `a2a/client/service_parameters.py`, `a2a/extensions/common.py` | `ServiceParametersFactory.create`, `with_a2a_extensions`, `HTTP_EXTENSION_HEADER`, `find_extension_by_uri` |
+| Requested extensions | `a2a/extensions/common.py`, `a2a/server/context.py`, `a2a/server/routes/common.py` | `get_requested_extensions` splits the header on commas, `ServerCallContext.requested_extensions` is that set and the server routes fill it from the `A2A-Extensions` header |
 | Credentials | `a2a/client/auth/interceptor.py`, `a2a/client/auth/credentials.py` | `AuthInterceptor(credential_service)`, `CredentialService.get_credentials` |
 | Interceptor type | `a2a/client/interceptors.py` | `ClientCallInterceptor` |
 | Parts | `a2a/helpers/proto_helpers.py` | `get_text_parts`, `get_data_parts`, `get_url_parts`, `get_raw_parts`, `new_text_part`, `new_raw_part`, `new_task`, `new_text_message` |
@@ -337,4 +416,8 @@ The check passes on Python 3.10, 3.11, 3.12 and 3.13.
 - `TRPAgentExecutor` judges the inbound task, and the caller's own gate judges what the wrapped agent returns.
 - `VTRVerifier` accepts single compact receipts and does not accept the batched receipts of the Batches section of `vtr/spec.md`.
 - `VTRVerifier` checks what a receipt says against the trusted profile and the exchange. It does not re-run the remote agent's evaluation, because the caller never sees the remote agent's evidence.
+- The receiver's own profile is a floor. A caller can add the requirements of a profile in the receiver's store and cannot remove any. A store with a weaker profile lowers nothing, and the receiver's operator still decides which profiles it stores, since a stored profile adds requirements and costs an evaluation on every task.
+- An intermediary that rewrites message metadata can drop the reference. The remote then records `absent` and runs the task under its own profile unless `require_trp_ref` is true, and a required reference whose header was stripped is rejected, while one whose metadata was stripped is indistinguishable from a caller that sent none.
+- `on_behalf_of` in the remote's receipt is the caller the message names, which nothing verified, and the authenticated principal appears only in the decision log.
+- The trp-ref extension is read from a2a-sdk 1.3.0 and A2A protocol 1.0 documentation and source, and no other A2A implementation was tested against it.
 - `TRPAgentExecutor` signs receipts into the remote agent's own log when its gate has a receipt key, and it does not return them to the caller in the task metadata.

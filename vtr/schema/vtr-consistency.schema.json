@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.6/vtr-consistency.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) issuer log consistency statement",
+  "description": "Two signed tree heads of one issuer's log and the RFC 9162 section 2.1.4 consistency proof between them. The proof is empty when both heads have the same size. vtr/spec.md, Issuer Log, is normative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "first",
+    "second",
+    "proof"
+  ],
+  "properties": {
+    "first": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "second": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "proof": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{43}$",
+        "description": "A hash of the consistency proof, base64url without padding"
+      }
+    }
+  }
+}

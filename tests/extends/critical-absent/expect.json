@@ -1,0 +1,4 @@
+{
+  "description": "A critical extension that neither the child nor any base carries is refused after resolution.",
+  "error": "invalid resolved profile: critical_extensions[0] names x_nowhere, which is not present in the profile"
+}

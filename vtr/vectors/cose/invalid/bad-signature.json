@@ -1,0 +1,22 @@
+{
+  "description": "The last byte of the signature changed",
+  "input": "0oRYb6QBKANwYXBwbGljYXRpb24vanNvbgRYIN6gUBXmGYxtRAB9ajhI4DnjrSne5C0yiC_MJSm8dZWID6IBeB1odHRwczovL2V2YWx1YXRvci5leGFtcGxlLmNvbQJzdXJuOmV4YW1wbGU6Y2VsbDowMaBZBIN7ImNvdmVyYWdlIjoxLCJldmFsdWF0b3IiOnsiaW1wbGVtZW50YXRpb24iOiJ0cnAtcmVmZXJlbmNlLXB5dGhvbiIsInNwZWNfdmVyc2lvbiI6IjAuNSIsInZlcnNpb24iOiIwLjguMCJ9LCJldmlkZW5jZV9kaWdlc3QiOiI2RWdnUnFUZ2RDWlFoaDVzT2RjQ2stbThRN1dXb1o5LXI1cWhBM3VKM1JVIiwiaWF0IjoxNzk3MTc3MDUyLCJpc3MiOiJodHRwczovL2V2YWx1YXRvci5leGFtcGxlLmNvbSIsImtpbmQiOiJldmFsdWF0aW9uIiwibW9kZSI6ImVuZm9yY2VkIiwicmVzdWx0X2RpZ2VzdCI6Il84SjF6aEc2UXVmMjJKTU9xcW5WR2NkYUM5VHdVWnVnMlg0Z0FGZFo3Q2siLCJyZXN1bHRzIjpbeyJjbGF1c2UiOiJydWxlOmNyaXRpY2FsX2RhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6ZXN0b3BfYWN0aXZlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpodW1hbl9pbl9leGNsdXNpb25fem9uZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6c2FmZXR5X2NlcnRpZmljYXRpb25fZXhwaXJlZCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpkYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDptb2RlbF9jb25maWRlbmNlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnJvYm90X3NwZWVkX21tX3MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dGVtcGVyYXR1cmVfQyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp2aWJyYXRpb25fcm1zX2ciLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoiZ29vZCIsInJlc3BvbnNlIjoiZnVsbCIsInJlc3VsdCI6Im1lZXRzIn0sInN1YiI6InVybjpleGFtcGxlOmNlbGw6MDEiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6InRJZ1NRM08zeEdEUG9Mb2U4d3lHckwwZEFRbjdXalRjT3lZTkpMQUF2dnciLCJpZCI6Im1hbnVmYWN0dXJpbmctc2FmZXR5IiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC42In1YQM64sLDnlvtfmhvErCixLb2f3chTEvTA6LX5P-UpiYpnUW5OIfKNMOoVA-jmeA5IRfCPrk3fxTJEGE8s341Igfo",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "bad signature"
+}

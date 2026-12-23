@@ -1,0 +1,14 @@
+{
+  "description": "A child that declares only its identity and the extends reference inherits every other member of the packaged EU AI Act pack, so it evaluates the same as the pack under another trp_id.",
+  "members": {
+    "trp_id": "eu-ai-act-high-risk-inherited",
+    "version": "0.1.0"
+  },
+  "signals": {
+    "art9_2_days_since_risk_review": {
+      "warning_threshold": 180,
+      "critical_threshold": 365
+    }
+  },
+  "same_evaluation_as": "packs/eu-ai-act-high-risk.trp.json"
+}

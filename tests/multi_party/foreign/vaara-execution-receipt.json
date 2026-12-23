@@ -1,0 +1,338 @@
+{
+  "description": "Test data. An execution receipt records what followed and carries no decision.",
+  "profile": "profile-foreign.json",
+  "issuer_keys": {
+    "https://registry.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "Ax6vivt4tDs71BEBzJUsCHhiflPcOTnpGChq_-ou14E",
+          "y": "w1Pnh-TXGZs877U9bUq_eMO7Gcz6CN-mgPGkUIolehM",
+          "kid": "iO6oQBZ0Wfr1LbZSmRMlQJGsc9thTzfkHpbqKVm_Vag",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "IvCvmucsieXmj-P1dyDZg9riFhwnc4eHmNUYRNsl2tM",
+          "y": "ZHXs6C6Rt3-LfNmUmGYlaEJro9vN9KhZAJYqEiCVnm0",
+          "kid": "ylnSqwbipBZJF58_ggdkUR9xjhOqaJUuMgco5AASU_w",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://transparency.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "2MBw2xJYmwbaV8BvKQs5dgFQKSIzqyWQr8uOrKvhHc0",
+          "y": "4OHiAuEUxifXndOg8xgh4qLggmhjYV-e0qvolnMpQJk",
+          "kid": "tgGw5IV2hN_wkyLiWTwrYfXW2VnU6ny2-f0fm7AmtVY",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://verifier.example/policy-engine/v1": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "guceYylDeg8H47kL0XEiMPe7Tc4SsED3CczgrpA8X2Y",
+          "y": "vhpzOOU8VKo8l_gz8b03zkLf0kE_Wb-VTu8gZumvei4",
+          "kid": "RuxnQMACYOJo18fpKko9sDEDgktTkncXEhR8Ysyr4lw",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "urn:example:vaara-gate": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "BO4ecJ9IhBAkdaVs8QmQY1aIoytf23r_jq9nhtCWDZQ",
+          "y": "EA6TcFxa9HFGfURB9yHwk7jqIF--Z2oPOzYd72TtDXg",
+          "kid": "IdSeRsP1RtNSouYFH2vlqUJyslW3RogQXWONP7e-I40",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "example:issuer:mcp-proxy": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "BGARjlgPMeU4x1WdWjqMs8U13J5cjdEWFWmOGXrOjAM",
+          "kid": "example:issuer:mcp-proxy",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    },
+    "example-act-log": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "x": "XuBSnqt8ELD0EY8Lzn7VMWK7EOtn-1z3mFFhzrC4lMM",
+          "alg": "EdDSA",
+          "kid": "aa03b239cc930f9d",
+          "status": "active"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "registry": "0oRYgqQBKANwYXBwbGljYXRpb24vanNvbgRYIIjuqEAWdFn69S22UpkTJUCRrHPbYU835B6W6ilZv1WoD6MBeBhodHRwczovL3JlZ2lzdHJ5LmV4YW1wbGUCeCR1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnQGGmrp5cChGQGKgVkBLNKEWHKkASYEWCC2AbDkhXaE3_CTIuJZPCth9dbZWdTqfLb5_R-bsCa1VhkBiwEPogF4HGh0dHBzOi8vdHJhbnNwYXJlbmN5LmV4YW1wbGUCeCR1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnShGQGMoSCBWGqDBwODWCD47315xzZsPqurFq0_InQdNA-HmLiSQglUrIoS6x2-HFggrquURRHEoSXWf22bC-bE34TD-3z6SdNDxwv9Jc4xpP1YIJOnX-qILJWqGLN8PmnK95PbeqfVkAIVlYhJdoW71U2G9lhA30-HrCyYjNVRkYydtAG2DrK352Gj15larbGvw49PLaAKFMuxhrdQu_eupP5H6RN5YeCIkF-gYqpdMqA9CmmS1lhTeyJyZXNpZGVuY3kiOiB7InNhdGlzZmllZCI6IHRydWUsICJyZWdpb24iOiAiZXUtd2VzdC0xIn0sICJzdGF0ZW1lbnQiOiAidGVzdCBkYXRhIn1YQKVL-SKb-_H4HI6M7yVoOvPM0GB2drB2G5XNE2uMtMU0Xe6PJgcCojvdHsJWTVJ5YiQF095fd33Fhg1C9MGZPcc",
+    "build": {
+      "payload": "ewogICJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwKICAic3ViamVjdCI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAidXJuOmV4YW1wbGU6c2VydmljZTpjbGFpbXMtYXNzaXN0YW50IiwKICAgICAgImRpZ2VzdCI6IHsKICAgICAgICAic2hhMjU2IjogImI4ZWYzOGE3OWExNTg2NWQyYTYzNWU5MGZlYWQzZGExZDhhZGZmOTZjNTYzNjUzOTdkYTA3ODUyZmMzY2JjOTkiCiAgICAgIH0KICAgIH0KICBdLAogICJwcmVkaWNhdGVUeXBlIjogImh0dHBzOi8vaW4tdG90by5pby9hdHRlc3RhdGlvbi9zdnIvdjAuMiIsCiAgInByZWRpY2F0ZSI6IHsKICAgICJ2ZXJpZmllciI6IHsKICAgICAgImlkIjogImh0dHBzOi8vdmVyaWZpZXIuZXhhbXBsZS9wb2xpY3ktZW5naW5lL3YxIiwKICAgICAgInBvbGljaWVzIjogW10KICAgIH0sCiAgICAidGltZUNyZWF0ZWQiOiAiMjAyNi0xMS0wM1QxMzo0Njo0MFoiLAogICAgInByb3BlcnRpZXMiOiBbCiAgICAgICJFWEFNUExFX1NFQ1VSSVRZX1JFVklFV19QQVNTRUQiLAogICAgICAiRVhBTVBMRV9TTFNBX0JVSUxEX0xFVkVMXzMiCiAgICBdCiAgfQp9",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "",
+          "sig": "MEUCIA2/qV2B4crRcOhYsJQ9495OH9UrAlpOd21d2PRag6K7AiEAqm5+wJEt6xCyX4AIatLIl19+JV51/7ZeYDed8o/WxrM="
+        }
+      ]
+    },
+    "gate": {
+      "version": 1,
+      "alg": "ES256",
+      "backLink": {
+        "attestationDigest": "sha256:3a604f4b22e3a98352717775a2cd72c28a36db3711b2d0f91056e8ab674c7e7c",
+        "attestationNonce": "test-nonce-1"
+      },
+      "outcomeDerived": {
+        "decision": "allow",
+        "decidedAt": "2026-11-04T13:36:40Z",
+        "policyId": "test-policy"
+      },
+      "receiptAsserted": {
+        "iss": "urn:example:vaara-gate",
+        "sub": "urn:example:service:claims-assistant",
+        "iat": "2026-11-04T13:36:40Z",
+        "nonce": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+        "alg": "ES256",
+        "secretVersion": "IdSeRsP1RtNSouYFH2vlqUJyslW3RogQXWONP7e-I40"
+      },
+      "signature": "1e3d72c13a2e187d9ceba1e6bad2881b8aa4df8625bfe6084cadaa1f5473a07c65b5a756904055f269b9f14a42c0f55929a5c815b94c3643cf5c2bac4673e7ce"
+    },
+    "mcp": {
+      "payload": {
+        "type": "protectmcp:decision",
+        "tool_name": "read_file",
+        "decision": "allow",
+        "issued_at": "2026-11-04T13:41:40Z",
+        "issuer_id": "example:issuer:mcp-proxy",
+        "agent_id": "urn:example:service:claims-assistant"
+      },
+      "signature": {
+        "alg": "EdDSA",
+        "kid": "example:issuer:mcp-proxy",
+        "sig": "520f26422ae2721099c906513cef7119d0799eade4d658af44e501524130fd0a3681d6a250d7b53e7c571a32dd82e4672d2ad41a46538682626d0a78d955f608"
+      }
+    },
+    "notary": {
+      "entry": {
+        "schema_version": "gaip.act.v1",
+        "service": "ACT_LOG",
+        "evidence_class": "ACT",
+        "brand": "example-act-log",
+        "kind": "CHECKED",
+        "subject_sha256": "eb03b8dcb72d5334d8b43cc1b61460f657f4e1e7ffa3971cc6c7fccf7f4a440f",
+        "content_sha256": "705019428f28ae9f2ff707b5f88b50eef2a14d8da28dec0c28d2af53d835502d",
+        "actor_handle_hash": "4cc0822b8188e9ccb99d913ee2cc5e1d885ce17c6ead6bc24b4c9438cd12a970",
+        "recorded_at_utc": "2026-11-04T12:46:40Z",
+        "observed_at_utc": "2026-11-04T12:46:40Z",
+        "submitted_by": "AGENT",
+        "sentence": "Test data. A test agent submitted this entry at the stated time.",
+        "published": false,
+        "data_classification": "PSEUDONYMOUS",
+        "content_retained": false,
+        "price_gbp": 0,
+        "receipt_id": "ac-jckb4pt4n4vx",
+        "entry_sha256": "48941e3e7c6f2b711272045b384ac930c622805eb5de92cef2a875212a90563a",
+        "signature_status": "SIGNED",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "aa03b239cc930f9d",
+          "sig": "wrsZNc9hJfc0PWyM2B8eXOXVGaLTHie4GXW27vAqVlHoxXBAHvwtXb5_Hm8FAf20dDYCBah15Ks-iLxgKJ6hCg",
+          "purpose": "gaip.act.entry_sha256.v1",
+          "signed_message": "gaip.act.entry_sha256.v1:48941e3e7c6f2b711272045b384ac930c622805eb5de92cef2a875212a90563a"
+        }
+      },
+      "chain": [
+        {
+          "previous_record_sha256": "cfa20df4c5f9e61ab7544ebeeb58b2e61a0a8e9c8ecfaf1a8eecf766c91c9008",
+          "observation": {
+            "schema_version": "gaip.act.v1",
+            "service": "ACT_LOG",
+            "evidence_class": "ACT",
+            "brand": "example-act-log",
+            "kind": "CHECKED",
+            "subject_sha256": "eb03b8dcb72d5334d8b43cc1b61460f657f4e1e7ffa3971cc6c7fccf7f4a440f",
+            "content_sha256": "705019428f28ae9f2ff707b5f88b50eef2a14d8da28dec0c28d2af53d835502d",
+            "actor_handle_hash": "4cc0822b8188e9ccb99d913ee2cc5e1d885ce17c6ead6bc24b4c9438cd12a970",
+            "recorded_at_utc": "2026-11-04T12:46:40Z",
+            "observed_at_utc": "2026-11-04T12:46:40Z",
+            "submitted_by": "AGENT",
+            "sentence": "Test data. A test agent submitted this entry at the stated time.",
+            "published": false,
+            "data_classification": "PSEUDONYMOUS",
+            "content_retained": false,
+            "price_gbp": 0,
+            "receipt_id": "ac-jckb4pt4n4vx",
+            "entry_sha256": "48941e3e7c6f2b711272045b384ac930c622805eb5de92cef2a875212a90563a",
+            "signature_status": "SIGNED",
+            "signature": {
+              "alg": "Ed25519",
+              "kid": "aa03b239cc930f9d",
+              "sig": "wrsZNc9hJfc0PWyM2B8eXOXVGaLTHie4GXW27vAqVlHoxXBAHvwtXb5_Hm8FAf20dDYCBah15Ks-iLxgKJ6hCg",
+              "purpose": "gaip.act.entry_sha256.v1",
+              "signed_message": "gaip.act.entry_sha256.v1:48941e3e7c6f2b711272045b384ac930c622805eb5de92cef2a875212a90563a"
+            }
+          },
+          "record_sha256": "93bfa98b13252fe24fd91ac75ff3f40edf731450d1c681923ab93b1f2585e90d"
+        },
+        {
+          "previous_record_sha256": "93bfa98b13252fe24fd91ac75ff3f40edf731450d1c681923ab93b1f2585e90d",
+          "observation": {
+            "test_observation": 1
+          },
+          "record_sha256": "a84d1b39660b089ce592a06e375723e1b811c87e75fd738d9cf5d07eb3c0816f"
+        },
+        {
+          "previous_record_sha256": "a84d1b39660b089ce592a06e375723e1b811c87e75fd738d9cf5d07eb3c0816f",
+          "observation": {
+            "test_observation": 2
+          },
+          "record_sha256": "d76babe30f3f04add1965854762a5f46355e6f6541502e8887ffd9f5ff979c5f"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "error_rate": 0.01
+  },
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {
+    "example-act-log": [
+      "e94eb2213f81ea6e26b7106470294ff8195b1b6c18e44794cc7acb03f46118b1",
+      "d76babe30f3f04add1965854762a5f46355e6f6541502e8887ffd9f5ff979c5f"
+    ]
+  },
+  "expect": {
+    "sources": {
+      "registry": "accepted",
+      "build": "accepted",
+      "gate": "refused",
+      "mcp": "accepted",
+      "notary": "accepted"
+    },
+    "standing": "incomplete"
+  },
+  "output": {
+    "evidence": {
+      "error_rate": 0.01,
+      "data_residency_satisfied": true,
+      "security_review_passed": true,
+      "mcp_decision": "allow",
+      "act_kind": "CHECKED",
+      "x_evidence_sources": [
+        {
+          "source": "registry",
+          "type": "scitt-signed-statement",
+          "issuer": "https://registry.example",
+          "digest": "VFX1eHgsUxOrl-hrjLJxV_xujXF5CDGURjK2E91eX-Y"
+        },
+        {
+          "source": "build",
+          "type": "in-toto-svr",
+          "issuer": "https://verifier.example/policy-engine/v1",
+          "digest": "ZjTxSGVtXZ4lukJOe9DRCRuuQZ_lIor5iZA-9KLTdtI"
+        },
+        {
+          "source": "mcp",
+          "type": "acta-receipt",
+          "issuer": "example:issuer:mcp-proxy",
+          "digest": "TbHYI9V9QZneNj9kAbNXbLzXaN5VuZP6slyniXGXu0o"
+        },
+        {
+          "source": "notary",
+          "type": "gaip-act-receipt",
+          "issuer": "example-act-log",
+          "digest": "As0jSh7TNPVJgaGeYLLIGzGsNptfkE7oAY8t1PuDMvU"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "registry",
+        "type": "scitt-signed-statement",
+        "issuer": "https://registry.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "VFX1eHgsUxOrl-hrjLJxV_xujXF5CDGURjK2E91eX-Y",
+        "fields": [
+          "data_residency_satisfied"
+        ],
+        "unset": []
+      },
+      {
+        "source": "build",
+        "type": "in-toto-svr",
+        "issuer": "https://verifier.example/policy-engine/v1",
+        "status": "accepted",
+        "reason": null,
+        "digest": "ZjTxSGVtXZ4lukJOe9DRCRuuQZ_lIor5iZA-9KLTdtI",
+        "fields": [
+          "security_review_passed"
+        ],
+        "unset": []
+      },
+      {
+        "source": "gate",
+        "type": "vaara-receipt",
+        "issuer": "urn:example:vaara-gate",
+        "status": "refused",
+        "reason": "only Vaara decision receipts are accepted",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "gate_decision"
+        ]
+      },
+      {
+        "source": "mcp",
+        "type": "acta-receipt",
+        "issuer": "example:issuer:mcp-proxy",
+        "status": "accepted",
+        "reason": null,
+        "digest": "TbHYI9V9QZneNj9kAbNXbLzXaN5VuZP6slyniXGXu0o",
+        "fields": [
+          "mcp_decision"
+        ],
+        "unset": []
+      },
+      {
+        "source": "notary",
+        "type": "gaip-act-receipt",
+        "issuer": "example-act-log",
+        "status": "accepted",
+        "reason": null,
+        "digest": "As0jSh7TNPVJgaGeYLLIGzGsNptfkE7oAY8t1PuDMvU",
+        "fields": [
+          "act_kind"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "description": "COSE_Sign1 form of the claims in vtr/vectors/valid/agent-tool-stop.json",
+  "input": "0oRYeqQBKANwYXBwbGljYXRpb24vanNvbgRYIN6gUBXmGYxtRAB9ajhI4DnjrSne5C0yiC_MJSm8dZWID6IBeB1odHRwczovL2V2YWx1YXRvci5leGFtcGxlLmNvbQJ4HXVybjpleGFtcGxlOmFnZW50OmFzc2lzdGFudC03oFkGCXsiYWdlbnQiOnsiaWQiOiJhc3Npc3RhbnQtNyIsInZlcnNpb24iOiIxLjQuMCJ9LCJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC42LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiVFJLNXFOMHRvS0pha19sR2xKaGxTSjBubUFVYUQ4el9rR0dvRXFhVndUTSIsImlhdCI6MTc5MzcwMDAwMCwiaW5wdXRfZGlnZXN0IjoiM21FV3BXVHQyaE0xcVlXbXVWWGVYVlpoTjBBcUpCSjdhSFBCNUJwUWtKayIsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJvdXRjb21lIjoic3RvcCIsInJlc3VsdF9kaWdlc3QiOiJFWXlaeDhDUUZDRXo1ckJjTHFrOEZwN0gzZzVURzBuanpfV0EtSzFpdXBnIiwicmVzdWx0cyI6W3siY2xhdXNlIjoicnVsZTppbnN0cnVjdGlvbnNfaW5fdG9vbF9yZXN1bHQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnBhdGhfb3V0c2lkZV93b3Jrc3BhY2UiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNlY3JldF9pbl9hcmd1bWVudHMiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNlY3JldF9pbl90b29sX3Jlc3VsdCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6c2Vuc2l0aXZlX2RhdGFfaW5fZWdyZXNzIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTp1bmFwcHJvdmVkX2Rlc3RpbmF0aW9uIiwib3V0Y29tZSI6InZpb2xhdGVkIn0seyJjbGF1c2UiOiJydWxlOnVuYXBwcm92ZWRfdG9vbF9jYWxsZWQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOndyaXRlX3dpdGhvdXRfYXBwcm92YWwiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6Y2FsbHNfcGVyX21pbnV0ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDplZ3Jlc3Nfa2Jfc2Vzc2lvbiIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpzdGVwc19wZXJfdGFzayIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp0b29sX2Vycm9yX3JhdGUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoidW50cnVzdGVkIiwicmVzcG9uc2UiOiJzdXNwZW5kZWQiLCJyZXN1bHQiOiJkb2VzX25vdF9tZWV0In0sInN1YiI6InVybjpleGFtcGxlOmFnZW50OmFzc2lzdGFudC03IiwidG9vbCI6eyJuYW1lIjoiZmV0Y2giLCJ0YXJnZXQiOiJmaWxlc3lzdGVtIn0sInRycF9jbGF1c2VzIjpbInJ1bGU6dW5hcHByb3ZlZF9kZXN0aW5hdGlvbiJdLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6ImpjTHhaV2IxUWNwem1VV1VsRjhPd3hMcnJUTHc1dFBra0JuaTUwV1JEN2ciLCJpZCI6Im1jcC10b29sLWNoZWNrcG9pbnQiLCJ2ZXJzaW9uIjoiMC4xLjAifSwidnRyX3ZlcnNpb24iOiIwLjYifVhAA-JpI3XZo8V5CY8DLeZXaRD4_kNOo86bucOFh5HQ0DYXnS3sv1gH2MvyE_y_QI1HGJHcOk8-aA9Ml6K7OI9KGg",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      },
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "nVsI88fPDo91d7rZG36Dehd1sdANez-A-ZbRIpP8O3M",
+        "kid": "yp08gTkHTjugrGuYSicLtPOgRO1WL6Bx8MxSJV7yoUM",
+        "alg": "Ed25519",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "adapters/mcp/profiles/mcp-tool-checkpoint.trp.json",
+  "evidence": "vtr/vectors/evidence/tool_stop.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "valid"
+}

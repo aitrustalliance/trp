@@ -1,0 +1,4 @@
+{
+  "description": "A base with the right trp_id and another version is refused and the message names the versions found.",
+  "error": "extends base version mismatch: ext-base@2.0.0 was requested and only ext-base versions 1.0.0 were found"
+}

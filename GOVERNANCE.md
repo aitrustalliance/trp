@@ -2,9 +2,13 @@
 
 ## Stewardship
 
-Striv AI authored the Trust Requirements Profile (TRP) specification and stewards it during its formative stage. Stewardship transfers to the AI Trust Alliance, an independent nonprofit standards body, once the Alliance's governance is formalized. The Alliance is being established to develop and steward the trust requirements of the AI economy as a neutral, multi-stakeholder organization, so the standard belongs to the ecosystem and stays separate from any single vendor. The Ohio State University is a founding participant.
+The AI Trust Alliance stewards and maintains the Trust Requirements Profile (TRP) specification. Jared Worley founded the Alliance and leads it, and he approves every change to the specification and the schema until the Alliance is incorporated with its own governance. The Alliance is not yet incorporated and has no formalized governance, and no date for incorporation is set. The Ohio State University is a founding participant of the Alliance. Copyright in TRP is intended to be assigned to the Alliance once it is incorporated.
 
-During the formative stage the steward makes decisions in the open on GitHub, through the process below, so every change to the core is visible and attributable before and after the transfer.
+Until then the steward makes decisions in the open on GitHub, through the process below, so every change to the core is visible and attributable before and after incorporation.
+
+How to propose a change: open an issue in this repository that describes the change and the reason for it, join the discussion there, and submit a pull request that follows [CONTRIBUTING.md](CONTRIBUTING.md). The steward reviews the pull request, approves or declines it in writing on the issue or the pull request, and merges the approved changes.
+
+Jared Worley is also the founder and CEO of Striv AI, Inc., which builds commercial products on TRP.
 
 ## Decision-Making
 
@@ -23,10 +27,10 @@ Decisions about the TRP specification follow a transparent process.
 4. For profiles, validation against the schema is sufficient for merge.
 5. For spec or schema changes, steward review is required.
 
-## Anti-Capture Safeguards
+## Planned Safeguards
 
-The transfer to the Alliance is designed so that, after it, no single company controls the standard, including its original author. Governance decisions will then require multi-stakeholder input. Formalizing the Alliance's governance will define membership tiers, decision rights, amendment processes, and long-term sustainability mechanisms, drawing on proven models such as the Cloud Security Alliance, the International Association of Privacy Professionals, and the Project Management Institute.
+The Alliance's governance is to be formalized before incorporation, and its design goal is that no single company controls the standard after incorporation, including its original author. Formalizing it will define membership tiers, decision rights, amendment processes, and long-term sustainability mechanisms, and the drafters are studying models such as the Cloud Security Alliance, the International Association of Privacy Professionals, and the Project Management Institute. None of these safeguards is in force yet.
 
 ## Status
 
-Governance is in its formative stage, with Striv AI as steward. This document will be updated as the Alliance formalizes its structure and as stewardship transfers. Feedback on governance design is welcome as a GitHub issue.
+The Alliance is not yet incorporated and its founder acts as steward. This document will be updated as the Alliance formalizes its structure. Feedback on governance design is welcome as a GitHub issue.

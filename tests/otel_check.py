@@ -595,7 +595,7 @@ def evaluation_checks() -> None:
     check("a time without an offset is refused", raises(otel.unix_nano, "2026-11-04T12:00:00"))
     check("a day that does not exist is refused", raises(otel.unix_nano, "2026-02-30T12:00:00Z"))
     check("text that is not a time is refused", raises(otel.unix_nano, "yesterday"))
-    extends = json.loads((ROOT / "tests/profiles/valid/with-extension.json").read_text())
+    extends = json.loads((ROOT / "tests/profiles/refused/unsupported-spec-version.json").read_text())
     check("a profile the reference evaluator refuses is refused", raises(otel.evaluation_record, extends, {}, at))
     check("evidence that is not an object is refused", raises(otel.evaluation_record, profile, [], at))
     nan = json.loads((ROOT / "tests/evidence/all-healthy.json").read_text())

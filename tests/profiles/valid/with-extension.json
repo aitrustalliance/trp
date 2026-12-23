@@ -8,8 +8,9 @@
     "intended_use": "Conformance test for profile inheritance via the extends field."
   },
   "standing_bands": [
-    { "band": "good", "severity": 0 },
-    { "band": "failing", "severity": 1 }
+    { "band": "trusted", "severity": 0 },
+    { "band": "conditional", "severity": 1 },
+    { "band": "untrusted", "severity": 2 }
   ],
   "extends": {
     "trp_id": "full-featured-test",

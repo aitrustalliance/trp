@@ -1,0 +1,11 @@
+{
+  "description": "The base sits in a folder the child's own folder does not hold. Without --base-dir the lookup fails, and with it the base resolves.",
+  "profile": "app/child.json",
+  "base_dir": "lib",
+  "error_without_base_dir": "extends base not found: lib-base@1.0.0",
+  "signal_order": [
+    "error_rate",
+    "latency_ms",
+    "alpha"
+  ]
+}

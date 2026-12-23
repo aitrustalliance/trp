@@ -16,7 +16,7 @@
     }
   },
   "properties": {
-    "vtr_version": { "enum": ["0.5", "0.6"], "description": "0.6 for a new receipt. A verifier also accepts a receipt a VTR 0.5 issuer signed" },
+    "vtr_version": { "enum": ["0.5", "0.6", "0.7"], "description": "0.6 for a new receipt, and 0.7 for a new receipt that carries the grant_digest or mode_attestation claim or an ML-DSA signature, alone or in a hybrid receipt. A verifier also accepts a receipt a VTR 0.5 issuer signed" },
     "iss": { "type": "string", "minLength": 1, "description": "The issuer, resolvable to a key set at /.well-known/jwks.json" },
     "iat": { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991, "description": "Issue time in integer Unix seconds, with a magnitude below 2^53" },
     "sub": { "type": "string", "minLength": 1, "description": "The entity evaluated" },
@@ -70,7 +70,16 @@
     },
     "nonce": { "type": "string" },
     "prev": { "$ref": "#/$defs/digest", "description": "Digest of the issuer's previous claims for the same sub" },
-    "risk": { "type": ["object", "null"], "maxProperties": 0, "description": "Empty in v0.5 and v0.6. A later version defines its members" },
+    "grant_digest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }], "description": "Digest of the delegation grant that names the issuer as delegate (vtr/spec.md, Delegated Trust)" },
+    "mode_attestation": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["jws"], "properties": { "jws": { "type": "string", "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" } } },
+        { "type": "object", "additionalProperties": false, "required": ["digest", "location"], "properties": { "digest": { "$ref": "#/$defs/digest" }, "location": { "type": "string", "pattern": "^https://.+" } } },
+        { "type": "null" }
+      ],
+      "description": "A mode attestation that covers the mode of this receipt, embedded as a compact JWS or named by digest with the https location it can be fetched from (vtr/spec.md, Mode Attestation)"
+    },
+    "risk": { "type": ["object", "null"], "maxProperties": 0, "description": "Empty in every version so far. A later version defines its members" },
     "evaluators": {
       "type": "array",
       "items": { "type": "object", "required": ["name", "version"], "properties": { "name": { "type": "string" }, "version": { "type": "string" }, "decision": { "type": "string" } } }
@@ -109,6 +118,8 @@
     "details": { "type": ["object", "null"], "description": "Required for the kinds conformance, drill and variance" }
   },
   "allOf": [
-    { "if": { "properties": { "kind": { "enum": ["conformance", "drill", "variance"] } } }, "then": { "required": ["details"], "properties": { "details": { "type": "object" } } } }
+    { "if": { "properties": { "kind": { "enum": ["conformance", "drill", "variance"] } } }, "then": { "required": ["details"], "properties": { "details": { "type": "object" } } } },
+    { "if": { "required": ["grant_digest"] }, "then": { "properties": { "vtr_version": { "const": "0.7" } } } },
+    { "if": { "required": ["mode_attestation"] }, "then": { "properties": { "vtr_version": { "const": "0.7" } } } }
   ]
 }

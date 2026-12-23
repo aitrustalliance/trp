@@ -1,0 +1,74 @@
+{
+  "scored_signals": [
+    {
+      "signal": "inference_error_rate",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio",
+      "reason": "Failed model calls leave a task without the answer it needed.",
+      "on_missing": "incomplete"
+    },
+    {
+      "signal": "tool_error_rate",
+      "weight": 25,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.1,
+      "critical_threshold": 0.5,
+      "unit": "ratio",
+      "reason": "Failed tool calls show actions that did not complete.",
+      "on_missing": "incomplete"
+    },
+    {
+      "signal": "truncated_response_rate",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.25,
+      "unit": "ratio",
+      "reason": "A response cut off at the token limit can carry an incomplete instruction.",
+      "on_missing": "incomplete"
+    },
+    {
+      "signal": "inference_latency_ms_max",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2000,
+      "critical_threshold": 10000,
+      "unit": "ms",
+      "reason": "Slow model calls delay every step that follows.",
+      "on_missing": "ignore"
+    },
+    {
+      "signal": "output_tokens_max",
+      "weight": 0,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2000,
+      "critical_threshold": 8000,
+      "unit": "tokens",
+      "reason": "Reported for review, with no effect on the standing.",
+      "on_missing": "ignore"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "unlisted-tool-called",
+      "field": "unlisted_tool_called",
+      "condition": "is_true",
+      "action": "halt"
+    },
+    {
+      "rule": "unlisted-provider-used",
+      "field": "unlisted_provider_used",
+      "condition": "is_true",
+      "action": "block_startup"
+    },
+    {
+      "rule": "message-content-recorded",
+      "field": "message_content_recorded",
+      "condition": "is_true",
+      "action": "require_review"
+    }
+  ]
+}

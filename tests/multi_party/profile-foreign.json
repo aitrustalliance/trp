@@ -1,0 +1,149 @@
+{
+  "trp_id": "foreign-evidence-owner",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "Foreign Evidence Owner Profile (Test Data)",
+  "description": "Test data. An owner profile whose evidence comes partly from receipts in other formats.",
+  "authority": "example.org",
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "foreign-evidence-test"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Test vectors for evidence sources.",
+    "out_of_scope": [
+      "Anything outside the test vectors"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.03,
+      "critical_threshold": 0.1,
+      "unit": "ratio"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "data_residency",
+      "field": "data_residency_satisfied",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "security_review",
+      "field": "security_review_passed",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "gate_allowed",
+      "field": "gate_decision",
+      "condition": "not_equals",
+      "value": "allow",
+      "action": "require_review"
+    },
+    {
+      "rule": "mcp_allowed",
+      "field": "mcp_decision",
+      "condition": "not_equals",
+      "value": "allow",
+      "action": "halt"
+    },
+    {
+      "rule": "act_recorded",
+      "field": "act_kind",
+      "condition": "not_equals",
+      "value": "CHECKED",
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "good",
+      "severity": 0
+    },
+    {
+      "band": "review",
+      "severity": 1
+    },
+    {
+      "band": "failing",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "good"
+  },
+  "evidence_sources": [
+    {
+      "source": "registry",
+      "type": "scitt-signed-statement",
+      "issuer": "https://registry.example",
+      "keys": [
+        "iO6oQBZ0Wfr1LbZSmRMlQJGsc9thTzfkHpbqKVm_Vag"
+      ],
+      "fields": {
+        "data_residency_satisfied": "/residency/satisfied"
+      },
+      "max_age": 2592000,
+      "transparency": {
+        "issuer": "https://transparency.example",
+        "keys": [
+          "tgGw5IV2hN_wkyLiWTwrYfXW2VnU6ny2-f0fm7AmtVY"
+        ]
+      }
+    },
+    {
+      "source": "build",
+      "type": "in-toto-svr",
+      "issuer": "https://verifier.example/policy-engine/v1",
+      "keys": [
+        "RuxnQMACYOJo18fpKko9sDEDgktTkncXEhR8Ysyr4lw"
+      ],
+      "fields": {
+        "security_review_passed": "property:EXAMPLE_SECURITY_REVIEW_PASSED"
+      },
+      "max_age": 604800
+    },
+    {
+      "source": "gate",
+      "type": "vaara-receipt",
+      "issuer": "urn:example:vaara-gate",
+      "keys": [
+        "IdSeRsP1RtNSouYFH2vlqUJyslW3RogQXWONP7e-I40"
+      ],
+      "fields": {
+        "gate_decision": "/decisionDerived/decision"
+      }
+    },
+    {
+      "source": "mcp",
+      "type": "acta-receipt",
+      "issuer": "example:issuer:mcp-proxy",
+      "keys": [
+        "F-AT_4-LJ7shKYWpwQU2PIAyXW6suXe0FcuqZY9O07Y"
+      ],
+      "fields": {
+        "mcp_decision": "/decision"
+      }
+    },
+    {
+      "source": "notary",
+      "type": "gaip-act-receipt",
+      "issuer": "example-act-log",
+      "keys": [
+        "P36w_bpQTBSA_PylncDcVrymVWQH52yczFhQNbb7icc"
+      ],
+      "fields": {
+        "act_kind": "/kind"
+      },
+      "max_age": 604800
+    }
+  ]
+}

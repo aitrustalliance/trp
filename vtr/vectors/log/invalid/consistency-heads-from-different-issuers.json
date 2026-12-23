@@ -1,0 +1,31 @@
+{
+  "description": "The second head belongs to another issuer",
+  "input": {
+    "first": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwNzEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6ImQ3TUVuc0g0RTdwTWVkTlJrTXFGODVYTHVVUjZRTW9RSFg5TWFCLUZPZ3ciLCJ0cmVlX3NpemUiOjMsInZ0cl92ZXJzaW9uIjoiMC42In0.9Q2Q77F-uh_SCGBnknVTS3jeeeghHwt2qJTybaftbxlgvPry5NbVB-K4XipXq5OfpPMqINkDh6np9pBTzr1C2w",
+    "second": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vb3RoZXIuZXhhbXBsZS5jb20iLCJyb290IjoiQS1qT05FVzFiejZhSWMybEF1RU9DZ2hYa3FtMVNYdWg2b3ZxT1dMT0F0WSIsInRyZWVfc2l6ZSI6MSwidnRyX3ZlcnNpb24iOiIwLjYifQ.XxfhGRNhLhCjMbeLDoZu4zZJYiPW6XOtUq_jewYRFM9gtbE8xokyiY0bo2KK7DV7xXLXXJOSZNM1CxGe6GHVyQ",
+    "proof": [
+      "adXtO_KXDR420wopvABsHFQxv2Ts1GVHkPs2DJsfxRQ",
+      "kPJxbdRc-w9tV8xcOBgC-a8XExUKJAnklLcqwmcUD70",
+      "W3QTMVVfORYFji-eYz0dRtju-x7bhBFzks5AXcy_Dtw",
+      "R1-dAMibdcdLyEu8Xx0duLd6drXHI8ZNM7PPtKP6hlU"
+    ]
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "the tree heads are from different issuers"
+}

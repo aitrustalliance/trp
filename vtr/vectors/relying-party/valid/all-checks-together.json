@@ -1,0 +1,57 @@
+{
+  "description": "Key window, key status, time stamp, maximum age and nonce on one receipt",
+  "receipt": {
+    "receipt": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5NzI3NDE0NywiaXNzIjoiaHR0cHM6Ly9ldmFsdWF0b3IuZXhhbXBsZS5jb20iLCJraW5kIjoiZXZhbHVhdGlvbiIsIm1vZGUiOiJlbmZvcmNlZCIsIm5vbmNlIjoiY2hhbGxlbmdlLTdmM2EiLCJyZXN1bHRfZGlnZXN0IjoiXzhKMXpoRzZRdWYyMkpNT3FxblZHY2RhQzlUd1VadWcyWDRnQUZkWjdDayIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6Y3JpdGljYWxfZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTplc3RvcF9hY3RpdmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmh1bWFuX2luX2V4Y2x1c2lvbl96b25lIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpzYWZldHlfY2VydGlmaWNhdGlvbl9leHBpcmVkIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmRhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpodW1hbl9kaXN0YW5jZV9tIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOm1vZGVsX2NvbmZpZGVuY2UiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6cm9ib3Rfc3BlZWRfbW1fcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp0ZW1wZXJhdHVyZV9DIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnZpYnJhdGlvbl9ybXNfZyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJnb29kIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6Y2VsbDowMSIsInRycF9yZWYiOnsiZGlnZXN0IjoidElnU1EzTzN4R0RQb0xvZTh3eUdyTDBkQVFuN1dqVGNPeVlOSkxBQXZ2dyIsImlkIjoibWFudWZhY3R1cmluZy1zYWZldHkiLCJ2ZXJzaW9uIjoiMS4wLjAifSwidnRyX3ZlcnNpb24iOiIwLjYifQ.xCyHnvuxntXgRDuWKl26n1OaASbqBOSavpvG5n8BDcdZvr-bBpbeD2T0NuO-2lazwbZ5L4ksMNccE6FZT-zzTQ",
+    "timestamp": {
+      "method": "rfc3161",
+      "token": "MIIHjwYJKoZIhvcNAQcCoIIHgDCCB3wCAQMxDzANBglghkgBZQMEAgEFADByBgsqhkiG9w0BCRABBKBjBGEwXwIBAQYEKgMEATAxMA0GCWCGSAFlAwQCAQUABCCEy5vHdoSqBsnZv2EmScg3mFjpXtD7x6w7YbHsNuWfjwIBAhgPMjAyNjEyMTQxODQ5MTJaMAMCAQECCHZ0ci10ZXN0oIIE3DCCAmowggIRoAMCAQICFBIQQ_AVrKZd0ONkFCFM9AE0IkkBMAoGCCqGSM49BAMCMCYxJDAiBgNVBAMMG1ZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgUm9vdDAeFw0yNjAxMDEwMDAwMDBaFw00NjAxMDEwMDAwMDBaMC8xLTArBgNVBAMMJFZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgQXV0aG9yaXR5IHJzYTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALa-L4GmR36O_XXQRdGstk4BoOwejCh2o13lGx16meH54UFinCfeazj2J6SGl2-AdJNdZibjzVNeGIlyg6MJkICtlJYvR2Hy5fH5js8gl2T8s4w2fuuTq8XIlIj1SrUymOeRD_0_TqmHnxQ312RbNi0XsiL1b1eyzuCueQPcPXX6CrS1xbqkxvIiOrCnjUEVflYiVWj-qCIyQdCQnUkhfhldnb5AjmzhD2wtcoG6bCiNtF9W4em_8XxQ9hQAcn7xPgalrcnJ8HGCwgMr24a9oO1pAGA1E-ARY7kZL_R88c3eu_YQHlR57L4TT-WyTNYlMbmVphIGg-JkoRGrcm7yYW0CAwEAAaNJMEcwHQYDVR0OBBYEFEdTtPNFsCtSKlcV0Knku1ugxQyIMA4GA1UdDwEB_wQEAwIHgDAWBgNVHSUBAf8EDDAKBggrBgEFBQcDCDAKBggqhkjOPQQDAgNHADBEAiAhuTWCWuZiogy9mdanovUgFA7cGs914xwAy2tKh-t4hQIgHfN254YvnlBpGzutoXgG67TWAQ9Dk6TUcu__btdfmGMwggJqMIICEaADAgECAhQSEEPwFaymXdDjZBQhTPQBNCJJATAKBggqhkjOPQQDAjAmMSQwIgYDVQQDDBtWVFIgVGVzdCBUaW1lLVN0YW1waW5nIFJvb3QwHhcNMjYwMTAxMDAwMDAwWhcNNDYwMTAxMDAwMDAwWjAvMS0wKwYDVQQDDCRWVFIgVGVzdCBUaW1lLVN0YW1waW5nIEF1dGhvcml0eSByc2EwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC2vi-Bpkd-jv110EXRrLZOAaDsHowodqNd5Rsdepnh-eFBYpwn3ms49iekhpdvgHSTXWYm481TXhiJcoOjCZCArZSWL0dh8uXx-Y7PIJdk_LOMNn7rk6vFyJSI9Uq1MpjnkQ_9P06ph58UN9dkWzYtF7Ii9W9Xss7grnkD3D11-gq0tcW6pMbyIjqwp41BFX5WIlVo_qgiMkHQkJ1JIX4ZXZ2-QI5s4Q9sLXKBumwojbRfVuHpv_F8UPYUAHJ-8T4Gpa3JyfBxgsIDK9uGvaDtaQBgNRPgEWO5GS_0fPHN3rv2EB5Ueey-E0_lskzWJTG5laYSBoPiZKERq3Ju8mFtAgMBAAGjSTBHMB0GA1UdDgQWBBRHU7TzRbArUipXFdCp5LtboMUMiDAOBgNVHQ8BAf8EBAMCB4AwFgYDVR0lAQH_BAwwCgYIKwYBBQUHAwgwCgYIKoZIzj0EAwIDRwAwRAIgIbk1glrmYqIMvZnWp6L1IBQO3BrPdeMcAMtrSofreIUCIB3zdueGL55QaRs7raF4Buu01gEPQ5Ok1HLv_27XX5hjMYICEDCCAgwCAQEwPjAmMSQwIgYDVQQDDBtWVFIgVGVzdCBUaW1lLVN0YW1waW5nIFJvb3QCFBIQQ_AVrKZd0ONkFCFM9AE0IkkBMA0GCWCGSAFlAwQCAQUAoIGkMBoGCSqGSIb3DQEJAzENBgsqhkiG9w0BCRABBDAcBgkqhkiG9w0BCQUxDxcNMjYxMjE0MTg0OTEyWjAvBgkqhkiG9w0BCQQxIgQgLKzt7fqpYaA1AYPwfWqRvJKRWM7X0P-TGyw3YP77_vswNwYLKoZIhvcNAQkQAi8xKDAmMCQwIgQgrl3vllS8KJbogWkJON7yeWmekOfcUGKCeK-rsSHVHjIwDQYJKoZIhvcNAQEBBQAEggEAJTJaiXxvM8-Elgzqw0zJOFgJ5w95of63LUA9_EJ2JvfBlV_rO24KSui_kEcTUlH_YBeQJqckAaxVczr5LFkMVCfv66V9yCL4-ie7_Kn3f_Cy5G4hQEIuWjWimBBcjVvqj2U8HzwjJecSdITH9apT1WUZeNiWVDX9AxmnYVknnffQ0n-JOQ9Rlzd0cOCOd5Vx8YojG4xKu_3FIe6Gbt8qVvMtYsoU773UfJvf1ULE52tL0Kfjx49E2ks8oiO8OBqERi14oX80D97A0zWof-3xZ5JKM2nCNAqeZZ5RYCBdxD2B4wjCfBnlDJSjRI9eZmGsMRdavHItYipyy7lcaNstQw"
+    }
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig",
+        "nbf": 1797273147,
+        "exp": 1797275147
+      },
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "vm5_t4kMWP4HiJPssgy3sgiLl6xH8NxAJWu5JgdMjSk",
+        "y": "brH4KOuSYPcmjSpthaquS22kNo3sHngmh6HUlNsVK-M",
+        "kid": "4iGkauBTdihRi30m200DxZa883MFeyPZHvpRMsymD_U",
+        "alg": "ES256",
+        "use": "sig"
+      },
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "mHSlpqfI3fRj5UhjMYhSfwrYB38SS_WtfybcVz0Mszg",
+        "y": "9Fu1WcUF558x_RuJz3nXWE844W8uEHt9f-p1M_nj5uw",
+        "kid": "CaYsDDnBan5rH2QtHvV0mLi0yijEX9THTlz-q43bwjk",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {
+    "now": 1797274207,
+    "max_age": 3600,
+    "expect_nonce": "challenge-7f3a",
+    "key_status": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjRpR2thdUJUZGloUmkzMG0yMDBEeFphODgzTUZleVBaSHZwUk1zeW1EX1UiLCJ0eXAiOiJ2dHIta2V5LXN0YXR1cytqd3QifQ.eyJleHAiOjE3OTc4Nzg5NDgsImlhdCI6MTc5NzI3NDE0OCwiaXNzIjoiaHR0cHM6Ly9ldmFsdWF0b3IuZXhhbXBsZS5jb20iLCJyZXZva2VkX2tleXMiOlt7ImtpZCI6IkNhWXNERG5CYW41ckgyUXRIdlYwbUxpMHlpakVYOVRIVGx6LXE0M2J3amsiLCJyZXZva2VkIjp7InJlYXNvbiI6InN1cGVyc2VkZWQiLCJyZXZva2VkX2F0IjoxNzk3Mjc0MDQ3fX1dfQ.Mdk8viLORv8mdrYMieC0YYDzfBLtLcyb_AJ3O99F81cnAYtS_HLkriuGoybRdmib1STOfiF0NLZjo_wzBZejDA",
+    "tsa_certs": [
+      "vtr/vectors/keys/relying-party/tsa/tsa-rsa.pem"
+    ],
+    "require_timestamp": true
+  },
+  "expect": "valid"
+}

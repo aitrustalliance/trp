@@ -1,0 +1,9 @@
+{
+  "trp_id": "eu-ai-act-high-risk-inherited",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "extends": {
+    "trp_id": "eu-ai-act-high-risk",
+    "version": "0.1.0"
+  }
+}

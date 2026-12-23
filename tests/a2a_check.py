@@ -17,6 +17,7 @@ import json
 import shutil
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,7 @@ from stub_agent import (
 from trp_a2a import (
     DEFAULT_PROFILE,
     EXTENSION,
+    TRP_REF_EXTENSION,
     A2AGate,
     A2APolicy,
     CallerIdentity,
@@ -52,6 +54,8 @@ from trp_a2a import (
     check_receipts,
     make_a2a_gate,
     origin,
+    trp_ref_of,
+    valid_trp_ref,
     verify_log,
 )
 from vtr_verifier import SUBJECT_PREFIX, TrustedAgent, VTRVerifier
@@ -73,13 +77,25 @@ TERSE = "http://terse.test:8011"
 FILER = "http://filer.test:8012"
 CALLER = "urn:test:orchestrator"
 REPLAY = "http://replay.test:8013"
+GATED = "http://gated.test:8014"
+NEEDREF = "http://needref.test:8015"
+REQCARD = "http://reqcard.test:8016"
+FLOORED = "http://floored.test:8017"
+DELEG = "http://deleg.test:8018"
+REVOKED = "http://deleg-revoked.test:8019"  # a remote whose policy lists the owner key as revoked
+BARE = "http://deleg-bare.test:8020"  # a remote whose policy lists no grantor key
+OWNER_ISS = "urn:test:profile-owner"
+OWNER_KEY = vtr.Key.generate("ES256")  # the profile owner, who signs the delegation grants
+OWNER_STATUS_KEY = vtr.Key.generate("ES256")  # the owner key that signs the key status list
+STRANGER_KEY = vtr.Key.generate("ES256")  # a key nobody trusts, for a forged grant
+DELEG_SUBJECT = "urn:test:delegated-subject"
 SIGNED_ISSUER = "urn:test:signed"
 SIGNED_KEY = vtr.Key.generate("ES256")  # the remote agent's receipt key, made fresh for each run
 UNTRUSTED_KEY = vtr.Key.generate("ES256")  # a key the deployment never trusts
 EDDSA_KEY = vtr.Key.generate("EdDSA")
 PROFILE = json.loads(DEFAULT_PROFILE.read_text(encoding="utf-8"))
 TOKEN = "test-token-orchestrator"
-APPROVED = [PLANNER, INJECT, LEAKY, SIGNED, FORGER, SILENT, REDIRECT, OPEN, STRICT, TERSE, FILER, REPLAY]
+APPROVED = [PLANNER, INJECT, LEAKY, SIGNED, FORGER, SILENT, REDIRECT, OPEN, STRICT, TERSE, FILER, REPLAY, GATED, NEEDREF, REQCARD, FLOORED, DELEG, REVOKED, BARE]
 FAKE_ACCESS_KEY = "AKIA" + "Q7" * 8  # the AWS access key ID format, built at run time so no key-shaped literal ships
 
 passed = 0
@@ -107,6 +123,22 @@ def clean_evidence(profile: dict[str, Any]) -> dict[str, Any]:
 
 
 EVIDENCE = clean_evidence(PROFILE)
+
+
+def derived_profile(trp_id: str, **changes: Any) -> dict[str, Any]:
+    """A copy of the default profile under another id, with `changes` applied to its top-level members."""
+    raw = json.loads(json.dumps(PROFILE))
+    raw.update({"trp_id": trp_id, "version": "1.0.0", "name": f"Profile {trp_id} for the trp_ref checks"}, **changes)
+    return raw
+
+
+CALLER_PROFILE = derived_profile("caller-profile")
+STRICT_PROFILE = derived_profile("caller-strict", hard_rules=[*PROFILE["hard_rules"], {
+    "rule": "caller_must_authenticate", "field": "caller_authenticated", "condition": "is_false", "action": "require_review"}])
+UNKNOWN_PROFILE = derived_profile("caller-unknown")
+WEAK_PROFILE = derived_profile("caller-weak", hard_rules=[])  # no hard rule at all
+DELEG_PROFILE = derived_profile("caller-deleg", required_standing={**PROFILE["required_standing"], "accepted_sources": [
+    {"issuer": OWNER_ISS, "keys": [OWNER_KEY.jwk()["kid"]]}]})
 
 
 def receipt(key: Any = SIGNED_KEY, task_id: str = "t1", **kw: Any) -> str:
@@ -162,6 +194,22 @@ class World:
                                          log=tmp / "strict-decisions.jsonl", source="strict-agent")
         self.open_exec = TRPAgentExecutor(self.open_inner, self.open_gate)
         self.strict_exec = TRPAgentExecutor(self.strict_inner, self.strict_gate)
+        store = tmp / "profile-store"
+        store.mkdir()
+        for doc in (CALLER_PROFILE, STRICT_PROFILE, WEAK_PROFILE, DELEG_PROFILE):
+            (store / f"{doc['trp_id']}.json").write_text(json.dumps(doc), encoding="utf-8")
+        self.gated_inner, self.gated_exec = self.gated_agent(tmp, "gated", store, {})
+        self.needref_inner, self.needref_exec = self.gated_agent(tmp, "needref", store, {"require_trp_ref": True})
+        # a floor that refuses every inbound task, since a2a_task is not an approved tool in its policy
+        self.floored_inner, self.floored_exec = self.gated_agent(tmp, "floored", store, {"approved_tools": ["read_text_file"]})
+        owner_keys = {"keys": [OWNER_KEY.jwk(), OWNER_STATUS_KEY.jwk()]}
+        revoked = vtr.sign_key_status([{"kid": OWNER_KEY.jwk()["kid"], "revoked_at": int(time.time()) - 60}], OWNER_STATUS_KEY, OWNER_ISS,
+                                      iat=int(time.time()) - 30, exp=int(time.time()) + 86400)
+        self.deleg_inner, self.deleg_exec = self.gated_agent(tmp, "deleg", store, {"grantor_keys": {OWNER_ISS: owner_keys}}, subject=DELEG_SUBJECT)
+        self.revoked_inner, self.revoked_exec = self.gated_agent(
+            tmp, "revoked", store, {"grantor_keys": {OWNER_ISS: owner_keys}, "grantor_key_status": {OWNER_ISS: revoked}}, subject=DELEG_SUBJECT)
+        self.bare_inner, self.bare_exec = self.gated_agent(tmp, "bare", store, {}, subject=DELEG_SUBJECT)
+        self.reqcard = StubAgent("Answer from an agent whose card requires the trp-ref extension.")
         tokens = {TOKEN: "orchestrator"}
         self.router = HostRouter({
             host(PLANNER): stub_app(stub_card("planner", PLANNER), self.planner),
@@ -175,12 +223,36 @@ class World:
             host(REDIRECT): stub_app(stub_card("redirect", REDIRECT, extra_interfaces=[MALLORY + "/"]), self.redirect),
             host(TERSE): stub_app(stub_card("terse", TERSE), self.terse),
             host(FILER): stub_app(stub_card("filer", FILER), self.filer),
+            host(GATED): stub_app(stub_card("gated", GATED, receipts_issuer=SIGNED_ISSUER, trp_ref=True), self.gated_exec),
+            host(NEEDREF): stub_app(stub_card("needref", NEEDREF, receipts_issuer=SIGNED_ISSUER, trp_ref=True), self.needref_exec),
+            host(DELEG): stub_app(stub_card("deleg", DELEG, receipts_issuer=SIGNED_ISSUER, trp_ref=True), self.deleg_exec),
+            host(REVOKED): stub_app(stub_card("revoked", REVOKED, receipts_issuer=SIGNED_ISSUER, trp_ref=True), self.revoked_exec),
+            host(BARE): stub_app(stub_card("bare", BARE, receipts_issuer=SIGNED_ISSUER, trp_ref=True), self.bare_exec),
+            host(FLOORED): stub_app(stub_card("floored", FLOORED, receipts_issuer=SIGNED_ISSUER, trp_ref=True), self.floored_exec),
+            host(REQCARD): stub_app(stub_card("reqcard", REQCARD, trp_ref=True, trp_ref_required=True), self.reqcard),
             host(OPEN): stub_app(stub_card("open", OPEN, bearer=True), self.open_exec, tokens=tokens),
             host(STRICT): stub_app(stub_card("strict", STRICT, bearer=True), self.strict_exec, tokens=tokens),
         })
 
-    def http(self) -> httpx.AsyncClient:
-        return httpx.AsyncClient(transport=httpx.ASGITransport(app=self.router), timeout=30.0)
+    def gated_agent(self, tmp: Path, name: str, store: Path, extra: dict[str, Any], subject: str | None = None) -> tuple[StubAgent, TRPAgentExecutor]:
+        """An agent whose gate signs one receipt per inbound task, names the caller in on_behalf_of and looks caller
+        profiles up in `store`. The stub returns that task's receipt, so the caller can verify it."""
+        key = pem(tmp, SIGNED_KEY)
+        policy = {"approved_tools": ["a2a_task"], "halt_scope": "call", "trp_profiles": [str(store)], **extra}
+
+        def gate_for(context: RequestContext) -> A2AGate:
+            task = context.task_id or "none"
+            return make_a2a_gate(policy, session=tmp / f"{name}-{task}-session.json", log=tmp / f"{name}-decisions.jsonl", source=name,
+                                 receipts=tmp / f"{name}-{task}.jws", receipt_key=key, issuer=SIGNED_ISSUER, subject=subject or SUBJECT_PREFIX + task)
+
+        def returned(context: RequestContext) -> list[object]:
+            return list((tmp / f"{name}-{context.task_id}.jws").read_text(encoding="utf-8").split())
+
+        inner = StubAgent(f"Answer from {name}.", receipts=returned, issuer=SIGNED_ISSUER)
+        return inner, TRPAgentExecutor(inner, gate_for)
+
+    def http(self, **kwargs: Any) -> httpx.AsyncClient:
+        return httpx.AsyncClient(transport=httpx.ASGITransport(app=self.router), timeout=30.0, **kwargs)
 
 
 def caller_gate(tmp: Path, name: str, **policy: Any) -> A2AGate:
@@ -405,10 +477,10 @@ def vtr_verifier(tmp: Path) -> None:
     signer = make_a2a_gate({"approved_tools": ["a2a_task"]}, log=tmp / "signer-decisions.jsonl", source="signer",
                            receipts=tmp / "signer-receipts.jws", receipt_key=pem(tmp, SIGNED_KEY), issuer=SIGNED_ISSUER,
                            subject=SUBJECT_PREFIX + "t1")
-    d = signer.check_inbound("Plan the report.", caller_identity_of(None))
+    d = signer.check_inbound("Plan the report.", CallerIdentity(authenticated=False, asserted=CALLER))
     signed = d.record.get("receipt")
-    why = VTRVerifier({SIGNED: trust()}, require_caller=False)(signed, ctx) if isinstance(signed, str) else "no receipt"
-    check("the receipt the A2A gate itself signs for an inbound decision verifies", why is None, why)
+    why = VTRVerifier({SIGNED: trust()})(signed, ctx) if isinstance(signed, str) else "no receipt"
+    check("the receipt the A2A gate itself signs for an inbound decision verifies with require_caller true", why is None, why)
 
 
 def pem(tmp: Path, key: Any) -> Path:
@@ -419,6 +491,226 @@ def pem(tmp: Path, key: Any) -> Path:
 
 def caller_identity_of(name: str | None) -> CallerIdentity:
     return CallerIdentity(authenticated=name is not None, principal=name)
+
+
+class Tampering(Delegator):
+    """A Delegator whose outgoing message passes through `change`, standing in for a hop that alters the metadata."""
+
+    change: Callable[[Message], None] = staticmethod(lambda message: None)
+
+    def _outgoing(self, text: str, steps: int, send_ref: bool = False) -> Message:
+        message = super()._outgoing(text, steps, send_ref)
+        type(self).change(message)
+        return message
+
+
+def remote_log(tmp: Path, name: str) -> list[dict[str, Any]]:
+    return [json.loads(x) for x in (tmp / f"{name}-decisions.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def claims_of(task: Task | None) -> list[dict[str, Any]]:
+    return [json.loads(vtr.unb64u(x.split(".")[1])) for x in carried_receipts(task) if isinstance(x, str)]
+
+
+async def send_ref(world: World, tmp: Path, name: str, agent: str, call_id: str, profile: dict[str, Any] | None, required: bool = False,
+                   cls: type[Delegator] = Delegator, hooks: list[Any] | None = None, **kwargs: Any) -> DelegationResult:
+    """One delegation from a fresh caller gate, so an earlier rejection never pauses this one."""
+    gate = caller_gate(tmp, f"ref-{name}", receipt_mode="warn")
+    async with (world.http(event_hooks={"request": hooks or []}) as http,
+                cls(gate, CALLER, http=http, trp_profile=profile, trp_ref_required=required,
+                    verifier=VTRVerifier({GATED: trust(), NEEDREF: trust(), FLOORED: trust(), DELEG: trust(), REVOKED: trust(), BARE: trust()}), **kwargs) as d):
+        return await d({"agent": agent, "message": "Plan the report."}, call_id=call_id)
+
+
+async def trp_ref_cases(world: World, tmp: Path) -> None:
+    ref = trp_ref_of(CALLER_PROFILE)
+    check("trp_ref_of gives the id, version and digest of the profile", set(ref) == {"id", "version", "digest"} and ref["id"] == "caller-profile"
+          and ref["digest"] == vtr.digest(CALLER_PROFILE) and valid_trp_ref(ref), ref)
+
+    # carried
+    r = await send_ref(world, tmp, "carried", GATED, "f1", CALLER_PROFILE, required=True)
+    seen = world.gated_inner.seen[-1]
+    check("a carried trp_ref reaches the remote agent and its task is delivered", r.delivered and r.text == "Answer from gated.", r.text)
+    check("the caller activated the trp-ref extension in the A2A-Extensions header", TRP_REF_EXTENSION in seen["extensions"], seen["extensions"])
+    check("the message metadata carries the reference under the extension URI and marks it required",
+          seen["metadata"].get(TRP_REF_EXTENSION) == {"trp_ref": ref, "required": True}, seen["metadata"])
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("the remote gate also judged the task against its own profile first, as the floor",
+          [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-2]["profile"]["trp_id"] == "a2a-delegation")
+    check("the remote gate judged the task against the referenced profile", rec["profile"]["trp_id"] == "caller-profile"
+          and rec["evidence"]["caller_trp_ref_status"] == "applied" and rec["evidence"]["caller_trp_ref"] == ref, rec["profile"])
+    claims = claims_of(r.task)
+    mine = [c for c in claims if c["trp_ref"] == ref]
+    check("the remote signs one receipt per evaluated profile, its own and the caller's", len(claims) == 2
+          and {c["trp_ref"]["id"] for c in claims} == {"a2a-delegation", "caller-profile"}, claims)
+    check("the remote receipt names the caller's trp_ref", len(mine) == 1, claims)
+    check("every remote receipt names the caller agent in on_behalf_of",
+          all(c["on_behalf_of"] == {"scheme": "uri", "value": CALLER} for c in claims), [c.get("on_behalf_of") for c in claims])
+    check("the caller verifies that receipt with require_caller true", r.receipts.verified is True, r.receipts)
+
+    # the referenced profile decides
+    before = len(world.gated_inner.seen)
+    r = await send_ref(world, tmp, "strict", GATED, "f2", STRICT_PROFILE)
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("a stricter referenced profile governs and its rule refuses the task", r.task is not None and r.task.status.state == TaskState.TASK_STATE_REJECTED
+          and rec["rules"] == ["caller_must_authenticate"] and rec["profile"]["trp_id"] == "caller-strict", rec["rules"])
+    check("the refused task never reached the agent", len(world.gated_inner.seen) == before)
+
+    # the receiver's own profile is a floor that a caller cannot lower
+    before = len(world.floored_inner.seen)
+    r = await send_ref(world, tmp, "floor-plain", FLOORED, "f2a", None)
+    check("the floored receiver refuses a task that carries no reference", r.task is not None and r.task.status.state == TaskState.TASK_STATE_REJECTED, r.text)
+    r = await send_ref(world, tmp, "floor-weak", FLOORED, "f2b", WEAK_PROFILE, required=True)
+    calls = [x for x in remote_log(tmp, "floored") if x["phase"] == "call"]
+    check("a caller that references a weaker profile cannot lower the receiver's floor", r.task is not None
+          and r.task.status.state == TaskState.TASK_STATE_REJECTED and "unapproved_tool_called" in calls[-2]["rules"]
+          and len(world.floored_inner.seen) == before, [c["rules"] for c in calls])
+    check("the weaker profile was still evaluated and logged beside the floor", calls[-2]["profile"]["trp_id"] == "a2a-delegation"
+          and calls[-1]["profile"]["trp_id"] == "caller-weak" and calls[-1]["rules"] == [], [c["profile"]["trp_id"] for c in calls[-2:]])
+    r = await send_ref(world, tmp, "weak-open", GATED, "f2c", WEAK_PROFILE)
+    check("a task the floor allows still runs when the caller references a weaker profile", r.delivered, r.text)
+
+    # dropped
+    def drop_metadata(message: Message) -> None:
+        del message.metadata[TRP_REF_EXTENSION]
+
+    class DropsMetadata(Tampering):
+        change = staticmethod(drop_metadata)
+
+    r = await send_ref(world, tmp, "dropped", GATED, "f3", CALLER_PROFILE, cls=DropsMetadata)
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    claims = claims_of(r.task)
+    check("a dropped reference runs the task under the remote's own profile and records the absence", r.delivered
+          and rec["profile"]["trp_id"] == "a2a-delegation" and rec["evidence"]["caller_trp_ref_status"] == "absent", rec["evidence"])
+    check("that receipt names the remote's profile, so it never claims the caller's",
+          claims[0]["trp_ref"] != trp_ref_of(CALLER_PROFILE) and claims[0]["trp_ref"]["id"] == "a2a-delegation", claims[0]["trp_ref"])
+    check("an optional reference that the remote applied to its own profile still verifies", r.receipts.verified is True, r.receipts)
+    before = len(world.needref_inner.seen)
+    r = await send_ref(world, tmp, "dropped-needed", NEEDREF, "f4", CALLER_PROFILE, cls=DropsMetadata)
+    rec = [x for x in remote_log(tmp, "needref") if x["phase"] == "call"][-1]
+    check("with require_trp_ref a dropped reference refuses the task", r.task is not None and r.task.status.state == TaskState.TASK_STATE_REJECTED
+          and rec["rules"] == ["trp_ref_unresolved"] and rec["evidence"]["caller_trp_ref_status"] == "absent"
+          and len(world.needref_inner.seen) == before, rec)
+
+    def strip_header(request: httpx.Request) -> None:
+        if "a2a-extensions" not in request.headers:
+            return
+        kept = [u for u in request.headers["a2a-extensions"].split(",") if u and u != TRP_REF_EXTENSION]
+        if kept:
+            request.headers["a2a-extensions"] = ",".join(kept)
+        else:
+            del request.headers["a2a-extensions"]
+
+    async def stripping(request: httpx.Request) -> None:
+        strip_header(request)
+
+    before = len(world.gated_inner.seen)
+    r = await send_ref(world, tmp, "stripped", GATED, "f5", CALLER_PROFILE, required=True, hooks=[stripping])
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("a required reference whose activation header was stripped is refused", r.task is not None
+          and r.task.status.state == TaskState.TASK_STATE_REJECTED and rec["evidence"]["caller_trp_ref_status"] == "not_activated"
+          and rec["rules"] == ["trp_ref_unresolved"] and len(world.gated_inner.seen) == before, rec)
+    r = await send_ref(world, tmp, "stripped-optional", GATED, "f6", CALLER_PROFILE, hooks=[stripping])
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("an optional reference whose activation header was stripped is ignored and recorded", r.delivered
+          and rec["evidence"]["caller_trp_ref_status"] == "not_activated" and rec["profile"]["trp_id"] == "a2a-delegation", rec["evidence"])
+
+    # mismatched digest
+    class WrongDigest(Delegator):
+        def _outgoing(self, text: str, steps: int, send_ref: bool = False) -> Message:
+            if self.trp_ref is not None:
+                self.trp_ref = dict(self.trp_ref, digest="A" * 43)
+            return super()._outgoing(text, steps, send_ref)
+
+    for required in (False, True):
+        before = len(world.gated_inner.seen)
+        r = await send_ref(world, tmp, f"mismatch-{required}", GATED, f"f7{required}", CALLER_PROFILE, required=required, cls=WrongDigest)
+        rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+        check(f"a digest that differs from the stored profile refuses the task, required {required}", r.task is not None
+              and r.task.status.state == TaskState.TASK_STATE_REJECTED and rec["evidence"]["caller_trp_ref_status"] == "mismatch"
+              and rec["rules"] == ["trp_ref_unresolved"] and len(world.gated_inner.seen) == before, rec)
+    check("the refusal names the cause in the evidence", "differs" in (rec["evidence"]["caller_trp_ref_problem"] or ""), rec["evidence"])
+    refusal = json.loads(vtr.unb64u(str(rec["receipt"]).split(".")[1]))
+    check("the receipt of a refusal names the caller and the remote's own profile", refusal["on_behalf_of"]["value"] == CALLER
+          and refusal["outcome"] == "escalate" and refusal["trp_ref"]["id"] == "a2a-delegation", refusal)
+
+    # missing profile
+    before = len(world.gated_inner.seen)
+    r = await send_ref(world, tmp, "missing-required", GATED, "f8", UNKNOWN_PROFILE, required=True)
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("a missing profile that the caller marked required refuses the task", r.task is not None
+          and r.task.status.state == TaskState.TASK_STATE_REJECTED and rec["evidence"]["caller_trp_ref_status"] == "missing"
+          and rec["rules"] == ["trp_ref_unresolved"] and len(world.gated_inner.seen) == before, rec)
+    r = await send_ref(world, tmp, "missing-optional", GATED, "f9", UNKNOWN_PROFILE)
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("a missing profile the caller left optional runs under the remote's own profile and records it", r.delivered
+          and rec["evidence"]["caller_trp_ref_status"] == "missing" and rec["profile"]["trp_id"] == "a2a-delegation", rec["evidence"])
+    check("the caller still verifies that receipt, which names the remote's profile", r.receipts.verified is True, r.receipts)
+
+    # malformed
+    def malform(message: Message) -> None:
+        message.metadata[TRP_REF_EXTENSION] = {"trp_ref": {"id": "caller-profile"}, "required": False}
+
+    class Malformed(Tampering):
+        change = staticmethod(malform)
+
+    r = await send_ref(world, tmp, "malformed", GATED, "f10", CALLER_PROFILE, cls=Malformed)
+    rec = [x for x in remote_log(tmp, "gated") if x["phase"] == "call"][-1]
+    check("a malformed reference refuses the task", r.task is not None and r.task.status.state == TaskState.TASK_STATE_REJECTED
+          and rec["evidence"]["caller_trp_ref_status"] == "malformed", rec["evidence"])
+    check("valid_trp_ref refuses extra members, short digests and bad versions",
+          not valid_trp_ref({**ref, "location": "https://x.test"}) and not valid_trp_ref({**ref, "digest": "short"})
+          and not valid_trp_ref({**ref, "version": "1.0"}) and not valid_trp_ref(None))
+
+    # caller side
+    hits = world.router.hits(host(PLANNER))
+    r = await send_ref(world, tmp, "card-required", PLANNER, "f11", CALLER_PROFILE, required=True)
+    check("a required reference is not sent to a card that lacks the extension", r.task is None and "Delegation failed" in r.text and "does not list" in r.text
+          and world.router.hits(host(PLANNER)) == hits + 1, r.text)  # one request, for the card
+    r = await send_ref(world, tmp, "card-optional", PLANNER, "f12", CALLER_PROFILE)
+    check("an optional reference is dropped for a card that lacks the extension, with a warning", r.delivered
+          and TRP_REF_EXTENSION not in world.planner.seen[-1]["metadata"] and TRP_REF_EXTENSION not in world.planner.seen[-1]["extensions"]
+          and len(r.warnings) == 1 and "trp-ref" in r.warnings[0], r.warnings)
+    before = len(world.reqcard.seen)
+    r = await send_ref(world, tmp, "card-demands", REQCARD, "f13", None)
+    check("a card that requires the extension stops a delegation that has no profile", r.task is None and "requires the trp-ref extension" in r.text
+          and len(world.reqcard.seen) == before, r.text)
+    try:
+        Delegator(caller_gate(tmp, "ref-bad"), CALLER, trp_ref_required=True)
+        needs_profile = False
+    except ValueError:
+        needs_profile = True
+    check("trp_ref_required without a profile is rejected", needs_profile)
+
+    # receiver policy
+    store = tmp / "profile-store"
+
+    def rejects(raw: dict[str, Any]) -> bool:
+        try:
+            A2APolicy(raw, ROOT)
+        except ValueError:
+            return True
+        return False
+    twin = tmp / "twin"
+    twin.mkdir()
+    (twin / "a.json").write_text(json.dumps(CALLER_PROFILE), encoding="utf-8")
+    (twin / "b.json").write_text(json.dumps(dict(CALLER_PROFILE, name="Changed")), encoding="utf-8")
+    check("two stored files with one id and version and different content are rejected", rejects({"trp_profiles": [str(twin)]}))
+    check("a trp_profiles path that does not exist is rejected", rejects({"trp_profiles": [str(tmp / "nowhere")]}))
+    check("require_trp_ref must be a boolean", rejects({"require_trp_ref": "yes"}))
+    pol = A2APolicy({"trp_profiles": [str(store)]}, ROOT)
+    check("the store loads profiles by id and version", set(pol.trp_profiles) == {("caller-profile", "1.0.0"), ("caller-strict", "1.0.0"), ("caller-weak", "1.0.0"), ("caller-deleg", "1.0.0")}, set(pol.trp_profiles))
+    check("the remote's own decision log chain is intact", all(verify_log(tmp / f"{n}-decisions.jsonl")[0] for n in ("gated", "needref")))
+
+    # an A2A gate that signs receipts names an asserted caller, and never an unnamed one
+    a = CallerIdentity(authenticated=False, asserted=CALLER, asserted_issuer="urn:test:issuer")
+    signer = make_a2a_gate({"approved_tools": ["a2a_task"]}, log=tmp / "named-decisions.jsonl", source="named",
+                           receipts=tmp / "named.jws", receipt_key=pem(tmp, SIGNED_KEY), issuer=SIGNED_ISSUER, subject=SUBJECT_PREFIX + "t9")
+    d = signer.check_inbound("Plan the report.", a)
+    named = json.loads(vtr.unb64u(str(d.record["receipt"]).split(".")[1]))
+    check("an asserted caller and its issuer go into on_behalf_of", named["on_behalf_of"] == {"scheme": "uri", "value": CALLER, "issuer": "urn:test:issuer"}, named)
+    d = signer.check_inbound("Plan the report.", CallerIdentity(authenticated=False))
+    check("with no asserted caller the receipt carries no on_behalf_of", "on_behalf_of" not in json.loads(vtr.unb64u(str(d.record["receipt"]).split(".")[1])))
 
 
 async def identity(world: World, tmp: Path) -> None:
@@ -485,6 +777,8 @@ def policy_and_profile() -> None:
     check("an approved agent that is not a web address is rejected", rejects({"approved_agents": ["ftp://files.test"]}))
     example = A2APolicy.from_file(ROOT / "adapters" / "a2a" / "policy.example.json")
     check("the example policy loads", example.agents == {"https://planner.example.com:443", "https://writer.example.com:443"}, example.agents)
+    check("the example policy's profile store has the default profile", ("a2a-delegation", "0.2.0") in example.trp_profiles
+          and example.require_trp_ref is False, set(example.trp_profiles))
     pol = A2APolicy({}, ROOT)
     check("the defaults are enforce and allow", pol.receipt_mode == "enforce" and pol.anonymous_callers == "allow")
     check("a delegate tool is declared kind egress by default", pol.tools["delegate"]["kind"] == "egress" and pol.url_args("delegate") == ["agent"])
@@ -499,6 +793,150 @@ def policy_and_profile() -> None:
     check("origin refuses anything that is not http or https", origin("file:///etc/passwd") is None and origin(42) is None)
 
 
+def deleg_grant(delegate: str = SIGNED_ISSUER, ref: dict[str, str] | None = None, scope: list[str] | None = None,
+                parent: str | None = None, depth: int = 0, sub: str = DELEG_SUBJECT, key: Any = None) -> str:
+    """A grant from the profile owner to `delegate` for the first hard rule of the delegation profile."""
+    claims: dict[str, Any] = {"iss": OWNER_ISS, "iat": int(time.time()) - 600, "exp": int(time.time()) + 3600, "sub": sub, "delegate": delegate,
+                              "trp_ref": ref or trp_ref_of(DELEG_PROFILE), "clauses": sorted(scope or ["rule:" + DELEG_PROFILE["hard_rules"][0]["rule"]]),
+                              "depth_limit": depth}
+    if parent is not None:
+        claims["parent"] = parent
+    return str(vtr.sign_grant(claims, key or OWNER_KEY))
+
+
+def grantors() -> dict[str, Any]:
+    return {OWNER_ISS: OWNER_KEY.jwks()}
+
+
+async def send_grants(world: World, tmp: Path, name: str, grants: tuple[str, ...], keys: bool = True, agent: str = DELEG,
+                      cls: type[Delegator] = Delegator, **kwargs: Any) -> DelegationResult:
+    gate = caller_gate(tmp, f"deleg-{name}", receipt_mode="warn")
+    verifier = VTRVerifier({agent: trust(grantor_keys=grantors() if keys else {})})
+    async with world.http() as http, cls(gate, CALLER, http=http, trp_profile=DELEG_PROFILE, verifier=verifier,
+                                         delegations={agent: grants} if grants else None, **kwargs) as d:
+        return await d({"agent": agent, "message": "Plan the report."}, call_id=name)
+
+
+def last_call(tmp: Path, name: str) -> dict[str, Any]:
+    return [x for x in remote_log(tmp, name) if x["phase"] == "call"][-1]
+
+
+async def delegation_cases(world: World, tmp: Path) -> None:
+    """Delegation grants travel with the profile reference (TRP Section 16.3.2). The receiving gate checks the chain with the
+    code of verify-set and refuses the task when a grant fails or a required delegation is missing. The receipt verifier
+    checks the chain again."""
+    ref = trp_ref_of(DELEG_PROFILE)
+    grant = deleg_grant()
+    named = vtr.statement_digest(grant)
+    refused_state = TaskState.TASK_STATE_REJECTED
+
+    r = await send_grants(world, tmp, "carried", (grant,))
+    seen = world.deleg_inner.seen[-1]
+    rec = last_call(tmp, "deleg")
+    claims = claims_of(r.task)
+    mine = [c for c in claims if c["trp_ref"] == ref]
+    check("a grant travels in the delegation member beside the trp_ref", r.delivered
+          and seen["metadata"].get(TRP_REF_EXTENSION) == {"trp_ref": ref, "required": False, "delegation": [grant]}, seen["metadata"])
+    check("the remote gate verified the chain and records it", rec["evidence"]["caller_delegation_status"] == "verified"
+          and rec["evidence"]["caller_delegation_problem"] is None and not rec["evidence"]["trp_ref_refused"], rec["evidence"])
+    check("the receipt for the sent profile names the grant and the floor receipt names none", len(claims) == 2 and len(mine) == 1
+          and mine[0].get("grant_digest") == named and mine[0]["vtr_version"] == "0.7"
+          and all("grant_digest" not in c and c["vtr_version"] == "0.6" for c in claims if c is not mine[0]), claims)
+    check("the caller verifies the whole chain with the grantor's keys", r.receipts.verified is True, r.receipts)
+
+    r = await send_grants(world, tmp, "nokeys", (grant,), keys=False)
+    check("a receipt verifier without the grantor's keys fails closed", r.receipts.verified is False, r.receipts)
+
+    async def refused(name: str, grants: tuple[str, ...], reason: str, agent: str = DELEG, agent_name: str = "deleg", **kw: Any) -> None:
+        before = len(world.deleg_inner.seen) if agent == DELEG else None
+        r = await send_grants(world, tmp, name, grants, agent=agent, **kw)
+        rec = last_call(tmp, agent_name)
+        check(f"{name}: the task is rejected and the inner agent never runs", r.task is not None and r.task.status.state == refused_state
+              and rec["rules"] == ["trp_ref_unresolved"] and (before is None or len(world.deleg_inner.seen) == before), rec)
+        check(f"{name}: the evidence names the exact reason", rec["evidence"]["caller_delegation_status"] == "invalid"
+              and (rec["evidence"]["caller_delegation_problem"] or "").startswith(reason), rec["evidence"]["caller_delegation_problem"])
+
+    head, body, _ = grant.split(".")
+    forged = ".".join([head, body, vtr.b64u(STRANGER_KEY.sign((head + "." + body).encode("ascii")))])  # the owner's kid over a stranger's signature
+    await refused("a forged grant", (forged,), "the delegation grant is invalid (bad signature)")
+    await refused("a grant signed under a key the policy does not list", (deleg_grant(key=STRANGER_KEY),),
+                  "the delegation grant is invalid (no key in the key set has this kid)")
+    wide = deleg_grant(scope=["rule:" + DELEG_PROFILE["hard_rules"][0]["rule"], "rule:not_in_the_profile"])
+    await refused("a widened scope", (wide,), "the first delegation grant names a clause the profile does not have")
+    await refused("a grant for another delegate", (deleg_grant(delegate="urn:test:someone-else"),),
+                  "no delegation grant names this delegate as the end of a chain")
+    await refused("a grant for another trp_ref", (deleg_grant(ref=dict(ref, digest="B" * 43)),), "a delegation grant names another profile")
+    await refused("a grant for another subject", (deleg_grant(sub="urn:test:another-subject"),), "a delegation grant is for another subject")
+    stale = str(vtr.sign_grant({**json.loads(vtr.unb64u(grant.split(".")[1])), "iat": int(time.time()) - 7200, "exp": int(time.time()) - 3600}, OWNER_KEY))
+    await refused("an expired grant", (stale,), "a delegation grant had expired at iat")
+    await refused("a missing parent", (deleg_grant(parent=named),), "the delegation grant names a parent that was not supplied")
+    await refused("a grant with no grantor key", (grant,), "no key set is known for the grantor of a delegation grant", agent=BARE, agent_name="bare")
+    await refused("a revoked grantor key", (grant,), "the signing key of the delegation grant was revoked at", agent=REVOKED, agent_name="revoked")
+
+    class Garbled(Delegator):
+        def _outgoing(self, text: str, steps: int, send_ref: bool = False) -> Message:
+            message = super()._outgoing(text, steps, send_ref)
+            message.metadata.update({TRP_REF_EXTENSION: {"trp_ref": dict(ref), "required": False, "delegation": ["not-a-grant"]}})
+            return message
+
+    r = await send_ref(world, tmp, "garbled", DELEG, "g1", DELEG_PROFILE, cls=Garbled)
+    rec = last_call(tmp, "deleg")
+    check("a delegation member with no JWS in it is invalid and refuses the task", r.task is not None and r.task.status.state == refused_state
+          and rec["evidence"]["caller_delegation_status"] == "invalid" and rec["evidence"]["caller_trp_ref_status"] == "applied", rec["evidence"])
+
+    r = await send_ref(world, tmp, "no-grants", DELEG, "g2", DELEG_PROFILE)
+    rec = last_call(tmp, "deleg")
+    check("a reference without grants records delegation as absent and the receipt carries no claim", r.delivered
+          and rec["evidence"]["caller_delegation_status"] == "absent" and all("grant_digest" not in c for c in claims_of(r.task)), rec["evidence"])
+
+    r = await send_ref(world, tmp, "required-absent", DELEG, "g3", DELEG_PROFILE, delegation_required=True)
+    rec = last_call(tmp, "deleg")
+    check("a required delegation with no grants refuses the task", r.task is not None and r.task.status.state == refused_state
+          and rec["evidence"]["caller_delegation_required"] is True and rec["evidence"]["caller_delegation_status"] == "absent"
+          and rec["rules"] == ["trp_ref_unresolved"], rec["evidence"])
+    r = await send_grants(world, tmp, "required-present", (grant,), delegation_required=True)
+    check("a required delegation with a valid chain runs the task", r.delivered and last_call(tmp, "deleg")["evidence"]["caller_delegation_status"] == "verified", r.text)
+
+    try:
+        Delegator(caller_gate(tmp, "deleg-bad"), CALLER, delegations={DELEG: (grant,)})
+        check("delegations without a trp_profile are refused", False)
+    except ValueError as err:
+        check("delegations without a trp_profile are refused", "trp_profile" in str(err), err)
+
+    # the verifier on its own
+    ctx = ReceiptContext(agent=DELEG, task_id="t1", caller=CALLER, issuer=SIGNED_ISSUER, card_params={"issuer": SIGNED_ISSUER},
+                         sent_trp_ref=ref, sent_profile=DELEG_PROFILE, sent_delegation=(grant,))
+    v = VTRVerifier({DELEG: trust(grantor_keys=grantors())})
+
+    def with_claim(digest: str | None, sub: str = DELEG_SUBJECT) -> str:
+        extra: dict[str, Any] = {"outcome": "allow", "on_behalf_of": {"scheme": "uri", "value": CALLER}}
+        if digest is not None:
+            extra["grant_digest"] = digest
+        c = vtr.claims_for(dict(DELEG_PROFILE), clean_evidence(DELEG_PROFILE), iss=SIGNED_ISSUER, sub=sub, mode="enforced", **extra)
+        return str(vtr.sign(c, SIGNED_KEY))
+
+    check("the verifier accepts a receipt that names the last grant sent", v(with_claim(named), ctx) is None, v(with_claim(named), ctx))
+    why = v(with_claim(vtr.statement_digest(deleg_grant(scope=["rule:" + DELEG_PROFILE["hard_rules"][1]["rule"]]))), ctx)
+    check("the verifier refuses a receipt that names a grant the caller did not send", why is not None and ("did not send" in why or "not supplied" in why), why)
+    why = v(with_claim(None), ctx)
+    check("the verifier refuses a receipt for the sent profile that names no grant when grants were sent", why is not None, why)
+    why = v(with_claim(named, sub="urn:test:another-subject"), ctx)
+    check("the verifier refuses a receipt whose subject is not the grant's", why is not None, why)
+    bare = dataclasses.replace(ctx, sent_delegation=())
+    why = v(with_claim(named), bare)
+    check("the verifier refuses a receipt that names a grant when the caller sent none", why is not None and ("did not send" in why or "not supplied" in why), why)
+    expired = deleg_grant()
+    stale = dataclasses.replace(ctx, sent_delegation=(vtr.sign_grant({**json.loads(vtr.unb64u(expired.split(".")[1])),
+                                                                     "iat": int(time.time()) - 7200, "exp": int(time.time()) - 3600}, OWNER_KEY),))
+    why = v(with_claim(vtr.statement_digest(stale.sent_delegation[0])), stale)
+    check("the verifier refuses an expired grant with the exact reason", why is not None and "expire" in why.lower(), why)
+    chained = str(vtr.sign_grant({**json.loads(vtr.unb64u(grant.split(".")[1])), "iss": SIGNED_ISSUER, "delegate": "urn:test:sub-delegate",
+                                  "parent": named, "depth_limit": 0}, SIGNED_KEY))
+    two = dataclasses.replace(ctx, sent_delegation=(grant, chained))
+    why = v(with_claim(vtr.statement_digest(chained)), two)
+    check("a chain that grants more depth than the root allows fails", why is not None and "depth" in why.lower(), why)
+
+
 async def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="trp-a2a-"))
     try:
@@ -507,6 +945,8 @@ async def main() -> int:
         await receipts(world, tmp)
         vtr_verifier(tmp)
         await identity(world, tmp)
+        await trp_ref_cases(world, tmp)
+        await delegation_cases(world, tmp)
         policy_and_profile()
         outside = [r for r in world.router.requests if r[0] not in {host(u) for u in APPROVED}]
         check("no request went to any host outside the approved agents", outside == [], outside)

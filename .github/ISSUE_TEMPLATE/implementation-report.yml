@@ -1,0 +1,73 @@
+name: Implementation Report
+description: Report an independent TRP evaluator or VTR verifier and the conformance levels it passes
+title: "Implementation report: "
+labels: ["implementation-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form after you run `python3 conformance/run.py` against your implementation. The steps are in `docs/IMPLEMENTING.md` and the command line contract is in `conformance/CONTRACT.md`. Remove any secret value from the output before you paste it.
+  - type: input
+    id: name
+    attributes:
+      label: Implementation Name
+      description: The name people will see in a list of implementations.
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: The programming language, and its version if the result depends on it.
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: The address of the public repository that contains the source and its license.
+    validations:
+      required: true
+  - type: input
+    id: tested_commit
+    attributes:
+      label: Commit Of This Repository That You Tested
+      description: The commit or release of this repository whose vectors and harness you used.
+    validations:
+      required: true
+  - type: checkboxes
+    id: levels
+    attributes:
+      label: Levels Passed
+      description: Check a level only when the harness printed `pass` for it in exact match mode with no skipped case.
+      options:
+        - label: Core Evaluator
+        - label: Full Evaluator
+        - label: Receipt Verifier
+        - label: Relying Party
+  - type: textarea
+    id: harness_output
+    attributes:
+      label: Harness Output
+      description: The complete output of the harness, including the level lines and the badge lines. Attach the file from `--json` if you wrote one.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: affiliation
+    attributes:
+      label: Affiliation
+      description: Your university, class, lab or employer, or "individual, personal time".
+    validations:
+      required: true
+  - type: checkboxes
+    id: statements
+    attributes:
+      label: Statements
+      options:
+        - label: I wrote this implementation independently of the TRP maintainers and of any employer that has not approved it.
+          required: true
+        - label: I read the specification and the test vectors, and I did not copy code from the reference tools in this repository.
+          required: true
+        - label: My contributions to this repository carry a Developer Certificate of Origin sign-off, and I offer them under the Apache License 2.0.
+          required: true

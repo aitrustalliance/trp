@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Striv AI, Inc.
+# Copyright 2026 The TRP Authors
 # SPDX-License-Identifier: Apache-2.0
 """Draft. Reference check for the TRP binding of a workload authorization grant (WAG).
 

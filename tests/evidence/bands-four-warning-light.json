@@ -1,0 +1,10 @@
+{
+  "_test_description": "bands-four: a warning on the signal with weight 0.001, so the same middle band.",
+  "_profile": "bands-four.json",
+  "_expected_standing": "review",
+  "_expected_response": "suspended",
+  "_expected_hard_override": false,
+  "heavy": 0.05,
+  "light": 0.3,
+  "blocked": false
+}

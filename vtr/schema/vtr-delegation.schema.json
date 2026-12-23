@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.7/vtr-delegation.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) delegation grant claims",
+  "description": "The JSON object a delegation grant signs. The grant is a compact JSON Web Signature (JWS) with typ vtr-delegation+jwt. Section 16.3.2 of the Trust Requirements Profile specification and vtr/spec.md, Delegated Trust, are normative and add the rules this schema cannot state, which are the signature, the sorted order of clauses, that exp is later than iat, and that each grant narrows the clauses, the depth limit and the validity of the grant above it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "vtr_version",
+    "iss",
+    "iat",
+    "exp",
+    "sub",
+    "delegate",
+    "trp_ref",
+    "clauses",
+    "depth_limit"
+  ],
+  "properties": {
+    "vtr_version": {
+      "const": "0.7"
+    },
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The grantor"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "The time the grant starts, in integer Unix seconds"
+    },
+    "exp": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "The time the grant ends, later than iat"
+    },
+    "sub": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The subject the delegated work concerns"
+    },
+    "delegate": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The iss of the delegate's receipts"
+    },
+    "delegate_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "The thumbprint of the one key the delegate signs with"
+    },
+    "trp_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        }
+      }
+    },
+    "clauses": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The clauses passed on, such as signal:error_rate, sorted in the order of the results of a receipt"
+    },
+    "depth_limit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "description": "How many grants may follow this one in a chain"
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "The digest of the grant above, absent on the first grant"
+    }
+  }
+}

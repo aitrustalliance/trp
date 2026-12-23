@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.7/vtr-hybrid.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) hybrid receipt",
+  "description": "A receipt with two signatures over one payload, as a JSON Web Signature (JWS) in the General JSON Serialization of RFC 7515 Section 7.2.1. One signature is ES256 or Ed25519 and the other is ML-DSA. Each signature covers its own protected header and the shared payload, so protected.payload.signature is an ordinary compact JWS. A hybrid receipt is VTR 0.7. The rules this schema cannot state are the canonical form of each protected header and of the payload, that exactly one signature uses ML-DSA, and the signatures themselves. vtr/spec.md, Hybrid Receipts, is normative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payload",
+    "signatures"
+  ],
+  "properties": {
+    "payload": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "The base64url text of the canonical form of the claims, which vtr.schema.json states"
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "protected",
+          "signature"
+        ],
+        "properties": {
+          "protected": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "The base64url text of the canonical form of the header with exactly alg, kid and typ, where typ is vtr+jwt"
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "The base64url text of the signature over the protected text, a dot and the payload text"
+          }
+        }
+      }
+    }
+  }
+}

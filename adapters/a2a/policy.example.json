@@ -12,6 +12,8 @@
   "receipt_mode": "enforce",
   "inbound_tool": "a2a_task",
   "anonymous_callers": "allow",
+  "trp_profiles": ["profiles"],
+  "require_trp_ref": false,
   "sensitive_paths": ["secrets/*", ".env"],
   "halt_scope": "session"
 }

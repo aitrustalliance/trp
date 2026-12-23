@@ -1,0 +1,58 @@
+[
+  {
+    "name": "eu-ai-act-high-risk",
+    "title": "EU AI Act High-Risk System Provider Obligations",
+    "description": "Starter profile for a provider of a high-risk AI system under Regulation (EU) 2024/1689, covering Articles 9 through 15 and Article 72.",
+    "file": "eu-ai-act-high-risk.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "nist-ai-rmf",
+    "title": "NIST AI RMF Core Functions",
+    "description": "Starter profile for an organization that operates an AI system and tracks the Govern, Map, Measure and Manage functions of the NIST AI Risk Management Framework 1.0.",
+    "file": "nist-ai-rmf.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "iso-42001",
+    "title": "ISO/IEC 42001 AI Management System",
+    "description": "Starter profile for an organization that operates an AI system under an AI management system modeled on ISO/IEC 42001:2023, using the clause structure of clauses 4 through 10.",
+    "file": "iso-42001.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "mcp-tool-server",
+    "title": "MCP Tool Server",
+    "description": "Starter profile for a Model Context Protocol server that exposes tools to AI agents, with pinned versions, no inline secrets, a tool allowlist and receipts for tool calls.",
+    "file": "mcp-tool-server.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "coding-agent",
+    "title": "Autonomous Coding Agent",
+    "description": "Starter profile for an autonomous coding agent with a sandbox, limits on network egress, human review of merges and secret scanning.",
+    "file": "coding-agent.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "customer-support-agent",
+    "title": "Customer Support Agent",
+    "description": "Starter profile for an AI agent that answers customers, with escalation to a human, handling of personal data and refusal of out-of-scope actions.",
+    "file": "customer-support-agent.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "procurement-ai-questionnaire",
+    "title": "AI Vendor Procurement Questionnaire",
+    "description": "Starter profile that turns the questions buyers ask AI vendors into requirements, answered once by the vendor with an evidence reference for each answer.",
+    "file": "procurement-ai-questionnaire.trp.json",
+    "status": "draft"
+  },
+  {
+    "name": "post-quantum-readiness",
+    "title": "Post-Quantum Readiness",
+    "description": "Starter profile for a repository or service that signs tokens and establishes keys, with a cryptography inventory, no weak algorithms, no committed private keys and a migration path to the NIST post-quantum algorithms.",
+    "file": "post-quantum-readiness.trp.json",
+    "status": "draft"
+  }
+]

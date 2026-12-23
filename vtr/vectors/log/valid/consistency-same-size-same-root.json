@@ -1,0 +1,26 @@
+{
+  "description": "Two heads of the same size and root, with an empty proof",
+  "input": {
+    "first": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwNzEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6InZaX0VvNXhLakJHU2pGcUZFVGJ5eDlpdVFKbUhjTU1vejNhVUdycEJ3M28iLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.4OLsUzZj61_9E_OKRzl6j5jexwW6oBXsW7rCn8H_7AAg_m4HbdIdztpvOBVYwsuQ8JkLm4UeV5028ao3aNXT4Q",
+    "second": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItdHJlZS1oZWFkK2p3dCJ9.eyJpYXQiOjE3OTcxNzcwODEsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6InZaX0VvNXhLakJHU2pGcUZFVGJ5eDlpdVFKbUhjTU1vejNhVUdycEJ3M28iLCJ0cmVlX3NpemUiOjcsInZ0cl92ZXJzaW9uIjoiMC42In0.hR65-YKpL_sXjES7k560lWeXh-mvzWCQkZcq12pTyYknxWaKDzpUd0aoFCW_HjmQFWHRbJC30oZXgPhsMNwK7w",
+    "proof": []
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "valid"
+}

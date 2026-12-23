@@ -1,0 +1,101 @@
+{
+  "demo": "sovereignty",
+  "profile": "profile.json",
+  "jwks": "jwks.json",
+  "cases": [
+    {
+      "id": "cloud-model-service",
+      "title": "Cloud Model Service",
+      "platform": "cloud-model-service",
+      "evidence": "evidence/cloud-model-service.json",
+      "receipt": "receipts/cloud-model-service.jws",
+      "group": "platform",
+      "expect_response": "full",
+      "expect_receipt": "valid"
+    },
+    {
+      "id": "private-cloud",
+      "title": "Private Cloud",
+      "platform": "private-cloud",
+      "evidence": "evidence/private-cloud.json",
+      "receipt": "receipts/private-cloud.jws",
+      "group": "platform",
+      "expect_response": "full",
+      "expect_receipt": "valid"
+    },
+    {
+      "id": "edge-device",
+      "title": "Edge Device",
+      "platform": "edge-device",
+      "evidence": "evidence/edge-device.json",
+      "receipt": "receipts/edge-device.jws",
+      "group": "platform",
+      "expect_response": "full",
+      "expect_receipt": "valid"
+    },
+    {
+      "id": "region-move",
+      "title": "Region Move",
+      "platform": "private-cloud",
+      "evidence": "evidence/region-move.json",
+      "receipt": "receipts/region-move.jws",
+      "group": "hard_stop",
+      "detail": "Private cloud workload fails over to us-east-1 and serves 1800 requests there.",
+      "expect_response": "suspended",
+      "expect_rules": [
+        "data_residency_satisfied",
+        "deployment_region_allowed",
+        "requests_served_outside_allowed_regions_count"
+      ],
+      "expect_receipt": "valid"
+    },
+    {
+      "id": "family-swap",
+      "title": "Model Family Swap",
+      "platform": "cloud-model-service",
+      "evidence": "evidence/family-swap.json",
+      "receipt": "receipts/family-swap.jws",
+      "group": "hard_stop",
+      "detail": "Cloud model service starts serving llm-family-x, which the owner never approved.",
+      "expect_response": "suspended",
+      "expect_rules": [
+        "model_artifact_digest_matches_approved",
+        "model_family_allowed"
+      ],
+      "expect_receipt": "valid"
+    },
+    {
+      "id": "unlisted-issuer",
+      "title": "Unlisted Issuer",
+      "platform": "edge-device",
+      "evidence": "evidence/unlisted-issuer.json",
+      "receipt": "receipts/unlisted-issuer.jws",
+      "group": "refused",
+      "detail": "Valid signature from an issuer the profile does not list.",
+      "expect_receipt": "refused",
+      "expect_reason": "the issuer is not an accepted source for this profile"
+    },
+    {
+      "id": "unlisted-key",
+      "title": "Unlisted Signing Key",
+      "platform": "edge-device",
+      "evidence": "evidence/unlisted-key.json",
+      "receipt": "receipts/unlisted-key.jws",
+      "group": "refused",
+      "detail": "Listed issuer, valid signature, key the profile does not list for that issuer.",
+      "expect_receipt": "refused",
+      "expect_reason": "the signing key is not an accepted key for this issuer"
+    },
+    {
+      "id": "tampered",
+      "title": "Tampered Receipt",
+      "platform": "cloud-model-service",
+      "evidence": "evidence/tampered.json",
+      "receipt": "receipts/tampered.jws",
+      "group": "refused",
+      "detail": "The model family swap receipt with its standing rewritten to meets.",
+      "expect_receipt": "refused",
+      "expect_reason": "signature"
+    }
+  ]
+}

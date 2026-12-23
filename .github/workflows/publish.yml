@@ -1,0 +1,103 @@
+name: Publish Release
+
+# Runs when a GitHub release is published. The build job makes the Python source
+# and wheel distributions. The publish job uploads them to PyPI with trusted
+# publishing (OpenID Connect), so the repository stores no token.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Python Distributions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build source and wheel distributions
+        run: |
+          python -m pip install build twine
+          python -m build
+          twine check dist/*
+
+      - name: Store distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+  publish-pypi:
+    name: Publish To PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/trust-requirements-profile
+    permissions:
+      id-token: write
+    steps:
+      - name: Fetch distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    name: Publish To npm
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@aitrustalliance/trp
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Trusted publishing needs npm 11.5.1 or later and Node.js 22.14.0 or later.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Check package contents
+        run: npm pack --dry-run
+
+      # The first release of a package is published by hand, because npm accepts a trusted
+      # publisher only for a package that already exists. Skip a version that is already on npm.
+      - name: Check whether this version is already on npm
+        id: published
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@aitrustalliance/trp@${VERSION}" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "@aitrustalliance/trp@${VERSION} is already on npm, so this job does not publish it again."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Authentication comes from the trusted publisher entry on npmjs.com. No token is stored.
+      # The trusted publisher allows staged publishing only, so the version waits on npm until a
+      # maintainer approves it with two-factor sign-in (npmjs.com, or `npm stage approve`).
+      # Provenance is generated automatically for trusted publishing from GitHub Actions.
+      - name: Stage the npm release
+        if: steps.published.outputs.exists != 'true'
+        run: npm stage publish

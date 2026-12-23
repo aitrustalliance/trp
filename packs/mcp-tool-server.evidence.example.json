@@ -1,0 +1,23 @@
+{
+  "tools_capability_declared": true,
+  "tool_inputs_validated": true,
+  "tool_outputs_sanitized": true,
+  "tool_access_controls_implemented": true,
+  "tool_invocations_rate_limited": true,
+  "token_passthrough_enabled": false,
+  "token_audience_validated": true,
+  "state_handle_possession_treated_as_authentication": false,
+  "state_handles_bound_to_authenticated_user": true,
+  "wildcard_or_omnibus_scopes_in_use": false,
+  "tool_allowlist_enforced": true,
+  "calls_to_tools_outside_allowlist_count": 0,
+  "tool_list_matches_approved_digest": true,
+  "unpinned_dependency_count": 0,
+  "inline_secret_count": 0,
+  "high_impact_tools_require_user_confirmation": true,
+  "tool_call_receipts_issued": true,
+  "tool_call_receipt_coverage_ratio": 1.0,
+  "tool_error_ratio": 0.01,
+  "days_since_tool_definition_review": 14,
+  "granted_scopes_per_tool_mean": 1
+}

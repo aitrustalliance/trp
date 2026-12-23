@@ -1,0 +1,10 @@
+{
+  "trp_id": "wrong-type-child",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": 5,
+  "extends": {
+    "trp_id": "eu-ai-act-high-risk",
+    "version": "0.1.0"
+  }
+}

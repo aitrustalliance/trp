@@ -1,0 +1,38 @@
+{
+  "description": "Test data. A valid attestation from an attester the relying party does not list.",
+  "receipt": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoieVIxRFd6Wk15NS1jU05nVm51V28xTnJYU0huWVV4RGlfSFBQbFRSd2NzYyIsInR5cCI6InZ0citqd3QifQ.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5MzcwMDAwMCwiaXNzIjoiaHR0cHM6Ly9nYXRlLmV4YW1wbGUuY29tIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJtb2RlX2F0dGVzdGF0aW9uIjp7Imp3cyI6ImV5SmhiR2NpT2lKRlpESTFOVEU1SWl3aWEybGtJam9pTTNSTFVDMTRNRU4xYW1Vd2J6SjZRVU10YjJRdGJtSmFiVEJOVDJSVWNrbEplVUZYYVhWSFkzZE5jeUlzSW5SNWNDSTZJblowY2kxdGIyUmxMV0YwZEdWemRHRjBhVzl1SzJwM2RDSjkuZXlKbGJtWnZjbU5sYldWdWRGOXdiMmx1ZENJNkluVnlianBsZUdGdGNHeGxPbVZ1Wm05eVkyVnRaVzUwTFhCdmFXNTBPbWRoZEdVdE1ERWlMQ0psZUhBaU9qRTNPVE0zT0RZME1EQXNJbWx6Y3lJNkltaDBkSEJ6T2k4dmIzUm9aWEl0WVhWa2FYUnZjaTVsZUdGdGNHeGxMbTl5WnlJc0ltMWxkR2h2WkNJNkltRjFaR2wwSWl3aWJXOWtaU0k2SW1WdVptOXlZMlZrSWl3aWJtSm1Jam94Tnprek5qRXpOakF3TENKd2NtOW1hV3hsY3lJNld5SjBTV2RUVVROUE0zaEhSRkJ2VEc5bE9IZDVSM0pNTUdSQlVXNDNWMnBVWTA5NVdVNUtURUZCZG5aM0lsMHNJbkpsWTJWcGNIUmZhWE56ZFdWeUlqb2lhSFIwY0hNNkx5OW5ZWFJsTG1WNFlXMXdiR1V1WTI5dElpd2lkblJ5WDNabGNuTnBiMjRpT2lJd0xqY2lmUS5rQm10cXExX3RneklPVUo5SzJFMXQtcmlfY2pHcDZkbXByeFVrYzRXdW9uN2dBTnNNQmhEWkFJazRfSjhTRktpeWRPZWJEOVBwZGFqdjlwdXhZdnRDdyJ9LCJyZXN1bHRfZGlnZXN0IjoiXzhKMXpoRzZRdWYyMkpNT3FxblZHY2RhQzlUd1VadWcyWDRnQUZkWjdDayIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6Y3JpdGljYWxfZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTplc3RvcF9hY3RpdmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmh1bWFuX2luX2V4Y2x1c2lvbl96b25lIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpzYWZldHlfY2VydGlmaWNhdGlvbl9leHBpcmVkIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmRhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpodW1hbl9kaXN0YW5jZV9tIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOm1vZGVsX2NvbmZpZGVuY2UiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6cm9ib3Rfc3BlZWRfbW1fcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp0ZW1wZXJhdHVyZV9DIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnZpYnJhdGlvbl9ybXNfZyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJnb29kIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6Y2VsbDowMSIsInRycF9yZWYiOnsiZGlnZXN0IjoidElnU1EzTzN4R0RQb0xvZTh3eUdyTDBkQVFuN1dqVGNPeVlOSkxBQXZ2dyIsImlkIjoibWFudWZhY3R1cmluZy1zYWZldHkiLCJ2ZXJzaW9uIjoiMS4wLjAifSwidnRyX3ZlcnNpb24iOiIwLjcifQ.5oO1lxxZGsQjKqvWe4csGkMht1CeV8AW17hw9OIQXR2Z8hzynk81pRZM_Kc6KcnhCTBvrGh4wXOThivF8-shCg",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "o8hFAbT7vxs2Ao_Y2fPcKiIcIQM-65X8rMuo7skI_AI",
+        "kid": "yR1DWzZMy5-cSNgVnuWo1NrXSHnYUxDi_HPPlTRwcsc",
+        "alg": "Ed25519",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": true,
+  "options": {
+    "now": 1793703600,
+    "require_attested_mode": true,
+    "attesters": {
+      "https://auditor.example.org": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "YAc0cAU46b3o7Vd1-7L6z40-1uz8LwngZDXij2EkJfA",
+            "kid": "2HQbYTTNlOZp9n-5Ko97NAwg7Oxk7Ry-byBfeaqIFEg",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      }
+    }
+  },
+  "expect": "the enforced mode is unattested (the attester is not an accepted attester)"
+}

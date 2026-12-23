@@ -1,0 +1,268 @@
+{
+  "description": "A batched receipt from a listed issuer and key",
+  "receipt": {
+    "claims": {
+      "vtr_version": "0.6",
+      "iss": "https://evaluator.example.com",
+      "iat": 1793700000,
+      "sub": "urn:example:cell:01",
+      "kind": "evaluation",
+      "mode": "enforced",
+      "trp_ref": {
+        "id": "manufacturing-safety",
+        "version": "1.0.0",
+        "digest": "umpSkzXgaPXavbRjjEFmrlnr37Q-qGlwb-aYJBL3E6E"
+      },
+      "standing": {
+        "result": "meets",
+        "band": "good",
+        "response": "full"
+      },
+      "coverage": 1.0,
+      "results": [
+        {
+          "clause": "rule:critical_data_quality",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:estop_active",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:human_in_exclusion_zone",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:safety_certification_expired",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:data_quality",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:human_distance_m",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:model_confidence",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:robot_speed_mm_s",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:temperature_C",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:vibration_rms_g",
+          "outcome": "satisfied"
+        }
+      ],
+      "evidence_digest": "6EggRqTgdCZQhh5sOdcCk-m8Q7WWoZ9-r5qhA3uJ3RU",
+      "result_digest": "_8J1zhG6Quf22JMOqqnVGcdaC9TwUZug2X4gAFdZ7Ck",
+      "evaluator": {
+        "implementation": "trp-reference-python",
+        "version": "0.8.0",
+        "spec_version": "0.5"
+      },
+      "nonce": "1"
+    },
+    "proof": {
+      "leaf_index": 1,
+      "tree_size": 3,
+      "path": [
+        "EbEiTbaPhievZQmrVJw-N0MWUXgeyGW_3lHOHUT9ABM",
+        "zWcAvbYMGcOwPQxbv1wRDgQWCYy4DWgWtd0koJvIn3s"
+      ],
+      "batch": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItYmF0Y2grand0In0.eyJpYXQiOjE3OTM3MDAwMDAsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6ImdmU1hhTE5qeUQzQk9NeWJBYUJmN3VyendMdmwxQVQ4SF9LVzFWSFFtTGMiLCJ0cmVlX3NpemUiOjMsInZ0cl92ZXJzaW9uIjoiMC42In0.s5m0hig1Jlu886Q_p3mp9ISaiwFeJxtIDqRXHlZnxEQFVpZC77XjKbdY_TKtRdU_PF1RQvfl5yjsIgZUW3mYrg"
+    }
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": {
+    "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+    "$id": "https://aitrustalliance.com/profiles/manufacturing-safety/1.0.0/trp.json",
+    "trp_id": "manufacturing-safety",
+    "spec_version": "0.5",
+    "version": "1.0.0",
+    "name": "Manufacturing robot cell safety",
+    "description": "Reference Trust Requirements Profile for a manufacturing robot cell. Illustrative draft values, not certified safety limits.",
+    "authority": "aitrustalliance.com",
+    "author": {
+      "name": "AI Trust Alliance reference templates",
+      "role": "Reference profile author"
+    },
+    "created_at": "2026-08-19T00:00:00Z",
+    "license": "Apache-2.0",
+    "taxonomy": {
+      "industry": "manufacturing",
+      "use_case": "robot-cell-safety"
+    },
+    "scope": {
+      "intended_use": "Trust requirements for one collaborative robot cell operating near people.",
+      "boundary": "A single collaborative robot cell and its immediate safety envelope.",
+      "out_of_scope": [
+        "How the system is scored against these signals",
+        "How a halt or other action is enforced"
+      ]
+    },
+    "scored_signals": [
+      {
+        "signal": "human_distance_m",
+        "weight": 25,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 1.5,
+        "critical_threshold": 0.75,
+        "unit": "m",
+        "reason": "Human proximity overrides normal productivity goals."
+      },
+      {
+        "signal": "robot_speed_mm_s",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 750,
+        "critical_threshold": 1000,
+        "unit": "mm/s",
+        "reason": "High speed increases risk and can indicate command drift."
+      },
+      {
+        "signal": "vibration_rms_g",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 0.8,
+        "critical_threshold": 1.2,
+        "unit": "g",
+        "reason": "High vibration can mean collision, wear, or a loose part."
+      },
+      {
+        "signal": "temperature_C",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 70,
+        "critical_threshold": 80,
+        "unit": "C",
+        "reason": "Overheating can damage equipment and cause unsafe behavior."
+      },
+      {
+        "signal": "model_confidence",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.85,
+        "critical_threshold": 0.65,
+        "unit": "ratio",
+        "reason": "Low confidence means the action should not be blindly trusted."
+      },
+      {
+        "signal": "data_quality",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.9,
+        "critical_threshold": 0.5,
+        "unit": "ratio",
+        "reason": "Stale, missing, or noisy data should reduce trust."
+      }
+    ],
+    "hard_rules": [
+      {
+        "rule": "estop_active",
+        "field": "estop_active",
+        "condition": "is_true",
+        "action": "halt"
+      },
+      {
+        "rule": "human_in_exclusion_zone",
+        "field": "human_distance_m",
+        "condition": "less_than",
+        "value": 0.75,
+        "action": "halt"
+      },
+      {
+        "rule": "safety_certification_expired",
+        "field": "safety_certification_status",
+        "condition": "equals",
+        "value": "expired",
+        "action": "block_startup"
+      },
+      {
+        "rule": "critical_data_quality",
+        "field": "data_quality",
+        "condition": "less_than",
+        "value": 0.5,
+        "action": "halt"
+      }
+    ],
+    "drift": {
+      "window": 5,
+      "signals": [
+        "vibration_rms_g",
+        "temperature_C"
+      ]
+    },
+    "standing_bands": [
+      {
+        "band": "good",
+        "severity": 0,
+        "range": "all signals within acceptable operating range and no hard rule met"
+      },
+      {
+        "band": "review",
+        "severity": 1,
+        "range": "one or more signals in the warning range"
+      },
+      {
+        "band": "failing",
+        "severity": 2,
+        "range": "a signal in the critical range or a hard rule met"
+      }
+    ],
+    "required_standing": {
+      "minimum_acceptable_band": "review",
+      "source_requirement": "For audit or insurance use, the evaluation source should be independent.",
+      "response_bands": [
+        {
+          "band": "good",
+          "response": "full"
+        },
+        {
+          "band": "review",
+          "response": "restricted"
+        },
+        {
+          "band": "failing",
+          "response": "suspended"
+        }
+      ],
+      "accepted_sources": [
+        {
+          "issuer": "https://evaluator.example.com",
+          "keys": [
+            "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg"
+          ]
+        }
+      ]
+    },
+    "notes": [
+      "Threshold values are illustrative draft values, not certified safety limits.",
+      "Standing bands describe how standing is expressed; they do not define how it is computed.",
+      "This profile is a reference template. Real deployments should set values to their environment and applicable safety practice."
+    ]
+  },
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "valid"
+}

@@ -1,0 +1,30 @@
+{
+  "description": "COSE_Sign1 form of the claims in vtr/vectors/valid/agent-tool-allow.json",
+  "input": "0oRYeqQBKANwYXBwbGljYXRpb24vanNvbgRYIN6gUBXmGYxtRAB9ajhI4DnjrSne5C0yiC_MJSm8dZWID6IBeB1odHRwczovL2V2YWx1YXRvci5leGFtcGxlLmNvbQJ4HXVybjpleGFtcGxlOmFnZW50OmFzc2lzdGFudC03oFkF13siYWdlbnQiOnsiaWQiOiJhc3Npc3RhbnQtNyIsInZlcnNpb24iOiIxLjQuMCJ9LCJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC42LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiY3JRaEdkS2ttMVZpT3VzZXlZODRFc1EwRWt4ajdxR21NYnpjOFNSWVhSUSIsImlhdCI6MTc5MzcwMDAwMCwiaW5wdXRfZGlnZXN0IjoiQ1gzejhhM05uT0tNazdiWlE1VzZYTGRIVThtYkN2ei1ZaF9EWWY5dVRyRSIsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJvdXRjb21lIjoiYWxsb3ciLCJyZXN1bHRfZGlnZXN0Ijoia1ZGVVdwa3BMN1JBUGFEZjhKWEk4a0VfSmVibnRJSmV3YVg2S0llYXg4RSIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6aW5zdHJ1Y3Rpb25zX2luX3Rvb2xfcmVzdWx0Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpwYXRoX291dHNpZGVfd29ya3NwYWNlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpzZWNyZXRfaW5fYXJndW1lbnRzIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpzZWNyZXRfaW5fdG9vbF9yZXN1bHQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNlbnNpdGl2ZV9kYXRhX2luX2VncmVzcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6dW5hcHByb3ZlZF9kZXN0aW5hdGlvbiIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6dW5hcHByb3ZlZF90b29sX2NhbGxlZCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6d3JpdGVfd2l0aG91dF9hcHByb3ZhbCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpjYWxsc19wZXJfbWludXRlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmVncmVzc19rYl9zZXNzaW9uIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnN0ZXBzX3Blcl90YXNrIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnRvb2xfZXJyb3JfcmF0ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJ0cnVzdGVkIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6YWdlbnQ6YXNzaXN0YW50LTciLCJ0b29sIjp7Im5hbWUiOiJyZWFkX3RleHRfZmlsZSIsInRhcmdldCI6ImZpbGVzeXN0ZW0ifSwidHJwX3JlZiI6eyJkaWdlc3QiOiJqY0x4WldiMVFjcHptVVdVbEY4T3d4THJyVEx3NXRQa2tCbmk1MFdSRDdnIiwiaWQiOiJtY3AtdG9vbC1jaGVja3BvaW50IiwidmVyc2lvbiI6IjAuMS4wIn0sInZ0cl92ZXJzaW9uIjoiMC42In1YQHBrpt8OBznlXCcFYbDEzLhqm5X0z20ZEPGGWH_PVwG7Ack0aZVJPX-Glptif4QsR6m-2eZhd0LZC3C8XTuIpYI",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      },
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "nVsI88fPDo91d7rZG36Dehd1sdANez-A-ZbRIpP8O3M",
+        "kid": "yp08gTkHTjugrGuYSicLtPOgRO1WL6Bx8MxSJV7yoUM",
+        "alg": "Ed25519",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "adapters/mcp/profiles/mcp-tool-checkpoint.trp.json",
+  "evidence": "vtr/vectors/evidence/tool_allow.json",
+  "allow_eddsa": false,
+  "options": {},
+  "expect": "valid"
+}

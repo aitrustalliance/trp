@@ -41,11 +41,70 @@ jobs:
       - name: Check Verifiable Trust Receipts in Python and Node.js
         run: pip install cryptography && python tests/vtr_check.py
 
+      - name: Check accepted sources in both receipt verifiers
+        run: pip install cryptography && python tests/accepted_sources_check.py
+
+      - name: Run the conformance harness against both reference implementations
+        run: |
+          pip install cryptography==50.0.1
+          npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+          python conformance/run.py --impl conformance/example-shell/trp-python.sh --require-full
+          python conformance/run.py --impl conformance/example-shell/trp-node.sh --require-full
+
+      - name: Check receipt sets, foreign receipts as evidence and conformance classes in Python and Node.js
+        run: pip install cryptography && python tests/multi_party_check.py
+
+      - name: Check trust anchor chains and delegation chains in both receipt verifiers
+        run: pip install cryptography jsonschema && python tests/delegation_check.py
+
+      - name: Check post-quantum receipts in both receipt verifiers, with @noble/post-quantum as the optional Node.js library
+        run: |
+          pip install cryptography==50.0.1 jsonschema
+          npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+          python tests/pq_check.py
+
+      - name: Check mode attestation in both receipt verifiers, with @noble/post-quantum for the ML-DSA attester
+        run: |
+          pip install cryptography==50.0.1 jsonschema
+          npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+          python tests/mode_attestation_check.py
+
+      - name: Check key status, trusted time and freshness in both receipt verifiers
+        run: pip install cryptography jsonschema && python tests/vtr_parity_check.py
+
+      - name: Check the nonce consumption store in both receipt verifiers, including processes that race on one file
+        run: pip install cryptography && python tests/nonce_store_check.py
+
+      - name: Check the issuer log, log anchors and COSE serialization in both receipt verifiers, with cbor2 and cbor-x as independent CBOR readers
+        run: |
+          pip install cryptography jsonschema cbor2
+          npm install --prefix "$RUNNER_TEMP/cborx" cbor-x
+          NODE_PATH="$RUNNER_TEMP/cborx/node_modules" python tests/vtr_log_check.py
+
       - name: Check the draft WAG binding vectors
         run: pip install jsonschema cryptography && python tests/wag_binding_check.py
 
+      - name: Check the universal design pattern example
+        run: pip install cryptography && python tests/universal_pattern_check.py
+
       - name: Check the MCP checkpoint with the official MCP SDK client
         run: pip install "mcp==2.3.0" && python tests/mcp_checkpoint_sdk.py
+
+      - name: Check the TRP tools server for MCP with the official MCP SDK client
+        run: pip install "mcp==2.3.0" cryptography && python tests/mcp_server_check.py
+
+      - name: Check the trp command from a source checkout and from an installed wheel
+        run: pip install build cryptography && python tests/cli_check.py
+
+      - name: Check the trp demo command from a source checkout and from an installed wheel
+        run: pip install build cryptography && python tests/demo_check.py
+
+      - name: Registry and Marketplace listing files
+        run: pip install jsonschema pyyaml "tomli; python_version < '3.11'" && python tests/listings_check.py
+      - name: TRP badge
+        run: pip install cryptography && python tests/badge_check.py
+      - name: Starter packs
+        run: pip install jsonschema && python tests/packs_check.py
 
       - name: Validate schema is valid JSON Schema
         run: |
@@ -74,6 +133,42 @@ jobs:
           python tools/evaluate.py \
             examples/healthcare-data-governance/trp.json \
             /tmp/sample.json
+
+  python-versions:
+    name: Pure Python suites (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: pip install jsonschema cryptography build
+      - name: Conformance suite
+        run: python tests/run_conformance.py
+      - name: trp command
+        run: python tests/cli_check.py
+      - name: Starter packs
+        run: python tests/packs_check.py
+      - name: trp demo command
+        run: python tests/demo_check.py
+      - name: Verifiable Trust Receipts in Python and Node.js
+        run: python tests/vtr_check.py
+      - name: Accepted sources in both receipt verifiers
+        run: python tests/accepted_sources_check.py
+      - name: Multi-party conformance
+        run: python tests/multi_party_check.py
+      - name: Trust anchor chains and delegation chains in both receipt verifiers
+        run: python tests/delegation_check.py
+
+      - name: Key status, trusted time and freshness in both receipt verifiers
+        run: python tests/vtr_parity_check.py
+      - name: Issuer log, log anchors and COSE serialization in both receipt verifiers
+        run: python tests/vtr_log_check.py
 
   cross-evaluator:
     name: Cross-evaluator agreement (Python + Node.js)
@@ -114,14 +209,23 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Check the export with no OpenTelemetry package installed
         run: python tests/otel_check.py
+      - name: Check the ingest in a fresh environment with no OpenTelemetry package and no cryptography package
+        run: |
+          python -m venv "$RUNNER_TEMP/bare"
+          "$RUNNER_TEMP/bare/bin/python" -m pip list --format=freeze | tee "$RUNNER_TEMP/bare.txt"
+          if grep -qi -e '^opentelemetry' -e '^cryptography' "$RUNNER_TEMP/bare.txt"; then exit 1; fi
+          "$RUNNER_TEMP/bare/bin/python" tests/otel_ingest_check.py | tee "$RUNNER_TEMP/bare-out.txt"
+          grep -q "SpanProcessor checks (opentelemetry-sdk is not installed)" "$RUNNER_TEMP/bare-out.txt"
       - name: Check the export with the OpenTelemetry SDK and the OTLP message classes
         run: pip install "opentelemetry-sdk==1.45.2" "opentelemetry-proto==1.45.2" && python tests/otel_sdk_check.py
-      - name: Type check and lint the export
+      - name: Check the ingest with the OpenTelemetry SDK and receipt signing
+        run: pip install cryptography && python tests/otel_ingest_check.py
+      - name: Type check and lint the export and the ingest
         if: matrix.python-version == '3.12'
         run: |
           pip install "mypy==2.4.1" "ruff==0.16.8"
-          ruff check --select E,F,W,I,B,UP,SIM,RUF --line-length 120 --target-version py310 adapters/otel tests/otel_check.py tests/otel_sdk_check.py
-          MYPYPATH=vtr/tools:tools:adapters/otel mypy --strict --follow-imports=silent --python-version 3.10 adapters/otel/trp_otel.py tests/otel_check.py tests/otel_sdk_check.py
+          ruff check --select E,F,W,I,B,UP,SIM,RUF --line-length 120 --target-version py310 adapters/otel tests/otel_check.py tests/otel_sdk_check.py tests/otel_ingest_check.py
+          MYPYPATH=vtr/tools:tools:adapters/otel mypy --strict --follow-imports=silent --python-version 3.10 adapters/otel/trp_otel.py adapters/otel/trp_otel_ingest.py tests/otel_check.py tests/otel_sdk_check.py tests/otel_ingest_check.py
 
   openshell:
     name: NVIDIA OpenShell adapter (Python ${{ matrix.python-version }})
@@ -233,6 +337,36 @@ jobs:
       - name: Run the A2A adapter checks
         run: python tests/a2a_check.py
 
+  verify-action:
+    name: TRP Verify action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the ES256 healthy receipt vector to a file
+        run: python3 -c "import json;open('$RUNNER_TEMP/healthy.jwt','w').write(json.load(open('vtr/vectors/valid/es256-healthy.json'))['receipt'])"
+      - name: Healthy evidence with a valid receipt passes
+        uses: ./
+        with:
+          profile: examples/manufacturing-safety/trp.json
+          evidence: vtr/vectors/evidence/healthy.json
+          receipt: ${{ runner.temp }}/healthy.jwt
+          jwks: vtr/vectors/keys/jwks.json
+      - name: Emergency stop evidence fails the job
+        id: estop
+        continue-on-error: true
+        uses: ./
+        with:
+          profile: examples/manufacturing-safety/trp.json
+          evidence: vtr/vectors/evidence/estop.json
+      - name: Confirm the emergency stop step failed
+        run: test "${{ steps.estop.outcome }}" = "failure"
+      - name: Emergency stop evidence passes when fail-on is empty
+        uses: ./
+        with:
+          profile: examples/manufacturing-safety/trp.json
+          evidence: vtr/vectors/evidence/estop.json
+          fail-on: ""
+
   package:
     name: Installed wheel
     runs-on: ubuntu-latest
@@ -250,6 +384,35 @@ jobs:
       - name: Run the AG2 check against the installed package
         working-directory: ${{ runner.temp }}
         run: TRP_INSTALLED_PACKAGE=1 "$RUNNER_TEMP/fresh/bin/python" "$GITHUB_WORKSPACE/tests/frameworks/ag2_check.py"
+
+  package-commands:
+    name: Installed commands (${{ matrix.artifact }} on Python 3.10)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        artifact: [wheel, sdist]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Build the wheel and the source distribution
+        run: pip install build twine && python -m build --outdir "$RUNNER_TEMP/dist" . && twine check "$RUNNER_TEMP"/dist/*
+      - name: List the files that ship in the wheel
+        run: python -m zipfile -l "$(ls "$RUNNER_TEMP"/dist/*.whl)"
+      - name: Install into a clean environment with the receipts and mcp-server extras
+        run: |
+          if [ "${{ matrix.artifact }}" = "wheel" ]; then FILE="$(ls "$RUNNER_TEMP"/dist/*.whl)"; else FILE="$(ls "$RUNNER_TEMP"/dist/*.tar.gz)"; fi
+          python -m venv "$RUNNER_TEMP/fresh"
+          "$RUNNER_TEMP/fresh/bin/pip" install "$FILE[receipts,mcp-server]"
+      - name: Run the installed commands
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/fresh/bin/trp" --help
+          "$RUNNER_TEMP/fresh/bin/trp" init --list
+          "$RUNNER_TEMP/fresh/bin/trp" demo
+          "$RUNNER_TEMP/fresh/bin/python" -c "import trust_requirements_profile.mcp_server.trp_mcp_server as m; assert callable(m.main)"
 
   n8n-node:
     name: n8n Trust Gate node

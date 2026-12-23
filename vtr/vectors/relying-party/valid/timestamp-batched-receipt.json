@@ -1,0 +1,110 @@
+{
+  "description": "The token covers the batch statement's signature",
+  "receipt": {
+    "receipt": {
+      "claims": {
+        "vtr_version": "0.6",
+        "iss": "https://evaluator.example.com",
+        "iat": 1797175542,
+        "sub": "urn:example:cell:1",
+        "kind": "evaluation",
+        "mode": "enforced",
+        "trp_ref": {
+          "id": "manufacturing-safety",
+          "version": "1.0.0",
+          "digest": "tIgSQ3O3xGDPoLoe8wyGrL0dAQn7WjTcOyYNJLAAvvw"
+        },
+        "standing": {
+          "result": "meets",
+          "band": "good",
+          "response": "full"
+        },
+        "coverage": 1.0,
+        "results": [
+          {
+            "clause": "rule:critical_data_quality",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "rule:estop_active",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "rule:human_in_exclusion_zone",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "rule:safety_certification_expired",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "signal:data_quality",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "signal:human_distance_m",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "signal:model_confidence",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "signal:robot_speed_mm_s",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "signal:temperature_C",
+            "outcome": "satisfied"
+          },
+          {
+            "clause": "signal:vibration_rms_g",
+            "outcome": "satisfied"
+          }
+        ],
+        "evidence_digest": "6EggRqTgdCZQhh5sOdcCk-m8Q7WWoZ9-r5qhA3uJ3RU",
+        "result_digest": "_8J1zhG6Quf22JMOqqnVGcdaC9TwUZug2X4gAFdZ7Ck",
+        "evaluator": {
+          "implementation": "trp-reference-python",
+          "version": "0.8.0",
+          "spec_version": "0.5"
+        }
+      },
+      "proof": {
+        "leaf_index": 1,
+        "tree_size": 3,
+        "path": [
+          "4uj3u-EtXnCMIC69QKwzPsYOVMdeYYt62Pu6mWSyepQ",
+          "2lpUwSXH9KJKvP0JxseIeQxfA9z-gDPVUeEzVjoJVas"
+        ],
+        "batch": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItYmF0Y2grand0In0.eyJpYXQiOjE3OTcxNzU1NDIsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6IjR3U3N1M0RCbVNNM21zaXhFR1pBbFZ3STExc3hBMTVYMWtNOWtTLU1Vc0kiLCJ0cmVlX3NpemUiOjMsInZ0cl92ZXJzaW9uIjoiMC42In0.CAGaCu-4RormXDCgULV1VhZHMmhfsfHgjXSuqYhizqIVkJkFOygexMliNTwA66roZx9Yhwdd1jHz6g6GD7by8Q"
+      }
+    },
+    "timestamp": {
+      "method": "rfc3161",
+      "token": "MIIFOwYJKoZIhvcNAQcCoIIFLDCCBSgCAQMxDzANBglghkgBZQMEAgEFADByBgsqhkiG9w0BCRABBKBjBGEwXwIBAQYEKgMEATAxMA0GCWCGSAFlAwQCAQUABCDCLO9uhIcdFLugxCGbOT8pemgBepyvtAY7k4_4DnecWgIBAhgPMjAyNjEyMTMxNTI1NDdaMAMCAQECCHZ0ci10ZXN0oIIDRjCCAZ8wggFFoAMCAQICFDWFoMjjRqNvkz6y5BlGzMFqBhqxMAoGCCqGSM49BAMCMCYxJDAiBgNVBAMMG1ZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgUm9vdDAeFw0yNjAxMDEwMDAwMDBaFw00NjAxMDEwMDAwMDBaMC4xLDAqBgNVBAMMI1ZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgQXV0aG9yaXR5IGVjMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEh72uwcoGyb2qQYjcC922CO-byLLVtMaWt6_CH3NT1ZbnG_IUD5CX3bowNfgGM2umtUb5xFO2j8nLrQn2YHeK1qNJMEcwHQYDVR0OBBYEFI_indzYl4_Any_MctVjnjFoq8cBMA4GA1UdDwEB_wQEAwIHgDAWBgNVHSUBAf8EDDAKBggrBgEFBQcDCDAKBggqhkjOPQQDAgNIADBFAiBsuxk0NIX1dV8WpPtW77OZTjPDsbsVTLiZBInwKbtAUAIhANn-HuxR6uVAa8FkPmjaejqy7pHf8PmMId0iVe0nIZuJMIIBnzCCAUWgAwIBAgIUNYWgyONGo2-TPrLkGUbMwWoGGrEwCgYIKoZIzj0EAwIwJjEkMCIGA1UEAwwbVlRSIFRlc3QgVGltZS1TdGFtcGluZyBSb290MB4XDTI2MDEwMTAwMDAwMFoXDTQ2MDEwMTAwMDAwMFowLjEsMCoGA1UEAwwjVlRSIFRlc3QgVGltZS1TdGFtcGluZyBBdXRob3JpdHkgZWMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASHva7BygbJvapBiNwL3bYI75vIstW0xpa3r8Ifc1PVlucb8hQPkJfdujA1-AYza6a1RvnEU7aPycutCfZgd4rWo0kwRzAdBgNVHQ4EFgQUj-Kd3NiXj8CfL8xy1WOeMWirxwEwDgYDVR0PAQH_BAQDAgeAMBYGA1UdJQEB_wQMMAoGCCsGAQUFBwMIMAoGCCqGSM49BAMCA0gAMEUCIGy7GTQ0hfV1Xxak-1bvs5lOM8OxuxVMuJkEifApu0BQAiEA2f4e7FHq5UBrwWQ-aNp6OrLukd_w-Ywh3SJV7Schm4kxggFSMIIBTgIBATA-MCYxJDAiBgNVBAMMG1ZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgUm9vdAIUNYWgyONGo2-TPrLkGUbMwWoGGrEwDQYJYIZIAWUDBAIBBQCggaQwGgYJKoZIhvcNAQkDMQ0GCyqGSIb3DQEJEAEEMBwGCSqGSIb3DQEJBTEPFw0yNjEyMTMxNTI1NDdaMC8GCSqGSIb3DQEJBDEiBCCXvc6tvdV6xj9PayA5Cs6ppcVVvdNjfkVNRuM4zqI7sjA3BgsqhkiG9w0BCRACLzEoMCYwJDAiBCA9vOB-pg55eDqqfBQjVI5bW_12MqKhIzgAQotVOKSmnzAKBggqhkjOPQQDAgRHMEUCIQCr0NpMVFUJBZn-6tfpLGhmdZGSOpr5pTdpNMzlu39UpQIgQyg-DjjvLrCG0_8GFLenwGnJCHc5J-0Bsam2bDqvGaA"
+    }
+  },
+  "jwks": {
+    "keys": [
+      {
+        "crv": "P-256",
+        "kty": "EC",
+        "x": "9OY4qrBNHB6iCK-ws_1CepG1j3qb7n6QeVtwJ730Bg4",
+        "y": "EM4OWOuLBF9zFnBDzTZSPjePhNkADRt6rzYnEaGN9Xs",
+        "kid": "3qBQFeYZjG1EAH1qOEjgOeOtKd7kLTKIL8wlKbx1lYg",
+        "alg": "ES256",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "options": {
+    "tsa_certs": [
+      "vtr/vectors/keys/relying-party/tsa/ca.pem"
+    ]
+  },
+  "expect": "valid"
+}

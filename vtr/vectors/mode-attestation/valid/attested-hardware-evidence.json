@@ -1,0 +1,38 @@
+{
+  "description": "Test data. The method is hardware-attestation and the attestation carries the digest of an Entity Attestation Token. The verifier does not read the token.",
+  "receipt": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoieVIxRFd6Wk15NS1jU05nVm51V28xTnJYU0huWVV4RGlfSFBQbFRSd2NzYyIsInR5cCI6InZ0citqd3QifQ.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5MzcwMDAwMCwiaXNzIjoiaHR0cHM6Ly9nYXRlLmV4YW1wbGUuY29tIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJtb2RlX2F0dGVzdGF0aW9uIjp7Imp3cyI6ImV5SmhiR2NpT2lKRlpESTFOVEU1SWl3aWEybGtJam9pTWtoUllsbFVWRTVzVDFwd09XNHROVXR2T1RkT1FYZG5OMDk0YXpkU2VTMWllVUptWldGeFNVWkZaeUlzSW5SNWNDSTZJblowY2kxdGIyUmxMV0YwZEdWemRHRjBhVzl1SzJwM2RDSjkuZXlKbGJtWnZjbU5sYldWdWRGOXdiMmx1ZENJNkluVnlianBsZUdGdGNHeGxPbVZ1Wm05eVkyVnRaVzUwTFhCdmFXNTBPbWRoZEdVdE1ERWlMQ0psZG1sa1pXNWpaU0k2VzNzaVpHbG5aWE4wSWpvaVQyVlZibTA1TTJkT1NHaGZPVWRvVkROVmEzUjBiV2xNV0RKUFF6aFNNR0o0YmxObkxYWndiRlUxZHlJc0luUjVjR1VpT2lKbFlYUWlmVjBzSW1WNGNDSTZNVGM1TXpjNE5qUXdNQ3dpYVhOeklqb2lhSFIwY0hNNkx5OWhkV1JwZEc5eUxtVjRZVzF3YkdVdWIzSm5JaXdpYldWMGFHOWtJam9pYUdGeVpIZGhjbVV0WVhSMFpYTjBZWFJwYjI0aUxDSnRiMlJsSWpvaVpXNW1iM0pqWldRaUxDSnVZbVlpT2pFM09UTTJNVE0yTURBc0luQnliMlpwYkdWeklqcGJJblJKWjFOUk0wOHplRWRFVUc5TWIyVTRkM2xIY2t3d1pFRlJiamRYYWxSalQzbFpUa3BNUVVGMmRuY2lYU3dpY21WalpXbHdkRjlwYzNOMVpYSWlPaUpvZEhSd2N6b3ZMMmRoZEdVdVpYaGhiWEJzWlM1amIyMGlMQ0oyZEhKZmRtVnljMmx2YmlJNklqQXVOeUo5LnU4THlsLTFKOTlfTFpnLVVFSFZMRkVlNF9IZERxMEpBQndiMXBwaXJLZ3ZDSmpXT2ZrQmRQeXpKdlBNRlRzRFZTT2xWUXpsVnVYODZtMTJLUXdQMENRIn0sInJlc3VsdF9kaWdlc3QiOiJfOEoxemhHNlF1ZjIySk1PcXFuVkdjZGFDOVR3VVp1ZzJYNGdBRmRaN0NrIiwicmVzdWx0cyI6W3siY2xhdXNlIjoicnVsZTpjcml0aWNhbF9kYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOmVzdG9wX2FjdGl2ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6aHVtYW5faW5fZXhjbHVzaW9uX3pvbmUiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJydWxlOnNhZmV0eV9jZXJ0aWZpY2F0aW9uX2V4cGlyZWQiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZGF0YV9xdWFsaXR5Iiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOmh1bWFuX2Rpc3RhbmNlX20iLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6bW9kZWxfY29uZmlkZW5jZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpyb2JvdF9zcGVlZF9tbV9zIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnRlbXBlcmF0dXJlX0MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dmlicmF0aW9uX3Jtc19nIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9XSwic3RhbmRpbmciOnsiYmFuZCI6Imdvb2QiLCJyZXNwb25zZSI6ImZ1bGwiLCJyZXN1bHQiOiJtZWV0cyJ9LCJzdWIiOiJ1cm46ZXhhbXBsZTpjZWxsOjAxIiwidHJwX3JlZiI6eyJkaWdlc3QiOiJ0SWdTUTNPM3hHRFBvTG9lOHd5R3JMMGRBUW43V2pUY095WU5KTEFBdnZ3IiwiaWQiOiJtYW51ZmFjdHVyaW5nLXNhZmV0eSIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNyJ9.g9gdgPWNk2eJ7TqmOfPeWp8uk7Hdg3D8GYICwfRX8Vh_I_30gAHC2tvRb0K_wfEJi9Fc7eabv7Vb2e0Uzjq3Dw",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "o8hFAbT7vxs2Ao_Y2fPcKiIcIQM-65X8rMuo7skI_AI",
+        "kid": "yR1DWzZMy5-cSNgVnuWo1NrXSHnYUxDi_HPPlTRwcsc",
+        "alg": "Ed25519",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": true,
+  "options": {
+    "now": 1793703600,
+    "require_attested_mode": true,
+    "attesters": {
+      "https://auditor.example.org": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "YAc0cAU46b3o7Vd1-7L6z40-1uz8LwngZDXij2EkJfA",
+            "kid": "2HQbYTTNlOZp9n-5Ko97NAwg7Oxk7Ry-byBfeaqIFEg",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      }
+    }
+  },
+  "expect": "valid"
+}

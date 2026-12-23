@@ -1,5 +1,5 @@
 <!--
-Copyright 2026 Striv AI, Inc.
+Copyright 2026 The TRP Authors
 SPDX-License-Identifier: Apache-2.0
 -->
 

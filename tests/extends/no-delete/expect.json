@@ -1,0 +1,12 @@
+{
+  "description": "A child that omits a base signal or rule keeps it, because inheritance never deletes.",
+  "signal_order": [
+    "error_rate",
+    "latency_ms",
+    "extra_metric"
+  ],
+  "rule_order": [
+    "pii-leak",
+    "consent-missing"
+  ]
+}

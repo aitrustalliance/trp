@@ -1,0 +1,23 @@
+{
+  "trp_id": "pin-malformed",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for the digest pin on an extends reference."
+  },
+  "scored_signals": [
+    {
+      "signal": "alpha",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 2
+    }
+  ],
+  "extends": {
+    "trp_id": "ext-base",
+    "version": "1.0.0",
+    "digest": "sha256:ABCDEF"
+  }
+}

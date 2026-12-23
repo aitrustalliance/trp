@@ -1,0 +1,309 @@
+{
+  "trp_id": "nist-ai-rmf",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "NIST AI RMF Core Functions",
+  "description": "Starter profile for an organization that operates an AI system and tracks the Govern, Map, Measure and Manage functions of the NIST AI Risk Management Framework 1.0.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "nist-ai-rmf-core"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that one AI system has documented and maintained the outcomes named by selected subcategories of the four AI RMF Core functions.",
+    "boundary": "One AI system and the organizational processes that govern it.",
+    "jurisdiction": [
+      "US"
+    ],
+    "out_of_scope": [
+      "Subcategories not listed in this profile",
+      "The NIST Generative AI Profile (NIST AI 600-1), which was not read",
+      "Legal compliance with any statute"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "govern_2_2_ai_risk_training_completion_ratio",
+      "weight": 10,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.9,
+      "critical_threshold": 0.7,
+      "unit": "ratio",
+      "reason": "Training coverage shows whether roles can carry out their duties.",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 2.2",
+      "x_evidence": "Share of assigned personnel with current AI risk training."
+    },
+    {
+      "signal": "measure_1_2_days_since_metric_review",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 180,
+      "critical_threshold": 365,
+      "unit": "days",
+      "reason": "MEASURE 1.2 calls for regular reassessment of metric appropriateness and control effectiveness.",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 1.2",
+      "x_evidence": "Days since metrics and controls were last reassessed."
+    },
+    {
+      "signal": "measure_2_4_days_since_monitoring_report",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 30,
+      "critical_threshold": 90,
+      "unit": "days",
+      "reason": "Stale monitoring leaves production behaviour unobserved.",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.4",
+      "x_evidence": "Days since the latest production monitoring report."
+    },
+    {
+      "signal": "manage_1_3_high_priority_risks_without_response_ratio",
+      "weight": 25,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio",
+      "reason": "Each high-priority risk needs a documented response.",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 1.3",
+      "x_evidence": "Share of high-priority risks with no documented response."
+    },
+    {
+      "signal": "manage_4_3_open_incidents_past_target_ratio",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio",
+      "reason": "Incidents are tracked through recovery.",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 4.3",
+      "x_evidence": "Share of open incidents past their recovery target."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "govern_1_1_legal_and_regulatory_requirements_documented",
+      "field": "govern_1_1_legal_and_regulatory_requirements_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 1.1",
+      "x_evidence": "Register of legal and regulatory requirements for the AI system."
+    },
+    {
+      "rule": "govern_1_6_ai_system_inventory_maintained",
+      "field": "govern_1_6_ai_system_inventory_maintained",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 1.6",
+      "x_evidence": "Inventory entry for the system with owner and risk priority."
+    },
+    {
+      "rule": "govern_1_7_decommissioning_process_defined",
+      "field": "govern_1_7_decommissioning_process_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 1.7",
+      "x_evidence": "Decommissioning procedure."
+    },
+    {
+      "rule": "govern_2_1_roles_and_responsibilities_documented",
+      "field": "govern_2_1_roles_and_responsibilities_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 2.1",
+      "x_evidence": "Role assignment record for AI risk."
+    },
+    {
+      "rule": "govern_6_1_third_party_risk_policies_in_place",
+      "field": "govern_6_1_third_party_risk_policies_in_place",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), GOVERN 6.1",
+      "x_evidence": "Third-party AI risk policy."
+    },
+    {
+      "rule": "map_1_1_intended_purpose_and_context_documented",
+      "field": "map_1_1_intended_purpose_and_context_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MAP 1.1",
+      "x_evidence": "Intended purpose, setting and applicable laws as a document reference."
+    },
+    {
+      "rule": "map_1_5_risk_tolerance_documented",
+      "field": "map_1_5_risk_tolerance_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MAP 1.5",
+      "x_evidence": "Approved statement of organizational risk tolerance."
+    },
+    {
+      "rule": "map_2_2_knowledge_limits_and_oversight_documented",
+      "field": "map_2_2_knowledge_limits_and_oversight_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MAP 2.2",
+      "x_evidence": "Documented knowledge limits and how humans oversee outputs."
+    },
+    {
+      "rule": "map_3_5_human_oversight_processes_defined",
+      "field": "map_3_5_human_oversight_processes_defined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MAP 3.5",
+      "x_evidence": "Oversight procedure."
+    },
+    {
+      "rule": "map_5_1_impacts_documented",
+      "field": "map_5_1_impacts_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MAP 5.1",
+      "x_evidence": "Impact assessment covering likelihood and magnitude of beneficial and harmful impacts."
+    },
+    {
+      "rule": "measure_1_1_metrics_selected_for_significant_risks",
+      "field": "measure_1_1_metrics_selected_for_significant_risks",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 1.1",
+      "x_evidence": "Metric list tied to each significant risk, with unmeasured risks recorded."
+    },
+    {
+      "rule": "measure_2_4_production_monitoring_active",
+      "field": "measure_2_4_production_monitoring_active",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.4",
+      "x_evidence": "Monitoring configuration and latest report."
+    },
+    {
+      "rule": "measure_2_7_security_and_resilience_evaluated",
+      "field": "measure_2_7_security_and_resilience_evaluated",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.7",
+      "x_evidence": "Security and resilience evaluation report."
+    },
+    {
+      "rule": "measure_2_10_privacy_risk_examined",
+      "field": "measure_2_10_privacy_risk_examined",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.10",
+      "x_evidence": "Privacy risk examination record."
+    },
+    {
+      "rule": "measure_2_11_fairness_and_bias_evaluated",
+      "field": "measure_2_11_fairness_and_bias_evaluated",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 2.11",
+      "x_evidence": "Fairness and bias evaluation report."
+    },
+    {
+      "rule": "measure_3_3_feedback_and_appeal_process_established",
+      "field": "measure_3_3_feedback_and_appeal_process_established",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MEASURE 3.3",
+      "x_evidence": "Description of the feedback and appeal route for users and communities."
+    },
+    {
+      "rule": "manage_1_3_high_priority_risk_responses_documented",
+      "field": "manage_1_3_high_priority_risk_responses_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 1.3",
+      "x_evidence": "Response plan for each high-priority risk."
+    },
+    {
+      "rule": "manage_2_4_deactivation_mechanism_exists",
+      "field": "manage_2_4_deactivation_mechanism_exists",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 2.4",
+      "x_evidence": "Procedure and mechanism to supersede, disengage or deactivate a system that performs inconsistently."
+    },
+    {
+      "rule": "manage_4_1_post_deployment_monitoring_plan_exists",
+      "field": "manage_4_1_post_deployment_monitoring_plan_exists",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 4.1",
+      "x_evidence": "Post-deployment monitoring plan."
+    },
+    {
+      "rule": "manage_4_3_incident_communication_and_tracking_in_place",
+      "field": "manage_4_3_incident_communication_and_tracking_in_place",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "NIST AI RMF 1.0 (NIST AI 100-1), MANAGE 4.3",
+      "x_evidence": "Incident log with communication records."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "The framework is voluntary. The profile selects representative subcategories and does not cover all of them.",
+    "Subcategory numbers come from the Core tables as returned by a summarizing fetch tool. A reviewer must check each against the NIST publication."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-13",
+    "sources": [
+      {
+        "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1",
+        "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+        "retrieved": "2026-12-12",
+        "read": "Core tables for GOVERN, MAP, MEASURE and MANAGE read through a summarizing fetch tool, which returned category and subcategory numbers with paraphrased text."
+      }
+    ],
+    "not_read": [
+      "Narrative text of the AI RMF outside the Core tables",
+      "Appendix tables on AI actor tasks",
+      "NIST AI 600-1 Generative AI Profile",
+      "NIST AI RMF Playbook"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true
+  }
+}

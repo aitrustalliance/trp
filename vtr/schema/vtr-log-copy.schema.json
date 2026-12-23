@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/vtr/0.6/vtr-log-copy.schema.json",
+  "title": "Verifiable Trust Receipt (VTR) issuer log copy",
+  "description": "A published copy of an issuer log, which is the digest of every receipt in order and the signed tree head that covers them. A relying party lists in must_contain the digests of receipts it holds. vtr/spec.md, Issuer Log, is normative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tree_head",
+    "entries"
+  ],
+  "properties": {
+    "tree_head": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{43}$",
+        "description": "The digest of a receipt's claims"
+      }
+    },
+    "must_contain": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{43}$",
+        "description": "The digest of a receipt the relying party holds"
+      }
+    }
+  }
+}

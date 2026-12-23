@@ -1,0 +1,5 @@
+{
+  "description": "A child that declares a member with the wrong type is refused before resolution, so the message has no resolved profile prefix.",
+  "schema_invalid": true,
+  "error": "invalid profile: name must be a non-empty string"
+}

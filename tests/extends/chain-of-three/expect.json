@@ -1,0 +1,30 @@
+{
+  "description": "A chain of three resolves from the root down. The middle profile replaces alpha and adds gamma, and the leaf replaces gamma and beta and adds a rule.",
+  "profile": "leaf.json",
+  "signal_order": [
+    "alpha",
+    "beta",
+    "gamma"
+  ],
+  "rule_order": [
+    "root-rule",
+    "leaf-rule"
+  ],
+  "signals": {
+    "alpha": {
+      "warning_threshold": 0.5
+    },
+    "beta": {
+      "warning_threshold": 8
+    },
+    "gamma": {
+      "warning_threshold": 4
+    }
+  },
+  "members": {
+    "name": "Middle",
+    "trp_id": "chain-leaf",
+    "x_root_note": "from the root",
+    "x_middle_note": "from the middle"
+  }
+}

@@ -1,0 +1,336 @@
+{
+  "trp_id": "eu-ai-act-high-risk",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "EU AI Act High-Risk System Provider Obligations",
+  "description": "Starter profile for a provider of a high-risk AI system under Regulation (EU) 2024/1689, covering Articles 9 through 15 and Article 72.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter templates",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-13T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "cross-industry",
+    "use_case": "eu-ai-act-high-risk-provider"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that a provider meets the risk management, data governance, documentation, logging, transparency, human oversight, accuracy and post-market monitoring requirements for one high-risk AI system.",
+    "boundary": "One high-risk AI system as placed on the market or put into service by its provider.",
+    "jurisdiction": [
+      "EU"
+    ],
+    "out_of_scope": [
+      "Whether the system is high-risk (Article 6 and Annex III were not read)",
+      "Provider obligations outside Articles 9 to 15 and 72, including Articles 16, 17 and 43",
+      "Deployer obligations including Article 26",
+      "Conformity assessment and CE marking",
+      "Serious incident reporting under Article 73, whose body was not read"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "art9_8_threshold_pass_ratio",
+      "weight": 25,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.95,
+      "critical_threshold": 0.85,
+      "unit": "ratio",
+      "reason": "A system that misses its own predefined thresholds has an unresolved risk.",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(8)",
+      "x_evidence": "Share of predefined test metrics that met their thresholds in the latest test run."
+    },
+    {
+      "signal": "art9_2_days_since_risk_review",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 180,
+      "critical_threshold": 365,
+      "unit": "days",
+      "reason": "Article 9(2) calls for regular systematic review. The interval is set here as an illustration.",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(2)",
+      "x_evidence": "Days since the latest recorded risk management review."
+    },
+    {
+      "signal": "art11_1_days_since_documentation_update",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 90,
+      "critical_threshold": 180,
+      "unit": "days",
+      "reason": "Article 11(1) requires documentation that is kept up to date.",
+      "x_source": "Regulation (EU) 2024/1689, Article 11(1)",
+      "x_evidence": "Days since the technical documentation was reconciled with the deployed system."
+    },
+    {
+      "signal": "art12_log_coverage_ratio",
+      "weight": 20,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.99,
+      "critical_threshold": 0.95,
+      "unit": "ratio",
+      "reason": "Missing log records weaken traceability.",
+      "x_source": "Regulation (EU) 2024/1689, Articles 12(1) and 12(2)",
+      "x_evidence": "Share of system events with a retained log record."
+    },
+    {
+      "signal": "art72_2_days_since_monitoring_analysis",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 90,
+      "critical_threshold": 180,
+      "unit": "days",
+      "reason": "Article 72(2) calls for active and systematic analysis over the system lifetime.",
+      "x_source": "Regulation (EU) 2024/1689, Article 72(2)",
+      "x_evidence": "Days since performance data was last analysed for continued compliance."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "art9_1_risk_management_system_established",
+      "field": "art9_1_risk_management_system_established",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(1)",
+      "x_evidence": "Risk management procedure and its owner, as a document reference."
+    },
+    {
+      "rule": "art9_2_risk_process_iterative_and_documented",
+      "field": "art9_2_risk_process_iterative_and_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(2)",
+      "x_evidence": "Records of scheduled risk reviews across the system lifecycle."
+    },
+    {
+      "rule": "art9_5_residual_risk_judged_acceptable",
+      "field": "art9_5_residual_risk_judged_acceptable",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(5)",
+      "x_evidence": "Signed residual risk judgement for each hazard and for the system overall."
+    },
+    {
+      "rule": "art9_8_testing_against_predefined_metrics",
+      "field": "art9_8_testing_against_predefined_metrics",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(8)",
+      "x_evidence": "Test plan showing metrics and thresholds defined before testing."
+    },
+    {
+      "rule": "art9_9_minors_and_vulnerable_groups_considered",
+      "field": "art9_9_minors_and_vulnerable_groups_considered",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 9(9)",
+      "x_evidence": "Risk assessment section on persons under 18 and other vulnerable groups."
+    },
+    {
+      "rule": "art10_2_data_governance_practices_documented",
+      "field": "art10_2_data_governance_practices_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 10(2)",
+      "x_evidence": "Data governance record covering design choices, data origin, preparation and data gaps."
+    },
+    {
+      "rule": "art10_2_bias_examination_documented",
+      "field": "art10_2_bias_examination_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 10(2)",
+      "x_evidence": "Bias examination report and the mitigation applied."
+    },
+    {
+      "rule": "art10_3_datasets_assessed_for_representativeness",
+      "field": "art10_3_datasets_assessed_for_representativeness",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 10(3)",
+      "x_evidence": "Dataset assessment for relevance, representativeness, errors and completeness."
+    },
+    {
+      "rule": "art10_5_special_category_data_safeguards_met",
+      "field": "art10_5_special_category_data_safeguards_met",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 10(5)",
+      "x_evidence": "Safeguard record for bias detection use of special categories of personal data. Report true when none are processed."
+    },
+    {
+      "rule": "art11_1_technical_documentation_current",
+      "field": "art11_1_technical_documentation_current",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 11(1)",
+      "x_evidence": "Technical documentation version and the date it was last reconciled with the system."
+    },
+    {
+      "rule": "art11_1_annex_iv_elements_complete",
+      "field": "art11_1_annex_iv_elements_complete",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 11(1)",
+      "x_evidence": "Checklist of the Annex IV elements against the documentation."
+    },
+    {
+      "rule": "art12_1_automatic_event_logging_supported",
+      "field": "art12_1_automatic_event_logging_supported",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 12(1)",
+      "x_evidence": "System design record showing automatic recording of events over the lifetime."
+    },
+    {
+      "rule": "art12_2_logs_support_traceability_and_monitoring",
+      "field": "art12_2_logs_support_traceability_and_monitoring",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 12(2)",
+      "x_evidence": "Log schema mapped to risk identification, post-market monitoring and operation monitoring."
+    },
+    {
+      "rule": "art13_2_instructions_for_use_provided",
+      "field": "art13_2_instructions_for_use_provided",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 13(2)",
+      "x_evidence": "Instructions for use delivered to deployers, with version."
+    },
+    {
+      "rule": "art13_3_instructions_cover_required_content",
+      "field": "art13_3_instructions_cover_required_content",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 13(3)",
+      "x_evidence": "Checklist of provider contact details, capabilities and limits, human oversight measures, maintenance and log guidance."
+    },
+    {
+      "rule": "art14_1_human_oversight_interface_designed",
+      "field": "art14_1_human_oversight_interface_designed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 14(1)",
+      "x_evidence": "Design record of the oversight interface and its tooling."
+    },
+    {
+      "rule": "art14_4_overseer_can_override_and_halt",
+      "field": "art14_4_overseer_can_override_and_halt",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 14(4)",
+      "x_evidence": "Test record showing an overseer can disregard or override an output and stop the system safely."
+    },
+    {
+      "rule": "art15_3_accuracy_metrics_declared_in_instructions",
+      "field": "art15_3_accuracy_metrics_declared_in_instructions",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 15(3)",
+      "x_evidence": "Accuracy levels and metrics as printed in the instructions for use."
+    },
+    {
+      "rule": "art15_4_resilience_measures_in_place",
+      "field": "art15_4_resilience_measures_in_place",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 15(4)",
+      "x_evidence": "Fault and inconsistency resilience design, including redundancy or fail-safe behaviour."
+    },
+    {
+      "rule": "art15_5_adversarial_resistance_tested",
+      "field": "art15_5_adversarial_resistance_tested",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 15(5)",
+      "x_evidence": "Test report covering data poisoning, model poisoning, adversarial examples and confidentiality attacks."
+    },
+    {
+      "rule": "art72_1_post_market_monitoring_system_documented",
+      "field": "art72_1_post_market_monitoring_system_documented",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 72(1)",
+      "x_evidence": "Post-market monitoring procedure."
+    },
+    {
+      "rule": "art72_3_monitoring_plan_in_technical_documentation",
+      "field": "art72_3_monitoring_plan_in_technical_documentation",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Regulation (EU) 2024/1689, Article 72(3)",
+      "x_evidence": "Post-market monitoring plan included in the technical documentation."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "Each rule cites a paragraph of Regulation (EU) 2024/1689 that was read through a summarizing fetch tool. A reviewer must check each rule against the Official Journal text.",
+    "Application dates in Regulation (EU) 2024/1689 as published on 12 July 2024 are 2 August 2026 for the Regulation generally and 2 August 2027 for Article 6(1) and its corresponding obligations. Regulation (EU) 2026/1744 (the Digital Omnibus on AI), published in the Official Journal on 24 July 2026, amends Article 113 so that Chapter III Sections 1, 2 and 3 apply from 2 December 2027 for AI systems classified as high-risk under Article 6(2) and Annex III and from 2 August 2028 for those classified under Article 6(1) and Annex I. The rules of this pack are unchanged and were not checked against the amended text. Check the current consolidated text before use.",
+    "Where a rule is not applicable to a system, the evidence source reports true and records the reason."
+  ],
+  "x_pack": {
+    "status": "draft",
+    "retrieved": "2026-12-15",
+    "sources": [
+      {
+        "title": "Regulation (EU) 2024/1689 (Artificial Intelligence Act), Official Journal text on EUR-Lex",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202401689",
+        "retrieved": "2026-11-30",
+        "read": "Articles 9, 10, 11, 12, 13, 14, 15 and 72 read paragraph by paragraph through a summarizing fetch tool. The titles of Articles 17, 18, 19, 20 and 73 were read. No other article body was read. Article 113 (application dates) was read through the same tool, which returned a summary and not the exact wording."
+      },
+      {
+        "title": "Regulation (EU) 2026/1744 of the European Parliament and of the Council of 8 July 2026 amending Regulations (EU) 2024/1689, (EU) 2018/1139 and (EU) 2023/1230 as regards the simplification of the implementation of harmonised rules on artificial intelligence (Digital Omnibus on AI), Official Journal 24.7.2026",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202601744",
+        "retrieved": "2026-12-15",
+        "read": "The title, the publication date in the Official Journal, Article 1 point (40)(b), which replaces point (c) of the third paragraph of Article 113 of Regulation (EU) 2024/1689, and Article 4 on entry into force were read through a summarizing fetch tool that served a stored copy dated 2026-12-13. The tool returned a paraphrase and not the exact wording. No other provision of the amending Regulation was read, and the rules of this pack were not compared with the amended articles."
+      }
+    ],
+    "not_read": [
+      "Article 6 and Annex III (classification)",
+      "Article 16 and Article 17 bodies",
+      "Annex IV contents",
+      "Article 43 (conformity assessment)",
+      "Article 73 body",
+      "Article 26 (deployer obligations)"
+    ],
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "not_legal_advice": true
+  }
+}

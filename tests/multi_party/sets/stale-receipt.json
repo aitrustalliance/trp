@@ -1,0 +1,100 @@
+{
+  "description": "Test data. The edge receipt is eight days old and the profile allows seven.",
+  "profile": "profile.json",
+  "keys_without": null,
+  "policy": {
+    "subject": "urn:example:service:claims-assistant",
+    "now": 1793800000
+  },
+  "receipts": [
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6Ii1qd0dSNGsxdmJ5UEdHUUduWUp3TlIxT0diYTVSalFvQk1tNC1RMVFjcmsiLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjgiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0Ijoic0xzUWJMTXFrUm12dk43YlRkR1k0OEdaeGZuUl9rT29WTEtYU2dsemE1USIsImlhdCI6MTc5Mzc5NjQwMCwiaXNzIjoiaHR0cHM6Ly9yZWNlaXB0cy5jbG91ZC1wbGF0Zm9ybS5leGFtcGxlIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJyZXN1bHRfZGlnZXN0IjoiN3dKalMtQjR1dlhFWEZQRmxUa3J2SjRqUTdhTjJBMFJITmE4UzdVU1lOZyIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6ZGF0YV9yZXNpZGVuY3kiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZXJyb3JfcmF0ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpwOTVfbGF0ZW5jeV9tcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJnb29kIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6c2VydmljZTpjbGFpbXMtYXNzaXN0YW50IiwidHJwX3JlZiI6eyJkaWdlc3QiOiJJYVJMMmxSbFVYZ3AzQXYybjl6NkIxaWh2TERkUlhZRUJsSWUwUEVWUjA4IiwiaWQiOiJtdWx0aS1wYXJ0eS1vd25lciIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNiJ9.cqXBISROw25e1dpSty5EuVXX1bVHykxANTnO_EUCY4AdRDdlh1ycNuoprlROkJUPGfF7btyJDYItB-KwDJHpfg",
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6ImhJUXBkNTJLVXotcUdTTVZQS2lyM3duNGZNQ1l5X29hUERFNE1Tc2tiRXMiLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjgiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0Ijoic0xzUWJMTXFrUm12dk43YlRkR1k0OEdaeGZuUl9rT29WTEtYU2dsemE1USIsImlhdCI6MTc5Mzc5NjQwMCwiaXNzIjoidXJuOmV4YW1wbGU6cHJpdmF0ZS1jbG91ZDpvcHMiLCJraW5kIjoiZXZhbHVhdGlvbiIsIm1vZGUiOiJlbmZvcmNlZCIsInJlc3VsdF9kaWdlc3QiOiI3d0pqUy1CNHV2WEVYRlBGbFRrcnZKNGpRN2FOMkEwUkhOYThTN1VTWU5nIiwicmVzdWx0cyI6W3siY2xhdXNlIjoicnVsZTpkYXRhX3Jlc2lkZW5jeSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDplcnJvcl9yYXRlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnA5NV9sYXRlbmN5X21zIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9XSwic3RhbmRpbmciOnsiYmFuZCI6Imdvb2QiLCJyZXNwb25zZSI6ImZ1bGwiLCJyZXN1bHQiOiJtZWV0cyJ9LCJzdWIiOiJ1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnQiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6IklhUkwybFJsVVhncDNBdjJuOXo2QjFpaHZMRGRSWFlFQmxJZTBQRVZSMDgiLCJpZCI6Im11bHRpLXBhcnR5LW93bmVyIiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC42In0.axC-_Pk6RxRVVaMMX48fzZ9LrRfBU8EkQq5CiKp-hEtCU_r9TQ4VMJXiIXQPIO3dyScN4Dt8od-m5GnQsE4Big",
+    "eyJhbGciOiJFUzI1NiIsImtpZCI6IjBaZGhhS2VLdUlMUDVuRkZxQnJGX1VzT01pV1J5b2xDQ1pBbHU2c3lUdjQiLCJ0eXAiOiJ2dHIrand0In0.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjgiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0Ijoic0xzUWJMTXFrUm12dk43YlRkR1k0OEdaeGZuUl9rT29WTEtYU2dsemE1USIsImlhdCI6MTc5MzEwODgwMCwiaXNzIjoidXJuOmV4YW1wbGU6ZWRnZTpmbGVldC03Iiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJyZXN1bHRfZGlnZXN0IjoiN3dKalMtQjR1dlhFWEZQRmxUa3J2SjRqUTdhTjJBMFJITmE4UzdVU1lOZyIsInJlc3VsdHMiOlt7ImNsYXVzZSI6InJ1bGU6ZGF0YV9yZXNpZGVuY3kiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6ZXJyb3JfcmF0ZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpwOTVfbGF0ZW5jeV9tcyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifV0sInN0YW5kaW5nIjp7ImJhbmQiOiJnb29kIiwicmVzcG9uc2UiOiJmdWxsIiwicmVzdWx0IjoibWVldHMifSwic3ViIjoidXJuOmV4YW1wbGU6c2VydmljZTpjbGFpbXMtYXNzaXN0YW50IiwidHJwX3JlZiI6eyJkaWdlc3QiOiJJYVJMMmxSbFVYZ3AzQXYybjl6NkIxaWh2TERkUlhZRUJsSWUwUEVWUjA4IiwiaWQiOiJtdWx0aS1wYXJ0eS1vd25lciIsInZlcnNpb24iOiIxLjAuMCJ9LCJ2dHJfdmVyc2lvbiI6IjAuNiJ9.ogXzQjx20hEkPspVXPWN-3btYe0KedL1E9EgyAVX5CcaCnVNh1GUXK0ilxqFTPdYw69xeSm3BWg6f7if_Sg9AA"
+  ],
+  "expect": {
+    "result": "incomplete",
+    "parties": {
+      "cloud": "satisfied",
+      "private-cloud": "satisfied",
+      "edge": "stale"
+    },
+    "receipts": [
+      "accepted",
+      "accepted",
+      "stale"
+    ]
+  },
+  "output": {
+    "result": "incomplete",
+    "complete": true,
+    "consistent": true,
+    "fresh": false,
+    "profile": {
+      "id": "multi-party-owner",
+      "version": "1.0.0",
+      "digest": "IaRL2lRlUXgp3Av2n9z6B1ihvLDdRXYEBlIe0PEVR08"
+    },
+    "subject": "urn:example:service:claims-assistant",
+    "verified_at": 1793800000,
+    "max_receipt_age": 604800,
+    "parties": [
+      {
+        "party": "cloud",
+        "class": "urn:trp:class:receipt-issuer",
+        "issuers": [
+          "https://receipts.cloud-platform.example"
+        ],
+        "source": "profile",
+        "status": "satisfied",
+        "receipts": [
+          0
+        ]
+      },
+      {
+        "party": "private-cloud",
+        "class": "urn:trp:class:receipt-issuer",
+        "issuers": [
+          "urn:example:private-cloud:ops"
+        ],
+        "source": "profile",
+        "status": "satisfied",
+        "receipts": [
+          1
+        ]
+      },
+      {
+        "party": "edge",
+        "class": "urn:trp:class:receipt-issuer",
+        "issuers": [
+          "urn:example:edge:fleet-7"
+        ],
+        "source": "profile",
+        "status": "stale",
+        "receipts": []
+      }
+    ],
+    "receipts": [
+      {
+        "index": 0,
+        "iss": "https://receipts.cloud-platform.example",
+        "digest": "Rw34tGlY0uDnIDql0QaztcsW8JxuRgeJXXVqeurufOQ",
+        "status": "accepted",
+        "reason": null
+      },
+      {
+        "index": 1,
+        "iss": "urn:example:private-cloud:ops",
+        "digest": "m0q7OwzWoehHVXfTOlOYqizxE3DA59glHh9lveQQRAE",
+        "status": "accepted",
+        "reason": null
+      },
+      {
+        "index": 2,
+        "iss": "urn:example:edge:fleet-7",
+        "digest": "AeNYiuOEGtIZx-v1jEltGBfos5WNNVCsvvCNVmwqGHo",
+        "status": "stale",
+        "reason": "the receipt is 691200 seconds old, over the limit of 604800"
+      }
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+name: Publish To MCP Registry
+
+# Publishes server.json to the official MCP Registry after the Publish Release
+# workflow has put the package on PyPI. The steps follow the registry page
+# "How to Automate Publishing with GitHub Actions":
+# https://raw.githubusercontent.com/modelcontextprotocol/registry/main/docs/modelcontextprotocol-io/github-actions.mdx
+# (read 2026-12-13). The page gives the OIDC (OpenID Connect) variant, the
+# permission `id-token: write`, the pinned and Sigstore-verified mcp-publisher
+# download, `./mcp-publisher login github-oidc` and `./mcp-publisher publish`.
+# The registry authentication page states that publishing from GitHub Actions
+# through OIDC is unaffected by the limit that stops the device flow login from
+# publishing to an organization namespace:
+# https://raw.githubusercontent.com/modelcontextprotocol/registry/main/docs/modelcontextprotocol-io/authentication.mdx
+# No token or secret is stored. Unverified: the pages do not say which OIDC
+# claim the registry reads to grant the io.github.aitrustalliance namespace.
+# The first run proves it.
+#
+# The workflow_run trigger waits for every job of Publish Release, including
+# the npm job. When that workflow fails for a reason unrelated to PyPI, run
+# this workflow by hand from the Actions tab after the PyPI package exists.
+
+on:
+  workflow_run:
+    workflows: ["Publish Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-registry:
+    name: Publish server.json
+    # Run only for a release that published successfully, or for a manual run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'release')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Required for OIDC authentication
+      contents: read
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.1 # Pinned as the registry page directs. Update deliberately.
+    steps:
+      - name: Checkout the released commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read and compare versions
+        id: version
+        run: |
+          python - <<'PY'
+          import json, os, tomllib
+          server = json.load(open("server.json"))
+          project = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          versions = {server["version"], server["packages"][0]["version"], project}
+          if len(versions) != 1:
+              raise SystemExit(f"server.json and pyproject.toml disagree: {sorted(versions)}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={project}\n")
+          PY
+
+      # The registry checks the PyPI package, so wait until it is visible.
+      - name: Wait for the PyPI package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error --output /dev/null "https://pypi.org/pypi/trust-requirements-profile/${VERSION}/json"; then
+              echo "trust-requirements-profile ${VERSION} is on PyPI"
+              exit 0
+            fi
+            echo "Attempt ${attempt}: not on PyPI yet"
+            sleep 20
+          done
+          echo "trust-requirements-profile ${VERSION} did not appear on PyPI" >&2
+          exit 1
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Authenticate to MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server to MCP Registry
+        run: ./mcp-publisher publish

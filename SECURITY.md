@@ -6,16 +6,20 @@ If you discover a security vulnerability in the Trust Requirements Profile (TRP)
 specification and schema or in the reference tooling, please report it
 responsibly.
 
-**Email:** security@striv.ai
+Use GitHub private vulnerability reporting. Open the Security tab of the repository at https://github.com/aitrustalliance/trp, choose Report a vulnerability and submit the form. Only the maintainers can read the report. If that form is unavailable, open a public issue titled "Security contact request" with no technical detail, and a maintainer will reply with a private channel.
 
 Please include:
 
 - A description of the vulnerability and its potential impact.
 - Steps to reproduce or a proof of concept.
-- The affected component (spec, schema, evaluator, or test suite).
+- The affected component (spec, schema, evaluator, command line tool, adapter, or test suite).
 
-We will acknowledge receipt within 48 hours and provide an initial assessment
+The maintainers acknowledge receipt within 48 hours and provide an initial assessment
 within 5 business days.
+
+## Test Keys
+
+The private keys in `vtr/vectors/keys` and the folders under it are published test keys that MUST NOT sign real receipts. A secret scanner finding in that folder is expected and is not a vulnerability report. See `vtr/vectors/keys/README.md`.
 
 ## Scope
 
@@ -26,7 +30,7 @@ contributors.
 
 ## Disclosure
 
-We follow coordinated disclosure and ask that you do not publicly disclose a
+The project follows coordinated disclosure. Please do not publicly disclose a
 vulnerability until we have released a fix or mitigation and have had
 reasonable time to notify affected parties.
 
@@ -34,8 +38,8 @@ reasonable time to notify affected parties.
 
 | Version | Supported |
 |---------|-----------|
-| 0.7.x   | Yes       |
-| < 0.7   | No        |
+| 0.8.x   | Yes       |
+| < 0.8   | No        |
 
 Until 1.0, the next draft revision addresses all reported issues. The support
 window from 1.0 onward is set out in

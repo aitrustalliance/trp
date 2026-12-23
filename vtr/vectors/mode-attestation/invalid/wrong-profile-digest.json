@@ -1,0 +1,38 @@
+{
+  "description": "Test data. The attestation covers another profile digest.",
+  "receipt": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoieVIxRFd6Wk15NS1jU05nVm51V28xTnJYU0huWVV4RGlfSFBQbFRSd2NzYyIsInR5cCI6InZ0citqd3QifQ.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC44LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5MzcwMDAwMCwiaXNzIjoiaHR0cHM6Ly9nYXRlLmV4YW1wbGUuY29tIiwia2luZCI6ImV2YWx1YXRpb24iLCJtb2RlIjoiZW5mb3JjZWQiLCJtb2RlX2F0dGVzdGF0aW9uIjp7Imp3cyI6ImV5SmhiR2NpT2lKRlpESTFOVEU1SWl3aWEybGtJam9pTWtoUllsbFVWRTVzVDFwd09XNHROVXR2T1RkT1FYZG5OMDk0YXpkU2VTMWllVUptWldGeFNVWkZaeUlzSW5SNWNDSTZJblowY2kxdGIyUmxMV0YwZEdWemRHRjBhVzl1SzJwM2RDSjkuZXlKbGJtWnZjbU5sYldWdWRGOXdiMmx1ZENJNkluVnlianBsZUdGdGNHeGxPbVZ1Wm05eVkyVnRaVzUwTFhCdmFXNTBPbWRoZEdVdE1ERWlMQ0psZUhBaU9qRTNPVE0zT0RZME1EQXNJbWx6Y3lJNkltaDBkSEJ6T2k4dllYVmthWFJ2Y2k1bGVHRnRjR3hsTG05eVp5SXNJbTFsZEdodlpDSTZJbUYxWkdsMElpd2liVzlrWlNJNkltVnVabTl5WTJWa0lpd2libUptSWpveE56a3pOakV6TmpBd0xDSndjbTltYVd4bGN5STZXeUpTYkdSZmFsaEllbFZhUzNWdVVIVjVUM28wZGpacVozUkliRzlqWTJaa2VrSjJWMjV5TW5scGExQnJJbDBzSW5KbFkyVnBjSFJmYVhOemRXVnlJam9pYUhSMGNITTZMeTluWVhSbExtVjRZVzF3YkdVdVkyOXRJaXdpZG5SeVgzWmxjbk5wYjI0aU9pSXdMamNpZlEuRnZyX24tMGZwQ1ZmbGZ3ajZGVUFrX2tEZExIMk5qYndUZjlpUnY0cUNsVlZ6cnlwY0pxSU5WVlF2ZXBYajJRX29zZ3Z2WHVVcnJlMGRSQXpxMlRXQ3cifSwicmVzdWx0X2RpZ2VzdCI6Il84SjF6aEc2UXVmMjJKTU9xcW5WR2NkYUM5VHdVWnVnMlg0Z0FGZFo3Q2siLCJyZXN1bHRzIjpbeyJjbGF1c2UiOiJydWxlOmNyaXRpY2FsX2RhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6ZXN0b3BfYWN0aXZlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpodW1hbl9pbl9leGNsdXNpb25fem9uZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6c2FmZXR5X2NlcnRpZmljYXRpb25fZXhwaXJlZCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpkYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDptb2RlbF9jb25maWRlbmNlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnJvYm90X3NwZWVkX21tX3MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dGVtcGVyYXR1cmVfQyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp2aWJyYXRpb25fcm1zX2ciLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoiZ29vZCIsInJlc3BvbnNlIjoiZnVsbCIsInJlc3VsdCI6Im1lZXRzIn0sInN1YiI6InVybjpleGFtcGxlOmNlbGw6MDEiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6InRJZ1NRM08zeEdEUG9Mb2U4d3lHckwwZEFRbjdXalRjT3lZTkpMQUF2dnciLCJpZCI6Im1hbnVmYWN0dXJpbmctc2FmZXR5IiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC43In0.S8STF1EoKC3wqV9ctoEY6h6sTH9kWsh-sAl_Htxx22MoRAiqkfm5zTGy-dfw4Pol92qTc8ar4VrjH3v87XNWAg",
+  "jwks": {
+    "keys": [
+      {
+        "crv": "Ed25519",
+        "kty": "OKP",
+        "x": "o8hFAbT7vxs2Ao_Y2fPcKiIcIQM-65X8rMuo7skI_AI",
+        "kid": "yR1DWzZMy5-cSNgVnuWo1NrXSHnYUxDi_HPPlTRwcsc",
+        "alg": "Ed25519",
+        "use": "sig"
+      }
+    ]
+  },
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": true,
+  "options": {
+    "now": 1793703600,
+    "require_attested_mode": true,
+    "attesters": {
+      "https://auditor.example.org": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "YAc0cAU46b3o7Vd1-7L6z40-1uz8LwngZDXij2EkJfA",
+            "kid": "2HQbYTTNlOZp9n-5Ko97NAwg7Oxk7Ry-byBfeaqIFEg",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      }
+    }
+  },
+  "expect": "the enforced mode is unattested (the mode attestation does not cover the profile of the receipt)"
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Striv AI, Inc.
+# Copyright 2026 The TRP Authors
 # SPDX-License-Identifier: Apache-2.0
 """Draft. Checks the WAG binding test vectors in docs/drafts/wag/vectors against the reference check.
 

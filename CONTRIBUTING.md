@@ -20,7 +20,7 @@ Your profile carries its own author, version, license and taxonomy, so your work
 
 ### Issues And Questions
 
-Open a [GitHub Issue](../../issues) to report a problem with the spec or ask a question, including feature requests. Tag your issue with the appropriate label if one exists.
+Open a [GitHub Issue](../../issues) to report a problem with the spec or ask a question, including feature requests. Report a security vulnerability privately as [SECURITY.md](SECURITY.md) describes.
 
 ### Spec Changes
 
@@ -29,6 +29,20 @@ For changes to the specification itself (`spec/trp-spec.md`) or the schema (`sch
 ### Extension Keys
 
 A module intended for wide use registers its top-level `x_` key by pull request to `extensions/registry.json`. Keys that use a URI namespace you control need no registration. See [extensions/README.md](extensions/README.md).
+
+### Code
+
+Reference tools live in `tools/`, adapters in `adapters/`, receipt code in `vtr/tools/` and starter packs in `packs/`. Python code supports Python 3.10 and later, and CI runs the pure Python suites on 3.10, 3.11, 3.12 and 3.13. The cross-evaluator check and the Node.js receipt checks also need Node.js 18 or later. A new source file starts with the license header that the files beside it carry.
+
+Run these before a pull request, and see [tests/README.md](tests/README.md) for every suite.
+
+```bash
+pip install jsonschema cryptography build
+python tests/run_conformance.py
+python tests/cli_check.py
+python tests/vtr_check.py
+python tests/release_hygiene_check.py
+```
 
 ### Documentation
 
