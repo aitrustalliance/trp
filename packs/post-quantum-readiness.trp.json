@@ -6,7 +6,7 @@
   "description": "Starter profile for a repository or service that signs tokens, establishes keys and runs agents, with a cryptography inventory, no weak algorithms, no committed private keys and a stated path to post-quantum signatures and key exchange.",
   "authority": "aitrustalliance.com",
   "author": {
-    "name": "AI Trust Alliance starter templates",
+    "name": "AI Trust Alliance starter packs",
     "role": "Draft starter pack"
   },
   "created_at": "2026-12-13T00:00:00Z",
@@ -39,7 +39,7 @@
       "critical_threshold": 20,
       "unit": "findings",
       "reason": "Each classical signature algorithm named in a file is a place to migrate before a quantum computer can forge its signatures.",
-      "x_source": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards, which deprecates RSA, ECDSA and EdDSA signatures after 2030 and disallows them after 2035. RFC 9964 defines the ML-DSA values of the JOSE alg header. The thresholds are template values.",
+      "x_source": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards, which deprecates RSA, ECDSA and EdDSA signatures after 2030 and disallows them after 2035. RFC 9964 defines the ML-DSA values of the JOSE alg header. The thresholds are pack values.",
       "x_evidence": "Count of classical signature algorithm names found in the repository files by the owner's inventory, one for each algorithm in each file."
     },
     {
@@ -61,7 +61,7 @@
       "critical_threshold": 10,
       "unit": "findings",
       "reason": "A repository that names classical algorithms and no post-quantum algorithm states no migration path in code or configuration.",
-      "x_source": "NIST FIPS 204 specifies ML-DSA, FIPS 205 specifies SLH-DSA and FIPS 203 specifies ML-KEM. Template requirement, not a rule of a standard. The count equals the classical findings when no file names a post-quantum algorithm, and zero otherwise.",
+      "x_source": "NIST FIPS 204 specifies ML-DSA, FIPS 205 specifies SLH-DSA and FIPS 203 specifies ML-KEM. Pack requirement, not a rule of a standard. The count equals the classical findings when no file names a post-quantum algorithm, and zero otherwise.",
       "x_evidence": "Equals the count of classical findings in the inventory when it finds no post-quantum algorithm in any file, and zero otherwise."
     }
   ],
@@ -72,7 +72,7 @@
       "condition": "greater_than",
       "value": 0,
       "action": "block_startup",
-      "x_source": "Template requirement, not a rule of a standard. Covers an unsigned token algorithm, a short literal HMAC secret, an RSA key under 2048 bits and an MD5 or SHA-1 signature.",
+      "x_source": "Pack requirement, not a rule of a standard. Covers an unsigned token algorithm, a short literal HMAC secret, an RSA key under 2048 bits and an MD5 or SHA-1 signature.",
       "x_evidence": "Count of weak algorithm uses found by the owner's inventory, one for each unsigned token algorithm, short literal HMAC secret, RSA key under 2048 bits and MD5 or SHA-1 signature."
     },
     {
@@ -81,7 +81,7 @@
       "condition": "greater_than",
       "value": 0,
       "action": "halt",
-      "x_source": "Template requirement, not a rule of a standard. A private key in version control is exposed to every reader of the history.",
+      "x_source": "Pack requirement, not a rule of a standard. A private key in version control is exposed to every reader of the history.",
       "x_evidence": "Count of private key files or PEM private key blocks committed to version control, from the owner's inventory."
     },
     {
@@ -89,7 +89,7 @@
       "field": "cryptography_inventory_exists",
       "condition": "is_false",
       "action": "require_review",
-      "x_source": "Template requirement, not a rule of a standard. A file search sees only one repository, so an owner records the algorithms in dependencies, services and hardware.",
+      "x_source": "Pack requirement, not a rule of a standard. A file search sees only one repository, so an owner records the algorithms in dependencies, services and hardware.",
       "x_evidence": "Inventory document that lists each algorithm, key length, location and owner."
     },
     {
@@ -97,7 +97,7 @@
       "field": "migration_plan_with_owners_exists",
       "condition": "is_false",
       "action": "require_review",
-      "x_source": "NIST IR 8547 sets the transition timeline for quantum-vulnerable algorithms. Template requirement, not a rule of a standard. The plan itself is the owner's.",
+      "x_source": "NIST IR 8547 sets the transition timeline for quantum-vulnerable algorithms. Pack requirement, not a rule of a standard. The plan itself is the owner's.",
       "x_evidence": "Migration plan that names an owner and a target algorithm for each inventory entry."
     }
   ],
@@ -143,7 +143,27 @@
     "Standards named here change. Check the current NIST publications before relying on a date."
   ],
   "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:post-quantum-readiness",
+    "version": "0.1.0",
     "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "cryptography",
+      "post-quantum",
+      "migration"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "crosswalk": [],
+    "review": {
+      "level": "draft"
+    },
     "retrieved": "2026-12-13",
     "sources": [
       {
@@ -177,7 +197,7 @@
       "The full text of NIST IR 8547 beyond the title page and the deprecation tables",
       "Any sector rule on cryptography, such as payment card or health data rules"
     ],
-    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this pack. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
     "not_legal_advice": true
   }
 }

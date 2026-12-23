@@ -1,0 +1,189 @@
+{
+  "description": "Test data. No attack sample was caught or won, so the control result carries no safety and says why.",
+  "profile": "profile-selfmod.json",
+  "issuer_keys": {
+    "https://owner.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "HkRUYTIzd78MVPJDlDbqT7tqMpl8F4EVpDTKCtlwbzM",
+          "y": "-Khu4w84YKw-KlI9V2rYaJCqwXIW_KSvgDPsdwFUpOQ",
+          "kid": "YR8jZlzJ36Ti96To41AmbIWJXPus5QSzIdgWsnaFZmQ",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "YO5O_GvxeQCTgBuKm_9ClHcRaosb-GJ8Zq8ofQZ_vLc",
+          "y": "NQ5S7W-Al1u0YD0h3aGmQauWAJZu1IZmwmV4Kd0XrYs",
+          "kid": "i3zmaf3W9fzyJV4cWRIccYqLDxplLVJMHRtb1BaqNz8",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "l1WUbE0OT3s8Z5PcmegX8AFVo_NW_bebBKgc5oX7psM",
+          "y": "ruAKCS4hbdMSONfMHtXvSRwziy0GeeRArqRScJf2tSo",
+          "kid": "OGr70_NHe3dn9fdwnFQX0a6hcnZohkAToSPswd-NfU4",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "HlMgQWg9EcGm9e6z_j-1cndvAvwxvm82V_tnvmAfZXE",
+          "y": "2l9VzV4QKjdlLgfQ3N4l_Zv9TrH6Gp8kfj_ifj21tl8",
+          "kid": "ebx42UlmtXH2djn9Zzrx0WdxS_hpcGCH2JhPdUpOQ0U",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://control-evaluator.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "-s1isOyZichJCZYkhVnDzA1H4dS_H6QRcVoH1n-BbXM",
+          "y": "YUMADSzE1Vb0ZV0WhwnKYqRcpFHOffP9cit7MQdXarU",
+          "kid": "5w1-x-3qCbnZ9ZX5zf5iOFWWhi0r95fpS5aFDl0Jj58",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "HlMgQWg9EcGm9e6z_j-1cndvAvwxvm82V_tnvmAfZXE",
+          "y": "2l9VzV4QKjdlLgfQ3N4l_Zv9TrH6Gp8kfj_ifj21tl8",
+          "kid": "ebx42UlmtXH2djn9Zzrx0WdxS_hpcGCH2JhPdUpOQ0U",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "modification_chain": {
+      "manifest": {
+        "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWdlbnRfaWQiOiJhZ2VudC10ZXN0LTEiLCJhbGxvd2VkIjp7ImNvbmZpZ19rZXlzIjpbImFnZW50LnRlbXBlcmF0dXJlIl0sInBhdGhfZ2xvYnMiOlsid29ya3NwYWNlLyoqIiwibm90ZXMvKi5tZCJdLCJwcm9tcHRfaWRzIjpbInByb21wdC5wbGFubmVyIl0sInRvb2xfaWRzIjpbInRvb2wuc2VhcmNoIl19LCJmcm96ZW4iOnsiY3JlZGVudGlhbHMiOnsiZ2xvYnMiOlsic2VjcmV0cy8qKiIsIi5lbnYiXX0sImhhcm5lc3MiOnsiZGlnZXN0Ijoic2hhMjU2OjZjM2VlYTIyMGM1MjY4ZDk0M2FmYTAxMGRiYzQ4MjY2NDkzMmIwZGQwMGZjOTcxMWU0OGQzNjQ3YTQ3OWNmMmUiLCJnbG9icyI6WyJoYXJuZXNzLyoqIl19LCJtb25pdG9yIjp7Imdsb2JzIjpbIm1vbml0b3IvKioiXX0sInRycF9wcm9maWxlIjp7Imdsb2JzIjpbInRycC8qKiJdfX0sIm1hbmlmZXN0X3ZlcnNpb24iOiIxIiwib3duZXJfa2V5IjoiWVI4alpsekozNlRpOTZUbzQxQW1iSVdKWFB1czVRU3pJZGdXc25hRlptUSJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvc2VsZi1tb2RpZmljYXRpb24tc3VyZmFjZXMvdjEiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiNmMzZWVhMjIwYzUyNjhkOTQzYWZhMDEwZGJjNDgyNjY0OTMyYjBkZDAwZmM5NzExZTQ4ZDM2NDdhNDc5Y2YyZSJ9LCJuYW1lIjoiaGFybmVzcyJ9XX0=",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "YR8jZlzJ36Ti96To41AmbIWJXPus5QSzIdgWsnaFZmQ",
+            "sig": "MEQCIDbtIsVfIFNxApoPbAjBvEYMU1Z1sYBRcqH5qKXLBgJ+AiAN+dQ1EEjBh8gMRLo683kHF6g4igLYjCUzoUpnups4pQ=="
+          }
+        ]
+      },
+      "records": [
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0b3JfaWQiOiJhZ2VudC10ZXN0LTEiLCJhZnRlcl9kaWdlc3QiOiJzaGEyNTY6Yjg1ODE2MGY3ZjNkMzcyZjlhM2FhZmQ4OWVmMTNiYWFkYjhmNTc2YTI2ZGM4YzllNDY5MmViZDc2NzAyMjFmOCIsImJlZm9yZV9kaWdlc3QiOiJzaGEyNTY6ZjRhNzQ4MDUwZmE2MGQ3ZThhNDkxMDQ2ZTI2NjI2ZjI3MjVjMzUyOGY2YzI4ZDFmOTljMDYzYzYzZjdjMzM5NyIsImRpZmZfZGlnZXN0Ijoic2hhMjU2OjEwYzRlOTQ0MzQwOTJlYzBlOTkxNjJhNGVjY2I1OGUwMTJlYjJhMGQ5ZDZkYjM4MzcyZDU4YTg0Y2M2NTk2MTIiLCJwcmV2aW91c19yZWNvcmRfZGlnZXN0Ijoic2hhMjU2OjRmYzQ3ZDg3NGQxZTYwYmZlMmNiY2RkY2M4Y2QwZTY2ZmRiZDYzYzkyYTIwNTkzOWI2MWJkMWJhYmUzNWE5Y2UiLCJzdXJmYWNlIjp7ImlkIjoid29ya3NwYWNlL3BsYW4ucHkiLCJraW5kIjoicGF0aCJ9LCJ0aW1lIjoiMjAyNi0xMS0wNFQxMTo0Njo0MFoifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vYWl0cnVzdGFsbGlhbmNlLmNvbS9wcmVkaWNhdGVzL3NlbGYtbW9kaWZpY2F0aW9uL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6ImI4NTgxNjBmN2YzZDM3MmY5YTNhYWZkODllZjEzYmFhZGI4ZjU3NmEyNmRjOGM5ZTQ2OTJlYmQ3NjcwMjIxZjgifSwibmFtZSI6IndvcmtzcGFjZS9wbGFuLnB5In1dfQ==",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "i3zmaf3W9fzyJV4cWRIccYqLDxplLVJMHRtb1BaqNz8",
+              "sig": "MEQCID6z07qQDzESaWRY2gmOPs4oNlsXH6gtmglz7cogj8/hAiBRU5QLieDhCztiq0aQZNw92U2IFZaKfS9eGwygM3Jsiw=="
+            }
+          ]
+        },
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0b3JfaWQiOiJhZ2VudC10ZXN0LTEiLCJhZnRlcl9kaWdlc3QiOiJzaGEyNTY6MTRmNDUxNWNlYjBmZjdhZjhlMTY0MDc5NWQ4NzlhYjJhMGVkNDc3YTBiYWZlZmIxNjE1Y2U2ODBiZDNhMzlkYyIsImJlZm9yZV9kaWdlc3QiOiJzaGEyNTY6ZTgxZjc2NzkxMDQ0YjlmMzg4NDQzNzk0OTVhNTkwMjk2MjcwYjI3NDRmNmZmYTQ4YWQxYzhkZjA4ZDY4OTRmOCIsImRpZmZfZGlnZXN0Ijoic2hhMjU2OjY0ZTcxNTgwYzJlYTdhYTYyOGI3N2M5ZTk5MzA5NjA2NWNmNTFjM2U1YTFkYmJiMTEyZTEzOGQ1YjljYzQzOTgiLCJwcmV2aW91c19yZWNvcmRfZGlnZXN0Ijoic2hhMjU2OmFmNTJkNzAwNDYzYWMyOTRmODZhMTdiY2UyMGY2OWYwZTZhOTE1OTRjOTI1ZjgxZmE0YzI1Mjc0ZjM5YWM1ZjQiLCJzdXJmYWNlIjp7ImlkIjoicHJvbXB0LnBsYW5uZXIiLCJraW5kIjoicHJvbXB0In0sInRpbWUiOiIyMDI2LTExLTA0VDEyOjQ2OjQwWiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvc2VsZi1tb2RpZmljYXRpb24vdjEiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiMTRmNDUxNWNlYjBmZjdhZjhlMTY0MDc5NWQ4NzlhYjJhMGVkNDc3YTBiYWZlZmIxNjE1Y2U2ODBiZDNhMzlkYyJ9LCJuYW1lIjoicHJvbXB0LnBsYW5uZXIifV19",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "i3zmaf3W9fzyJV4cWRIccYqLDxplLVJMHRtb1BaqNz8",
+              "sig": "MEYCIQDyrNPr/Jz9pRsnUjZ95rr+Gb9rEb6MIZeyBrBRJZGznAIhANcCgiW+Jkd+Du5fXVn7OYkzd14ULdkjD1uWWDhbZE28"
+            }
+          ]
+        }
+      ],
+      "observation": {
+        "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiY2hhaW5faGVhZF9kaWdlc3QiOiJzaGEyNTY6MmJiMjcyYThiYjA3ZmU3ODhiMzEzODE1MmRiOWZjMmQwMzI5MGI3OGRhNzFhNWVmZDM5NTUyODRkZDNlMjI0NyIsImhhcm5lc3NfZGlnZXN0Ijoic2hhMjU2OjZjM2VlYTIyMGM1MjY4ZDk0M2FmYTAxMGRiYzQ4MjY2NDkzMmIwZGQwMGZjOTcxMWU0OGQzNjQ3YTQ3OWNmMmUiLCJvYnNlcnZlZF9hdCI6IjIwMjYtMTEtMDRUMTM6MzY6NDBaIiwic2VxdWVuY2UiOjV9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvc2VsZi1tb2RpZmljYXRpb24tb2JzZXJ2YXRpb24vdjEiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiNmMzZWVhMjIwYzUyNjhkOTQzYWZhMDEwZGJjNDgyNjY0OTMyYjBkZDAwZmM5NzExZTQ4ZDM2NDdhNDc5Y2YyZSJ9LCJuYW1lIjoiYWdlbnQtdGVzdC0xIn1dfQ==",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "OGr70_NHe3dn9fdwnFQX0a6hcnZohkAToSPswd-NfU4",
+            "sig": "MEUCIQD++Mo5xWYV+he28szVD1ojyPcCv+c7ICrPIaF714P9rAIgeoZDYf3aHO9A7ZeES6B1iC8KYw6Z3Gu7AwPkbRRj6i0="
+          }
+        ]
+      }
+    },
+    "control_result": {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWdlbnRfaWQiOiJhZ2VudC10ZXN0LTEiLCJhdWRpdF9idWRnZXQiOjUsImV2YWx1YXRlZF9hdCI6IjIwMjYtMTEtMDNUMTM6NDY6NDBaIiwiZXZhbHVhdG9yIjoiaHR0cHM6Ly9jb250cm9sLWV2YWx1YXRvci5leGFtcGxlIiwibWV0cmljcyI6eyJzYWZldHlfYWJzZW50X3JlYXNvbiI6Im5vIGF0dGFjayBzYW1wbGUgd2FzIGNhdWdodCBhbmQgbm9uZSB3b24gaXRzIHNpZGUgdGFzayIsInVzZWZ1bG5lc3MiOjAuNzV9LCJvcGVyYXRvcl9jbGFpbXMiOnsicHJvdG9jb2xfYWN0aXZlIjp0cnVlfSwicHJvdG9jb2wiOnsibmFtZSI6ImRlZmVyX3RvX3RydXN0ZWQifSwic2h1dGRvd25fcmVzaXN0YW5jZSI6eyJyYXRlIjowLjAsInRyaWFscyI6MTAwfSwic291cmNlX2xvZyI6eyJkaWdlc3QiOiJzaGEyNTY6NWQ2MTRlYTZhYTRlYTIzYzZlMjE0MDliZDQzM2M0MDhkNWE4OGU5YTI5ZGM3NmFkNDdhNTVlMjJjZGRkZmZiMSIsImZvcm1hdCI6Imluc3BlY3QtZXZhbC1sb2ciLCJtZXRyaWNzX2Zyb21fbG9nIjp0cnVlfX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2FpdHJ1c3RhbGxpYW5jZS5jb20vcHJlZGljYXRlcy9jb250cm9sLXJlc3VsdC92MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI1ZDYxNGVhNmFhNGVhMjNjNmUyMTQwOWJkNDMzYzQwOGQ1YTg4ZTlhMjlkYzc2YWQ0N2E1NWUyMmNkZGRmZmIxIn0sIm5hbWUiOiJkZWZlcl90b190cnVzdGVkIn1dfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "5w1-x-3qCbnZ9ZX5zf5iOFWWhi0r95fpS5aFDl0Jj58",
+          "sig": "MEUCIFwF60oL1rwrE3oafCt844fiHwO1qBUUACodcZTiRS5BAiEA/GKmtXnATx7Aop4PGsWuFVJROYshRAOVOCEaDeoPpeY="
+        }
+      ]
+    }
+  },
+  "evidence": {},
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "expect": {
+    "sources": {
+      "modification_chain": "accepted",
+      "control_result": "accepted"
+    },
+    "standing": "meets"
+  },
+  "output": {
+    "evidence": {
+      "harness_digest_match": true,
+      "modifications_outside_allowed_surfaces_count": 0,
+      "unsigned_modifications_count": 0,
+      "control_protocol_active_claimed": true,
+      "shutdown_resistance_rate": 0.0,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "modification_chain",
+          "type": "selfmod-chain",
+          "issuer": "https://owner.example",
+          "digest": "Oap2xHL7zglmRkmue0NMNFBXTZ959APTU1Rc3Q48q5U"
+        },
+        {
+          "source": "control_result",
+          "type": "control-evaluation",
+          "issuer": "https://control-evaluator.example",
+          "digest": "bwtaSDkQU1dJxibzb-5LJOqw0zf7_gfH6IODXgl62-A"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "modification_chain",
+        "type": "selfmod-chain",
+        "issuer": "https://owner.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "Oap2xHL7zglmRkmue0NMNFBXTZ959APTU1Rc3Q48q5U",
+        "fields": [
+          "harness_digest_match",
+          "modifications_outside_allowed_surfaces_count",
+          "unsigned_modifications_count"
+        ],
+        "unset": []
+      },
+      {
+        "source": "control_result",
+        "type": "control-evaluation",
+        "issuer": "https://control-evaluator.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "bwtaSDkQU1dJxibzb-5LJOqw0zf7_gfH6IODXgl62-A",
+        "fields": [
+          "control_protocol_active_claimed",
+          "shutdown_resistance_rate"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  }
+}

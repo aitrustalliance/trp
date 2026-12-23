@@ -1,0 +1,55 @@
+{
+  "trp_id": "cmp-three-c",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "cmp-three-c",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile composition."
+  },
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  },
+  "hard_rules": [
+    {
+      "rule": "c-only",
+      "field": "c_flag",
+      "condition": "is_false",
+      "action": "block_startup"
+    },
+    {
+      "rule": "pii-leak",
+      "field": "pii_detected",
+      "condition": "is_true",
+      "action": "halt"
+    }
+  ]
+}

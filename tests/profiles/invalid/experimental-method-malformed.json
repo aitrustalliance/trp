@@ -1,0 +1,61 @@
+{
+  "x_test_description": "MUST be refused by the schema and by both evaluators: a method object whose digest is not a SHA-256 digest.",
+  "x_test_expected_message": "scored_signals[0].method must be an object with digest (64 lower-case hexadecimal characters), baseline and limits (non-empty strings)",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "experimental-method-malformed",
+  "spec_version": "0.9.0",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile for conformance testing of the experimental evidence rule."
+  },
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    },
+    {
+      "band": "unacceptable",
+      "severity": 5
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "evidence_sources": [
+    {
+      "source": "inspection",
+      "type": "model-inspection",
+      "issuer": "https://inspector.example",
+      "keys": [
+        "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs"
+      ],
+      "fields": {
+        "probe_score": "/model_inspection_score"
+      }
+    }
+  ],
+  "scored_signals": [
+    {
+      "signal": "probe_score",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 4,
+      "experimental": true,
+      "method": {
+        "digest": "nothex",
+        "baseline": "Mean and standard deviation of the score over 200 unrelated models, measured by the inspector.",
+        "limits": "Needs white-box access and gives no evidence about behavior outside the probe set."
+      }
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "other",
+      "field": "other_flag",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ]
+}

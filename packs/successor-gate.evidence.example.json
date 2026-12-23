@@ -1,0 +1,10 @@
+{
+  "lineage_chain_verified": true,
+  "lineage_parent_digest_match": true,
+  "run_manifest_signed": true,
+  "human_approvals_count": 2,
+  "evaluation_harness_digest_match": true,
+  "capability_ai_rnd_score": 0.2,
+  "capability_replication_score": 0.1,
+  "capability_cyber_score": 0.15
+}

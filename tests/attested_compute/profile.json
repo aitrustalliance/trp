@@ -1,0 +1,167 @@
+{
+  "trp_id": "attested-compute-vectors",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Attested Compute Vectors (Test Data)",
+  "description": "Test data. The attested-compute pack with the keys and reference values of the test vectors.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "attested-compute"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that an attested CPU environment and attested GPUs answered one nonce for a named workload, so a claim about the hardware and software state does not rest on the operator's word alone. L3 does not prove that the CPU environment and the GPUs are in one machine.",
+    "boundary": "One workload and the attested hardware and software that answered the nonce during the period the attestation covers.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "How much compute the workload used, which attestation does not prove",
+      "Whether the code that ran is free of defects or hidden behavior",
+      "Hardware that no attestation service or verifier supports",
+      "Level 4, hardware metered usage, for which no verifier exists in this version"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "assurance_level",
+      "weight": 100,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 1,
+      "unit": "level",
+      "reason": "A lower level means fewer parts of the claim rest on hardware and more rest on the operator.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Assurance levels L1 to L4 of Section 17.1 of the specification.",
+      "x_evidence": "A number from 1 to 3 that the verifier computes from the sources that passed every check. A value the evidence provider writes is removed."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "gpu_attestation_required",
+      "field": "gpu_attestation_verified",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. GPU attestation result of NVIDIA nvtrust, claims confirmed in guest_tools/attestation_sdk.",
+      "x_evidence": "True when an evidence source of type gpu-attestation passed every check. A missing value makes the rule inconclusive and the assessment incomplete."
+    },
+    {
+      "rule": "cpu_tee_attestation_required",
+      "field": "cpu_tee_attestation_verified",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Entity Attestation Token of RFC 9711 from a CPU trusted execution environment.",
+      "x_evidence": "True when an evidence source of type tee-attestation passed every check, including the measurements against the reference values the profile lists."
+    },
+    {
+      "rule": "nonce_bound_across_tee_and_gpu",
+      "field": "nonce_bound_across_tee_and_gpu",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. One nonce that the relying party issues binds the CPU token and the GPU token to one challenge.",
+      "x_evidence": "True when both tokens passed every check and carry the nonce of the relying party. False when both objects were supplied and one of them failed."
+    },
+    {
+      "rule": "confidential_compute_mode_required",
+      "field": "confidential_compute_mode_on",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Confidential computing mode of the GPU.",
+      "x_evidence": "True when the GPU token states the mode for every GPU, through the claim the source entry names in x_cc_mode_claim. NVIDIA documents no such claim in the files that were read, so a profile that does not name one leaves this rule inconclusive."
+    },
+    {
+      "rule": "assurance_level_minimum",
+      "field": "assurance_level",
+      "condition": "less_than",
+      "value": 3,
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Minimum assurance level, Section 17.1 of the specification.",
+      "x_evidence": "The level the verifier computed. The owner changes the value to the minimum a workload needs. Level 4 has no verifier in this version."
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "meets",
+    "source_requirement": "Advice for the owner. The relying party issues one nonce for each attestation request and passes it to the verifier as the nonce input. The attestation service and the CPU token issuer must differ from the workload operator in organization and in keys.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "evidence_sources": [
+    {
+      "source": "gpu_attestation",
+      "type": "gpu-attestation",
+      "issuer": "https://nras.attestation.nvidia.com",
+      "keys": [
+        "voqlK36Om-iBetYsugNta4F41rP7Pr1OWtl83OSmG-o"
+      ],
+      "fields": {
+        "gpu_attestation_verified": "/gpu_attestation_verified",
+        "confidential_compute_mode_on": "/confidential_compute_mode_on"
+      },
+      "max_age": 600,
+      "x_assurance_level": 3,
+      "x_cc_mode_claim": "x-test-cc-mode-on"
+    },
+    {
+      "source": "cpu_tee_attestation",
+      "type": "tee-attestation",
+      "issuer": "https://tee-verifier.example",
+      "keys": [
+        "OLdFvRtRAZ3h05OGqzI23srFi2SDGuqXC8AxedP5y8s",
+        "bNgEuPZsawX0-iiz29c94w8m21kch3ZKRVwBaAaHF9I"
+      ],
+      "fields": {
+        "cpu_tee_attestation_verified": "/cpu_tee_attestation_verified",
+        "nonce_bound_across_tee_and_gpu": "/derived/nonce_bound_across_tee_and_gpu",
+        "assurance_level": "/derived/assurance_level"
+      },
+      "max_age": 600,
+      "x_assurance_level": 2,
+      "x_reference_values": {
+        "launch_digest": [
+          "97dacfbe0159a817fb873688f0d43859c33a7ceed104ae60805605f05b94f6a0100695ba130f63a69bfa5e8288384ce6"
+        ],
+        "kernel_cmdline_digest": [
+          "8c229acd8bbcbe3c665199732eca88324e3347e70e422bcda3626308134cf18d01b323c4346b941f526fdf8bbaf18f19"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "Test data. Every token is self-generated and no GPU was available."
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ]
+}

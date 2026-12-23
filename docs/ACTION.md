@@ -23,7 +23,7 @@ The action reads files from the checkout and needs only `contents: read`.
 
 ## Workflow Example
 
-Copy this file to `.github/workflows/trp-verify.yml`. Replace `v0.8.0` with a published release tag of `aitrustalliance/trp`.
+Copy this file to `.github/workflows/trp-verify.yml`. Replace `v0.9.0` with a published release tag of `aitrustalliance/trp`.
 
 ```yaml
 name: TRP Verify
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: aitrustalliance/trp@v0.8.0
+      - uses: aitrustalliance/trp@v0.9.0
         with:
           profile: trp/profile.json
           evidence: trp/evidence.json

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/trp/0.9/action-approval.schema.json",
+  "title": "Action Approval Predicate, Version 1",
+  "description": "The predicate of an in-toto Statement v1 of predicate type https://aitrustalliance.com/predicates/action-approval/v1, signed in a DSSE envelope by a key that the entry lists in approver_keys. The statement has one subject named actor, a hash sign and the sequence of the approved record, whose sha256 digest is the SHA-256, in lowercase hexadecimal, of the RFC 8785 form of the record predicate without its approval member. The envelope is the value of the approval member of that record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "approver",
+    "approved_at"
+  ],
+  "properties": {
+    "approver": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "The RFC 7638 thumbprint of the key that signed the approval."
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the approver gave the approval. A time after the executed_at of the record makes the approval void."
+    }
+  }
+}

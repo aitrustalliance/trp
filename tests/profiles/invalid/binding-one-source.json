@@ -1,0 +1,33 @@
+{
+  "x_test_description": "MUST fail schema validation and both evaluators: not_all_equal names one source.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "binding-one-source",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "hard_rules": [
+    {
+      "rule": "r",
+      "condition": "not_all_equal",
+      "sources": [
+        {
+          "source": "a",
+          "path": "/x"
+        }
+      ],
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  }
+}

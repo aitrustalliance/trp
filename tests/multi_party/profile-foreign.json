@@ -86,7 +86,7 @@
       "type": "scitt-signed-statement",
       "issuer": "https://registry.example",
       "keys": [
-        "iO6oQBZ0Wfr1LbZSmRMlQJGsc9thTzfkHpbqKVm_Vag"
+        "wIepqqt1lR6Zs7FDLuXkbThUQqlSRvHRwHzG9wGTZdk"
       ],
       "fields": {
         "data_residency_satisfied": "/residency/satisfied"
@@ -95,7 +95,7 @@
       "transparency": {
         "issuer": "https://transparency.example",
         "keys": [
-          "tgGw5IV2hN_wkyLiWTwrYfXW2VnU6ny2-f0fm7AmtVY"
+          "qCX81uQl2j8iziSKwFiJhiR4PGjQ4fHXfgi4Gl3duS8"
         ]
       }
     },
@@ -104,7 +104,7 @@
       "type": "in-toto-svr",
       "issuer": "https://verifier.example/policy-engine/v1",
       "keys": [
-        "RuxnQMACYOJo18fpKko9sDEDgktTkncXEhR8Ysyr4lw"
+        "wmHntzsOpOwopBCttENFVerlKNjZZFvynFvYB-pjiMc"
       ],
       "fields": {
         "security_review_passed": "property:EXAMPLE_SECURITY_REVIEW_PASSED"
@@ -116,7 +116,7 @@
       "type": "vaara-receipt",
       "issuer": "urn:example:vaara-gate",
       "keys": [
-        "IdSeRsP1RtNSouYFH2vlqUJyslW3RogQXWONP7e-I40"
+        "iNAik3IMUfoMZaufmBMG5hELL0yE-KmgO0gicXKdW5c"
       ],
       "fields": {
         "gate_decision": "/decisionDerived/decision"
@@ -127,7 +127,7 @@
       "type": "acta-receipt",
       "issuer": "example:issuer:mcp-proxy",
       "keys": [
-        "F-AT_4-LJ7shKYWpwQU2PIAyXW6suXe0FcuqZY9O07Y"
+        "2tsQG0dGAitIlIm6rXBi5pf55ENiYDDgj2ABZKNeY-I"
       ],
       "fields": {
         "mcp_decision": "/decision"
@@ -138,7 +138,7 @@
       "type": "gaip-act-receipt",
       "issuer": "example-act-log",
       "keys": [
-        "P36w_bpQTBSA_PylncDcVrymVWQH52yczFhQNbb7icc"
+        "Brmy8W-YJQdT2jXBmrTElOGGo7vfHzlp6wVwl8HWXFk"
       ],
       "fields": {
         "act_kind": "/kind"

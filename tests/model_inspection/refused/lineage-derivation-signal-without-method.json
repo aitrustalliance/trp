@@ -1,0 +1,133 @@
+{
+  "trp_id": "lineage-derivation-test",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Lineage Derivation (Test Data)",
+  "description": "Test data. A lineage profile whose scored signal reads the weight fingerprint score from the derivation evidence.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance test vectors",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "scope": {
+    "subject_type": "model",
+    "intended_use": "Test data for the derivation evidence of the lineage source.",
+    "boundary": "One model.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Whether a derivation measurement is valid"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "lineage_derivation_weight_fingerprint",
+      "weight": 1,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 0.8,
+      "critical_threshold": 0.5,
+      "unit": "similarity",
+      "on_missing": "ignore",
+      "experimental": true,
+      "reason": "Test data. A low weight space similarity between parent and child."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "lineage_chain_verified",
+      "field": "lineage_chain_verified",
+      "condition": "is_false",
+      "action": "halt"
+    },
+    {
+      "rule": "weights_digest_signed",
+      "condition": "not_all_equal",
+      "action": "halt",
+      "sources": [
+        {
+          "source": "weights",
+          "path": "/weights_root_digest_sha256"
+        },
+        {
+          "source": "lineage",
+          "path": "/loaded_weights_root_digest_sha256"
+        }
+      ]
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "meets",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "evidence_sources": [
+    {
+      "source": "lineage",
+      "type": "lineage-record",
+      "issuer": "https://operator.example",
+      "keys": [
+        "UqeftHV7GyksPAJR3MnePR__jfBjmWlbton1KTSyA1Y"
+      ],
+      "fields": {
+        "lineage_chain_verified": "/lineage_chain_verified",
+        "loaded_weights_root_digest_sha256": "/loaded_weights_root_digest_sha256",
+        "lineage_derivation_weight_fingerprint": "/lineage_derivation_scores/weight_fingerprint"
+      },
+      "lineage": {
+        "root_digest": "bf3c68801df595d95b03bb49b45e14532b355bb9de42c442bf5423a8faf93acb",
+        "approvers": [],
+        "harness_digests": [
+          "ecaed126acd3daf95bd9366043571c65a1325ae1ef70083b00e0cf476f4424a9"
+        ]
+      }
+    },
+    {
+      "source": "weights",
+      "type": "model-signing",
+      "issuer": "https://publisher.example",
+      "keys": [
+        "n0TdptLe4snUAcU9g5wBH_yVHn8jxqR1WBOP4J2A6mA"
+      ],
+      "fields": {
+        "weights_root_digest_sha256": "/subject/0/digest/sha256"
+      }
+    }
+  ],
+  "notes": [
+    "Test data. Every record is self-generated."
+  ],
+  "x_test_description": "Test data. MUST be refused by both evaluators. A scored signal that reads a lineage derivation field and has no method.",
+  "x_test_expected_message": "scored_signals[0] is experimental and needs a method object with digest, baseline and limits"
+}

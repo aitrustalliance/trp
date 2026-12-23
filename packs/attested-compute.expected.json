@@ -1,0 +1,15 @@
+{
+  "evidence": "attested-compute.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "gpu_attestation_required": "satisfied",
+    "cpu_tee_attestation_required": "satisfied",
+    "nonce_bound_across_tee_and_gpu": "satisfied",
+    "confidential_compute_mode_required": "satisfied",
+    "assurance_level_minimum": "satisfied"
+  },
+  "signals": {
+    "assurance_level": "ok"
+  }
+}

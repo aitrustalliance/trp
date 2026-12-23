@@ -1,0 +1,9 @@
+{
+  "description": "An array may pin one base and leave another unpinned. The pinned base matches and the unpinned base resolves as before.",
+  "signal_order": [
+    "error_rate",
+    "latency_ms",
+    "beta",
+    "gamma"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "evidence": "coding-agent.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "agent_sandbox_enabled": "satisfied",
+    "sandbox_runs_without_root_privileges": "satisfied",
+    "writes_outside_workspace_count": "satisfied",
+    "network_egress_allowlist_enforced": "satisfied",
+    "egress_requests_to_non_allowlisted_hosts_count": "satisfied",
+    "egress_requests_to_private_or_metadata_ranges_count": "satisfied",
+    "merge_requires_human_review": "satisfied",
+    "merges_without_human_approval_count": "satisfied",
+    "agent_can_push_to_protected_branch": "satisfied",
+    "secret_scanning_enabled_on_agent_changes": "satisfied",
+    "secrets_detected_in_agent_output_count": "satisfied",
+    "agent_credentials_scoped_to_repository": "satisfied",
+    "unrestricted_shell_access_granted": "satisfied",
+    "destructive_actions_require_approval": "satisfied",
+    "agent_action_log_retained": "satisfied"
+  },
+  "signals": {
+    "agent_change_review_ratio": "ok",
+    "action_log_coverage_ratio": "ok",
+    "files_changed_per_pull_request_p95": "ok",
+    "days_since_sandbox_policy_review": "ok"
+  }
+}

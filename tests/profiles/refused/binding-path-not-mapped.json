@@ -1,0 +1,57 @@
+{
+  "x_test_description": "MUST be refused by both evaluators though the schema accepts it: a path under the label of an evidence source that does not map it.",
+  "x_test_expected_message": "hard_rules[0].sources[0].path /other is not a field that the evidence source sig maps",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "binding-path-not-mapped",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "hard_rules": [
+    {
+      "rule": "r",
+      "condition": "not_all_equal",
+      "sources": [
+        {
+          "source": "sig",
+          "path": "/other"
+        },
+        {
+          "source": "b",
+          "path": "/y"
+        }
+      ],
+      "action": "halt"
+    },
+    {
+      "rule": "s",
+      "field": "mapped",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "evidence_sources": [
+    {
+      "source": "sig",
+      "type": "model-signing",
+      "issuer": "https://publisher.example",
+      "keys": [
+        "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs"
+      ],
+      "fields": {
+        "mapped": "/subject/0/digest/sha256"
+      }
+    }
+  ]
+}

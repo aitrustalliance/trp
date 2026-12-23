@@ -29,7 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "conformance"
-SPEC_VERSION = "0.8"
+SPEC_VERSION = "0.9"
 HARNESS_VERSION = 1
 TIMEOUT_SECONDS = 120
 

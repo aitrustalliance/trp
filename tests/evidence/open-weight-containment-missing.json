@@ -1,0 +1,24 @@
+{
+  "_test_description": "The runtime reported no containment facts. Four rules are inconclusive and the assessment is incomplete, which the profile maps to its worst band.",
+  "_profile": "packs/open-weight-deployment.trp.json",
+  "_expected_standing": "does_not_meet",
+  "_expected_response": "suspended",
+  "_expected_hard_override": false,
+  "_expected_inconclusive_rules": [
+    "network_egress_blocked",
+    "output_policy_enforced",
+    "resource_limits_enforced",
+    "tool_allowlist_enforced"
+  ],
+  "weights_root_digest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "evaluated_weights_root_digest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "safety_evaluation_passed": true,
+  "behavior_evaluation_passed": true,
+  "backdoor_scan_passed": true,
+  "tool_calls_outside_allowlist_count": 0,
+  "behavior_drift_score": 0.03,
+  "policy_anomaly_count": 1,
+  "monitoring_window_age_hours": 6,
+  "evaluation_age_days": 12,
+  "loaded_weights_root_digest_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

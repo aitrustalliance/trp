@@ -1,0 +1,30 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json",
+  "x_test_description": "Each entry of an extends array is an object with trp_id and version.",
+  "x_test_expected_message": "extends[0] must be an object",
+  "trp_id": "extends-not-object",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Should be rejected."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "ok",
+      "severity": 0
+    }
+  ],
+  "extends": [
+    "some-base"
+  ]
+}

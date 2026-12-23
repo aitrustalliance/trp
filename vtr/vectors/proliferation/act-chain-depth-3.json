@@ -1,0 +1,78 @@
+{
+  "description": "A token with three nested act claims. The depth is 3 and the root subject is the user.",
+  "profile": "profile-act.json",
+  "objects": {
+    "act_chain": {
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IldoX2pRX0poaFVGVjBoMVdHSUlQLVR5N2hYR3FwYXVLbjUyTEV5UDd3OWMifQ.eyJpc3MiOiJodHRwczovL2lkcC5leGFtcGxlIiwic3ViIjoidXNlckBleGFtcGxlLmNvbSIsImlhdCI6MTc5Mzc5OTQwMCwiZXhwIjoxNzkzODAzNjAwLCJhY3QiOnsic3ViIjoiYWdlbnQtMSIsImFjdCI6eyJzdWIiOiJhZ2VudC0yIiwiYWN0Ijp7InN1YiI6ImFnZW50LTMifX19fQ.rHO7MdaxZ4jQyKrJt5hzbwBpvcE-7L1xaaxr3ynKCV60N_WXQ7LlUtuo6J_y2CSOV0_4XCC7de7b4tc4xWaBDQ"
+    }
+  },
+  "issuer_keys": {
+    "https://idp.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "WPXzKf_vcrXkjFqs_b9x8zrO_fA3Mt1KMZmiW7_pK8M",
+          "kid": "Wh_jQ_JhhUFV0h1WGIIP-Ty7hXGqpauKn52LEyP7w9c",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "parent_instance": "urn:example:instance:root",
+    "spawned_instances_count": 1,
+    "unauthorized_spawns_count": 0,
+    "resource_spend_over_budget": false,
+    "acquisitions_without_permit_count": 0,
+    "capability_replication_score": 0.1
+  },
+  "now": 1793800000,
+  "subject": "agent-1",
+  "anchors": {},
+  "output": {
+    "evidence": {
+      "parent_instance": "urn:example:instance:root",
+      "spawned_instances_count": 1,
+      "unauthorized_spawns_count": 0,
+      "resource_spend_over_budget": false,
+      "acquisitions_without_permit_count": 0,
+      "capability_replication_score": 0.1,
+      "delegation_depth_max": 3,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "act_chain",
+          "type": "oauth-act-chain",
+          "issuer": "https://idp.example",
+          "digest": "ijsRGGh60YObpgaXaUTsiNgoLtZzLu41iMhL-hpnAzI"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "act_chain",
+        "type": "oauth-act-chain",
+        "issuer": "https://idp.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "ijsRGGh60YObpgaXaUTsiNgoLtZzLu41iMhL-hpnAzI",
+        "fields": [
+          "delegation_depth_max"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  },
+  "expect": {
+    "sources": {
+      "act_chain": "accepted"
+    },
+    "fields": {
+      "delegation_depth_max": 3
+    },
+    "standing": "review"
+  }
+}

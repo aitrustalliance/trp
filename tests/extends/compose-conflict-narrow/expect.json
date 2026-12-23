@@ -1,0 +1,4 @@
+{
+  "description": "A child entry that includes only one of the conflicting definitions does not resolve the conflict.",
+  "error": "cmp-region-child@1.0.0 declares hard rule region, which is not at least as strict as the definition in base cmp-region-b@1.0.0"
+}

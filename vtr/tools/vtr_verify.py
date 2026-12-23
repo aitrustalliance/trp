@@ -25,6 +25,14 @@
         a receipt set (TRP Section 16.2), with the admission statements of a trust anchor chain and the delegation
         grants of a delegation chain (TRP Section 16.3), each a JSON array of compact JWS
 
+    python vtr/tools/vtr_verify.py receipt.jws --jwks jwks.json --profile trp.json --halt halt.json
+        a profile that declares a halt feed (halt) refuses a receipt issued at or after an effective halt notice in scope with the
+        reason `halted`, and refuses every receipt it cannot prove the feed state for. halt.json is a JSON object with feed and liveness
+        (compact JWS), quiescence (an array of them), keys (each halt issuer mapped to its key set), key_status and expected_descendants.
+        --expected-descendants FILE adds the expected descendants of the relying party, a JSON object from each root authorization id to a list of
+        instance ids. The halt declaration of the profile can carry the same member.
+        The command then prints a second line, halt: and the feed state in RFC 8785 canonical form.
+
 Relying party options, each off unless given. --now sets the verifier's time in Unix seconds, --max-age and --clock-skew
 bound a receipt's age, --require-nonce and --expect-nonce ask for a nonce, --key-status names a signed key status list,
 --tsa-cert (repeatable) names a trusted time-stamping authority certificate and --require-timestamp asks for a time stamp,
@@ -102,7 +110,13 @@ def set_options(argv):
     ap.add_argument("--require-pq", action="store_true", help="refuse a receipt with no valid ML-DSA signature")
     add_attestation_options(ap)
     ap.add_argument("--nonce-store", metavar="PATH", help="file of the replay store, refuses a receipt it already recorded")
+    ap.add_argument("--halt", metavar="FILE", help="JSON object with the halt feed, liveness token and quiescence certificates")
+    ap.add_argument("--expected-descendants", metavar="FILE",
+                    help="JSON object that maps each root authorization id to the instance ids the relying party expects under it")
     return ap.parse_args(argv)
+
+
+HALT_NEEDS_PROFILE = "error: --halt needs --profile, because only a profile that declares halt applies a halt feed"
 
 
 def run_set(a):
@@ -131,7 +145,9 @@ def run_set(a):
         mode_attestations=vtr.trp.load_json(a.mode_attestations) if a.mode_attestations else policy.get("mode_attestations"),
         nonce_store=vtr.FileNonceStore(a.nonce_store, clock_skew=a.clock_skew if a.clock_skew is not None else
                                        policy.get("clock_skew") if policy.get("clock_skew") is not None else vtr.DEFAULT_CLOCK_SKEW)
-        if a.nonce_store else None)
+        if a.nonce_store else None,
+        halt=vtr.merge_expected_descendants(vtr.trp.load_json(a.halt) if a.halt else policy.get("halt"),
+                                            vtr.trp.load_json(a.expected_descendants) if a.expected_descendants else None))
 
 
 def main_set(argv):
@@ -169,9 +185,15 @@ def main():
     ap.add_argument("--transparency-keys", metavar="FILE", help="the JSON Web Key Set of the trusted SCITT transparency services")
     add_attestation_options(ap)
     ap.add_argument("--nonce-store", metavar="PATH", help="file of the replay store, needs --max-age, refuses a receipt it already recorded")
+    ap.add_argument("--halt", metavar="FILE", help="JSON object with the halt feed, liveness token and quiescence certificates")
+    ap.add_argument("--expected-descendants", metavar="FILE",
+                    help="JSON object that maps each root authorization id to the instance ids the relying party expects under it")
     a = ap.parse_args()
     if a.nonce_store and a.max_age is None:
         print(f"error: {vtr.NONCE_STORE_NEEDS_AGE}", file=sys.stderr)
+        return 2
+    if (a.halt or a.expected_descendants) and not a.profile:
+        print(HALT_NEEDS_PROFILE if a.halt else HALT_NEEDS_PROFILE.replace("--halt", "--expected-descendants"), file=sys.stderr)
         return 2
     read = lambda p: vtr.trp.load_json(p) if p else None  # noqa: E731  strict UTF-8, no NaN or Infinity
     raw = Path(a.receipt).read_bytes()
@@ -187,6 +209,7 @@ def main():
         kw["clock_skew"] = a.clock_skew
     if a.nonce_store:
         kw["nonce_store"] = vtr.FileNonceStore(a.nonce_store, clock_skew=kw.get("clock_skew", vtr.DEFAULT_CLOCK_SKEW))
+    kw["halt"] = vtr.merge_expected_descendants(read(a.halt), read(a.expected_descendants))
     # A COSE_Sign1 file is either the bytes, which start with the tag byte 0xd2, or their base64url text.
     receipt = raw if raw[:1] == b"\xd2" else json.loads(text) if text.startswith("{") else text
     ok, reason = vtr.verify_any(receipt, read(a.jwks), **kw)
@@ -194,6 +217,9 @@ def main():
         print(f"error: {reason}", file=sys.stderr)
         return 3
     print(reason)
+    state = vtr._halt().receipt_report(receipt, read(a.jwks), profile, kw["halt"], a.now, a.allow_eddsa) if profile else None
+    if state is not None:
+        print("halt: " + vtr.canonical(state))
     return 0 if ok else 1
 
 

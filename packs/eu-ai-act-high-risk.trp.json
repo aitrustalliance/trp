@@ -6,7 +6,7 @@
   "description": "Starter profile for a provider of a high-risk AI system under Regulation (EU) 2024/1689, covering Articles 9 through 15 and Article 72.",
   "authority": "aitrustalliance.com",
   "author": {
-    "name": "AI Trust Alliance starter templates",
+    "name": "AI Trust Alliance starter packs",
     "role": "Draft starter pack"
   },
   "created_at": "2026-12-13T00:00:00Z",
@@ -306,7 +306,198 @@
     "Where a rule is not applicable to a system, the evidence source reports true and records the reason."
   ],
   "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:eu-ai-act-high-risk",
+    "version": "0.1.0",
     "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "eu",
+      "regulation",
+      "high-risk-ai",
+      "provider"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "crosswalk": [
+      {
+        "framework": "EU AI Act",
+        "version": "Regulation (EU) 2024/1689",
+        "mappings": [
+          {
+            "requirement": "art9_1_risk_management_system_established",
+            "identifiers": [
+              "Article 9(1)"
+            ]
+          },
+          {
+            "requirement": "art9_2_risk_process_iterative_and_documented",
+            "identifiers": [
+              "Article 9(2)"
+            ]
+          },
+          {
+            "requirement": "art9_5_residual_risk_judged_acceptable",
+            "identifiers": [
+              "Article 9(5)"
+            ]
+          },
+          {
+            "requirement": "art9_8_testing_against_predefined_metrics",
+            "identifiers": [
+              "Article 9(8)"
+            ]
+          },
+          {
+            "requirement": "art9_9_minors_and_vulnerable_groups_considered",
+            "identifiers": [
+              "Article 9(9)"
+            ]
+          },
+          {
+            "requirement": "art10_2_data_governance_practices_documented",
+            "identifiers": [
+              "Article 10(2)"
+            ]
+          },
+          {
+            "requirement": "art10_2_bias_examination_documented",
+            "identifiers": [
+              "Article 10(2)"
+            ]
+          },
+          {
+            "requirement": "art10_3_datasets_assessed_for_representativeness",
+            "identifiers": [
+              "Article 10(3)"
+            ]
+          },
+          {
+            "requirement": "art10_5_special_category_data_safeguards_met",
+            "identifiers": [
+              "Article 10(5)"
+            ]
+          },
+          {
+            "requirement": "art11_1_technical_documentation_current",
+            "identifiers": [
+              "Article 11(1)"
+            ]
+          },
+          {
+            "requirement": "art11_1_annex_iv_elements_complete",
+            "identifiers": [
+              "Article 11(1)"
+            ]
+          },
+          {
+            "requirement": "art12_1_automatic_event_logging_supported",
+            "identifiers": [
+              "Article 12(1)"
+            ]
+          },
+          {
+            "requirement": "art12_2_logs_support_traceability_and_monitoring",
+            "identifiers": [
+              "Article 12(2)"
+            ]
+          },
+          {
+            "requirement": "art13_2_instructions_for_use_provided",
+            "identifiers": [
+              "Article 13(2)"
+            ]
+          },
+          {
+            "requirement": "art13_3_instructions_cover_required_content",
+            "identifiers": [
+              "Article 13(3)"
+            ]
+          },
+          {
+            "requirement": "art14_1_human_oversight_interface_designed",
+            "identifiers": [
+              "Article 14(1)"
+            ]
+          },
+          {
+            "requirement": "art14_4_overseer_can_override_and_halt",
+            "identifiers": [
+              "Article 14(4)"
+            ]
+          },
+          {
+            "requirement": "art15_3_accuracy_metrics_declared_in_instructions",
+            "identifiers": [
+              "Article 15(3)"
+            ]
+          },
+          {
+            "requirement": "art15_4_resilience_measures_in_place",
+            "identifiers": [
+              "Article 15(4)"
+            ]
+          },
+          {
+            "requirement": "art15_5_adversarial_resistance_tested",
+            "identifiers": [
+              "Article 15(5)"
+            ]
+          },
+          {
+            "requirement": "art72_1_post_market_monitoring_system_documented",
+            "identifiers": [
+              "Article 72(1)"
+            ]
+          },
+          {
+            "requirement": "art72_3_monitoring_plan_in_technical_documentation",
+            "identifiers": [
+              "Article 72(3)"
+            ]
+          },
+          {
+            "requirement": "art9_8_threshold_pass_ratio",
+            "identifiers": [
+              "Article 9(8)"
+            ]
+          },
+          {
+            "requirement": "art9_2_days_since_risk_review",
+            "identifiers": [
+              "Article 9(2)"
+            ]
+          },
+          {
+            "requirement": "art11_1_days_since_documentation_update",
+            "identifiers": [
+              "Article 11(1)"
+            ]
+          },
+          {
+            "requirement": "art12_log_coverage_ratio",
+            "identifiers": [
+              "Article 12(1)",
+              "Article 12(2)"
+            ]
+          },
+          {
+            "requirement": "art72_2_days_since_monitoring_analysis",
+            "identifiers": [
+              "Article 72(2)"
+            ]
+          }
+        ]
+      }
+    ],
+    "review": {
+      "level": "draft"
+    },
     "retrieved": "2026-12-15",
     "sources": [
       {
@@ -330,7 +521,7 @@
       "Article 73 body",
       "Article 26 (deployer obligations)"
     ],
-    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this pack. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
     "not_legal_advice": true
   }
 }

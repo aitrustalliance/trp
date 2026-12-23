@@ -1,0 +1,23 @@
+{
+  "description": "Two bases define the same identifiers with comparable definitions. The stricter definition wins whatever the order of the bases. Signals take lower thresholds when higher is unsafe, and higher thresholds when lower is unsafe. A not_equals rule on a value includes an equals rule on any other value, so the not_equals rule wins.",
+  "signals": {
+    "latency_ms": {
+      "warning_threshold": 150,
+      "critical_threshold": 400,
+      "on_missing": "critical"
+    },
+    "coverage": {
+      "warning_threshold": 0.9,
+      "critical_threshold": 0.6
+    }
+  },
+  "rules": {
+    "error-rate": {
+      "value": 0.02
+    },
+    "tier": {
+      "condition": "not_equals",
+      "action": "block_startup"
+    }
+  }
+}

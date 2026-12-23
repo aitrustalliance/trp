@@ -1,0 +1,13 @@
+{
+  "_test_description": "The runtime object has no loaded_digest, and the two present digests are equal. The rule is inconclusive.",
+  "_profile": "evidence-binding-triple.json",
+  "_expected_standing": "does_not_meet",
+  "_expected_response": "suspended",
+  "_expected_hard_override": false,
+  "_expected_inconclusive_rules": [
+    "digest-binding"
+  ],
+  "signed_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evaluated_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "runtime": {}
+}

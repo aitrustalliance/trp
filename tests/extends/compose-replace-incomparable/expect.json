@@ -1,0 +1,8 @@
+{
+  "description": "A child entry that inspects another field cannot be compared with the base entry. The replacement is accepted because the base entry is not final.",
+  "rules": {
+    "error-rate": {
+      "field": "error_ratio"
+    }
+  }
+}

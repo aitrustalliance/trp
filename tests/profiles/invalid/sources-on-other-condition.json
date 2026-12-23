@@ -1,0 +1,38 @@
+{
+  "x_test_description": "MUST fail schema validation and both evaluators: sources on a condition other than not_all_equal.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "sources-on-other-condition",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile containing only required fields for conformance testing."
+  },
+  "hard_rules": [
+    {
+      "rule": "r",
+      "field": "x",
+      "condition": "is_true",
+      "sources": [
+        {
+          "source": "a",
+          "path": "/x"
+        },
+        {
+          "source": "b",
+          "path": "/y"
+        }
+      ],
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  }
+}

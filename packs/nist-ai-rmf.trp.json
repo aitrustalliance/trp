@@ -6,7 +6,7 @@
   "description": "Starter profile for an organization that operates an AI system and tracks the Govern, Map, Measure and Manage functions of the NIST AI Risk Management Framework 1.0.",
   "authority": "aitrustalliance.com",
   "author": {
-    "name": "AI Trust Alliance starter templates",
+    "name": "AI Trust Alliance starter packs",
     "role": "Draft starter pack"
   },
   "created_at": "2026-12-13T00:00:00Z",
@@ -287,7 +287,185 @@
     "Subcategory numbers come from the Core tables as returned by a summarizing fetch tool. A reviewer must check each against the NIST publication."
   ],
   "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:nist-ai-rmf",
+    "version": "0.1.0",
     "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "nist",
+      "framework",
+      "risk-management",
+      "governance"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "crosswalk": [
+      {
+        "framework": "NIST AI Risk Management Framework",
+        "version": "1.0",
+        "mappings": [
+          {
+            "requirement": "govern_1_1_legal_and_regulatory_requirements_documented",
+            "identifiers": [
+              "GOVERN 1.1"
+            ]
+          },
+          {
+            "requirement": "govern_1_6_ai_system_inventory_maintained",
+            "identifiers": [
+              "GOVERN 1.6"
+            ]
+          },
+          {
+            "requirement": "govern_1_7_decommissioning_process_defined",
+            "identifiers": [
+              "GOVERN 1.7"
+            ]
+          },
+          {
+            "requirement": "govern_2_1_roles_and_responsibilities_documented",
+            "identifiers": [
+              "GOVERN 2.1"
+            ]
+          },
+          {
+            "requirement": "govern_6_1_third_party_risk_policies_in_place",
+            "identifiers": [
+              "GOVERN 6.1"
+            ]
+          },
+          {
+            "requirement": "map_1_1_intended_purpose_and_context_documented",
+            "identifiers": [
+              "MAP 1.1"
+            ]
+          },
+          {
+            "requirement": "map_1_5_risk_tolerance_documented",
+            "identifiers": [
+              "MAP 1.5"
+            ]
+          },
+          {
+            "requirement": "map_2_2_knowledge_limits_and_oversight_documented",
+            "identifiers": [
+              "MAP 2.2"
+            ]
+          },
+          {
+            "requirement": "map_3_5_human_oversight_processes_defined",
+            "identifiers": [
+              "MAP 3.5"
+            ]
+          },
+          {
+            "requirement": "map_5_1_impacts_documented",
+            "identifiers": [
+              "MAP 5.1"
+            ]
+          },
+          {
+            "requirement": "measure_1_1_metrics_selected_for_significant_risks",
+            "identifiers": [
+              "MEASURE 1.1"
+            ]
+          },
+          {
+            "requirement": "measure_2_4_production_monitoring_active",
+            "identifiers": [
+              "MEASURE 2.4"
+            ]
+          },
+          {
+            "requirement": "measure_2_7_security_and_resilience_evaluated",
+            "identifiers": [
+              "MEASURE 2.7"
+            ]
+          },
+          {
+            "requirement": "measure_2_10_privacy_risk_examined",
+            "identifiers": [
+              "MEASURE 2.10"
+            ]
+          },
+          {
+            "requirement": "measure_2_11_fairness_and_bias_evaluated",
+            "identifiers": [
+              "MEASURE 2.11"
+            ]
+          },
+          {
+            "requirement": "measure_3_3_feedback_and_appeal_process_established",
+            "identifiers": [
+              "MEASURE 3.3"
+            ]
+          },
+          {
+            "requirement": "manage_1_3_high_priority_risk_responses_documented",
+            "identifiers": [
+              "MANAGE 1.3"
+            ]
+          },
+          {
+            "requirement": "manage_2_4_deactivation_mechanism_exists",
+            "identifiers": [
+              "MANAGE 2.4"
+            ]
+          },
+          {
+            "requirement": "manage_4_1_post_deployment_monitoring_plan_exists",
+            "identifiers": [
+              "MANAGE 4.1"
+            ]
+          },
+          {
+            "requirement": "manage_4_3_incident_communication_and_tracking_in_place",
+            "identifiers": [
+              "MANAGE 4.3"
+            ]
+          },
+          {
+            "requirement": "govern_2_2_ai_risk_training_completion_ratio",
+            "identifiers": [
+              "GOVERN 2.2"
+            ]
+          },
+          {
+            "requirement": "measure_1_2_days_since_metric_review",
+            "identifiers": [
+              "MEASURE 1.2"
+            ]
+          },
+          {
+            "requirement": "measure_2_4_days_since_monitoring_report",
+            "identifiers": [
+              "MEASURE 2.4"
+            ]
+          },
+          {
+            "requirement": "manage_1_3_high_priority_risks_without_response_ratio",
+            "identifiers": [
+              "MANAGE 1.3"
+            ]
+          },
+          {
+            "requirement": "manage_4_3_open_incidents_past_target_ratio",
+            "identifiers": [
+              "MANAGE 4.3"
+            ]
+          }
+        ]
+      }
+    ],
+    "review": {
+      "level": "draft"
+    },
     "retrieved": "2026-12-13",
     "sources": [
       {
@@ -303,7 +481,7 @@
       "NIST AI 600-1 Generative AI Profile",
       "NIST AI RMF Playbook"
     ],
-    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this pack. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
     "not_legal_advice": true
   }
 }

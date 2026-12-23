@@ -1,0 +1,53 @@
+{
+  "description": "Test data, self-generated, no hardware. The GPU token is signed by a key that the key set holds and the source does not list.",
+  "objects": {
+    "cpu_tee_attestation": {
+      "kind": "text",
+      "value": "eyJhbGciOiJFUzI1NiIsImtpZCI6Ik9MZEZ2UnRSQVozaDA1T0dxekkyM3NyRmkyU0RHdXFYQzhBeGVkUDV5OHMiLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQtc2luY2UtYm9vdCIsImVhdF9ub25jZSI6IjQxYjBkMDE1YTVhYjYxZmNkNjgyMTI0N2M2N2M3NmU5ZjRjYmQzYmY1OTVkODEzY2Y5OWNkZGE3YWQ5N2I4OWMiLCJleHAiOjE3OTczMDM1NDAsImlhdCI6MTc5NzI5OTk0MCwiaXNzIjoiaHR0cHM6Ly90ZWUtdmVyaWZpZXIuZXhhbXBsZSIsIm5iZiI6MTc5NzI5OTgyMCwidHJwX21lYXN1cmVtZW50cyI6eyJrZXJuZWxfY21kbGluZV9kaWdlc3QiOiI4YzIyOWFjZDhiYmNiZTNjNjY1MTk5NzMyZWNhODgzMjRlMzM0N2U3MGU0MjJiY2RhMzYyNjMwODEzNGNmMThkMDFiMzIzYzQzNDZiOTQxZjUyNmZkZjhiYmFmMThmMTkiLCJsYXVuY2hfZGlnZXN0IjoiOTdkYWNmYmUwMTU5YTgxN2ZiODczNjg4ZjBkNDM4NTljMzNhN2NlZWQxMDRhZTYwODA1NjA1ZjA1Yjk0ZjZhMDEwMDY5NWJhMTMwZjYzYTY5YmZhNWU4Mjg4Mzg0Y2U2In19.-ixTEL8CaofkyHnLQKnmO6wQVyK2dUDY5tl4T3E4zwNL9UW-i_cIuEV5Y5rSrYuro22kCA4NIngpVQgdtpQgaQ"
+    },
+    "gpu_attestation": {
+      "kind": "json",
+      "value": [
+        [
+          "JWT",
+          "eyJhbGciOiJFUzM4NCIsImtpZCI6IjQ2UjNhM0dMMXdxTkF3bmRndXEzeUhybnJiOHZ1cmhzMmxUZFdmb2RDbjQiLCJ0eXAiOiJKV1QifQ.eyJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJpYXQiOjE3OTcyOTk5NDAsImlzcyI6Imh0dHBzOi8vbnJhcy5hdHRlc3RhdGlvbi5udmlkaWEuY29tIiwianRpIjoidGVzdC1vdmVyYWxsIiwibmJmIjoxNzk3Mjk5ODIwLCJzdWIiOiJOVklESUEtUExBVEZPUk0tQVRURVNUQVRJT04iLCJzdWJtb2RzIjp7IkdQVS0wIjpbIkRJR0VTVCIsWyJTSEEtMjU2IiwiZDgyMTJlMWQyMTkyNzJlNTc0N2QwMjhmMjUzMjc0YTQ4ZjRhYmFlOGM2N2RhMDUwYjk3Y2FiNWRkNzU5NjBlNCJdXSwiR1BVLTEiOlsiRElHRVNUIixbIlNIQS0yNTYiLCI0M2Q1OGQ5NWViZTQyZmU3YTdhODFlOWEyM2Q0YmJlYzFiOWMxZmI0NjBiYzg3YjA0MzUwZmIwZTdhMzhjMTgwIl1dfSwieC1udmlkaWEtb3ZlcmFsbC1hdHQtcmVzdWx0Ijp0cnVlLCJ4LW52aWRpYS12ZXIiOiIzLjAifQ.Bj7k2Af51UEAG403noIU2IvEcVgTWJfQ6Wmd8UELIcK7COUI5cl11ajt0lA4jt7UFtxQoI2aQJ3dSK4dZdfLYF9VKYmqvb7_FLFw_BmvNm6ERJEUKJZsPkIPRrn1cixC"
+        ],
+        {
+          "GPU-0": "eyJhbGciOiJFUzM4NCIsImtpZCI6IjQ2UjNhM0dMMXdxTkF3bmRndXEzeUhybnJiOHZ1cmhzMmxUZFdmb2RDbjQiLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQiLCJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJod21vZGVsIjoiR0gxMDAgQTAxIEdTUCBCUk9NIiwiaWF0IjoxNzk3Mjk5OTQwLCJpc3MiOiJodHRwczovL25yYXMuYXR0ZXN0YXRpb24ubnZpZGlhLmNvbSIsImp0aSI6InRlc3QtR1BVLTAiLCJtZWFzcmVzIjoic3VjY2VzcyIsIm5iZiI6MTc5NzI5OTgyMCwib2VtaWQiOiI1NzAzIiwic2VjYm9vdCI6dHJ1ZSwidWVpZCI6IjQ5MDQ1NzQwNTk5OTA0Njg1NDk3MzY3MTU3NTYzMDg1MzYyMTU0Nzc5NDU5MTA2NCIsIngtbnZpZGlhLWdwdS1hcmNoLWNoZWNrIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LW5vbmNlLW1hdGNoIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LXBhcnNlZCI6dHJ1ZSwieC1udmlkaWEtZ3B1LWF0dGVzdGF0aW9uLXJlcG9ydC1zaWduYXR1cmUtdmVyaWZpZWQiOnRydWUsIngtdGVzdC1jYy1tb2RlLW9uIjp0cnVlfQ.ktpqCNlHttTn9lJlXhcjs1CwfGBTEJSEbTyAlp-8qG0t7rgt4bMnsvsDwYoJPa9zrQDN2BXD3-lw6yI_VJtkfEOMKV6rtBfPJkX2WSf8Dx4lffMlLd8IFEJr-xpBMrFW",
+          "GPU-1": "eyJhbGciOiJFUzM4NCIsImtpZCI6IjQ2UjNhM0dMMXdxTkF3bmRndXEzeUhybnJiOHZ1cmhzMmxUZFdmb2RDbjQiLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQiLCJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJod21vZGVsIjoiR0gxMDAgQTAxIEdTUCBCUk9NIiwiaWF0IjoxNzk3Mjk5OTQwLCJpc3MiOiJodHRwczovL25yYXMuYXR0ZXN0YXRpb24ubnZpZGlhLmNvbSIsImp0aSI6InRlc3QtR1BVLTEiLCJtZWFzcmVzIjoic3VjY2VzcyIsIm5iZiI6MTc5NzI5OTgyMCwib2VtaWQiOiI1NzAzIiwic2VjYm9vdCI6dHJ1ZSwidWVpZCI6IjQ5MDQ1NzQwNTk5OTA0Njg1NDk3MzY3MTU3NTYzMDg1MzYyMTU0Nzc5NDU5MTA2NCIsIngtbnZpZGlhLWdwdS1hcmNoLWNoZWNrIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LW5vbmNlLW1hdGNoIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LXBhcnNlZCI6dHJ1ZSwieC1udmlkaWEtZ3B1LWF0dGVzdGF0aW9uLXJlcG9ydC1zaWduYXR1cmUtdmVyaWZpZWQiOnRydWUsIngtdGVzdC1jYy1tb2RlLW9uIjp0cnVlfQ.JVojAEiMok5fbU_R8BToWCPh4d6UHmbniKC1Ewu_h9PXqA0p8AMwDnL3cuIf0kkIPGwO_TICE9uiYOxtP8a8z-OZ1kxyWPjl2yKWb7Ctb06HiGckOcT_wW66ajegvbz5"
+        }
+      ]
+    }
+  },
+  "nonce": "41b0d015a5ab61fcd6821247c67c76e9f4cbd3bf595d813cf99cdda7ad97b89c",
+  "now": 1797300000,
+  "expect": {
+    "evidence": {
+      "assurance_level": 2,
+      "cpu_tee_attestation_verified": true,
+      "nonce_bound_across_tee_and_gpu": false,
+      "x_evidence_sources": [
+        {
+          "source": "cpu_tee_attestation",
+          "type": "tee-attestation",
+          "issuer": "https://tee-verifier.example",
+          "digest": "5FXl5sJDyN2VK7q1K6fega4FuQ9cwU8l_6jM50eaec4"
+        }
+      ]
+    },
+    "removed": [],
+    "standing": "does_not_meet",
+    "report": [
+      {
+        "source": "gpu_attestation",
+        "status": "refused",
+        "reason": "the signing key is not listed for this source"
+      },
+      {
+        "source": "cpu_tee_attestation",
+        "status": "accepted",
+        "reason": null
+      }
+    ]
+  }
+}

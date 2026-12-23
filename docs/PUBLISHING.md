@@ -3,7 +3,7 @@
 
 # Publishing TRP Packages
 
-This guide lists the steps that remain before the release workflow in `.github/workflows/publish.yml` can publish Trust Requirements Profile (TRP) 0.8.0 to the Python Package Index (PyPI) and to npm, the Node.js package registry. The workflow builds both packages on every published GitHub release. It stores no token. Each registry trusts the workflow through OpenID Connect (OIDC), which lets GitHub prove the workflow's identity to the registry for each run.
+This guide lists the steps that remain before the release workflow in `.github/workflows/publish.yml` can publish Trust Requirements Profile (TRP) 0.9.0 to the Python Package Index (PyPI) and to npm, the Node.js package registry. The workflow builds both packages on every published GitHub release. It stores no token. Each registry trusts the workflow through OpenID Connect (OIDC), which lets GitHub prove the workflow's identity to the registry for each run.
 
 Steps marked **Unverified** come from memory or from inference and have no confirming passage in the official documentation read for this guide. Check them in the registry's current documentation before relying on them.
 

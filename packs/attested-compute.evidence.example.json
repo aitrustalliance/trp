@@ -1,0 +1,7 @@
+{
+  "gpu_attestation_verified": true,
+  "cpu_tee_attestation_verified": true,
+  "nonce_bound_across_tee_and_gpu": true,
+  "confidential_compute_mode_on": true,
+  "assurance_level": 3
+}

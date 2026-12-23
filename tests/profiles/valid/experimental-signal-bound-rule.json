@@ -1,0 +1,61 @@
+{
+  "x_test_description": "A hard rule that requires model_inspection_weights_bound to be true, an ordinary field, beside a scored signal that reads the experimental inspection score and names its method.",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "experimental-signal-bound-rule",
+  "spec_version": "0.9.0",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile for conformance testing of the experimental evidence rule."
+  },
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    },
+    {
+      "band": "unacceptable",
+      "severity": 5
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "evidence_sources": [
+    {
+      "source": "inspection",
+      "type": "model-inspection",
+      "issuer": "https://inspector.example",
+      "keys": [
+        "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs"
+      ],
+      "fields": {
+        "probe_score": "/model_inspection_score",
+        "model_inspection_weights_bound": "/model_inspection_weights_bound"
+      }
+    }
+  ],
+  "scored_signals": [
+    {
+      "signal": "probe_score",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 4,
+      "experimental": true,
+      "method": {
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "Mean and standard deviation of the score over 200 unrelated models, measured by the inspector.",
+        "limits": "Needs white-box access and gives no evidence about behavior outside the probe set."
+      }
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "inspection_not_bound_to_signed_weights",
+      "field": "model_inspection_weights_bound",
+      "condition": "is_false",
+      "action": "halt"
+    }
+  ]
+}

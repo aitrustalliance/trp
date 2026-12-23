@@ -1,0 +1,4 @@
+{
+  "description": "The second base of an array carries the digest of the first base, so the second base is refused with its own expected and actual digests.",
+  "error": "extends base digest mismatch: ext-base-two@1.0.0 expected sha256:4f02b81c78f3e3527d4af1349ad90a30858410bebe6c585eb8bf83a2b12d8dfa and found sha256:4ef0a56050553afdba8ca9c695237cd8427098347c3f94c7e35e183195b2b289"
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/trp/0.9/pack-review.schema.json",
+  "title": "Pack Review Statement Claims",
+  "description": "The JSON object a pack review signs. The review is a compact JSON Web Signature (JWS) with typ trp-pack-review+jwt, signed and opened with the same functions as a Verifiable Trust Receipt mode attestation. docs/PACK_LIBRARY.md is normative and adds the rules this schema cannot state, which are the signature, that digest equals the current pack digest, that every checked requirement names a rule or signal of the pack, that every source is a URL the pack lists, and that an expert review covers every requirement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["review_version", "iss", "pack", "pack_version", "digest", "level", "reviewer", "reviewed_on", "scope", "iat"],
+  "properties": {
+    "review_version": { "const": "1" },
+    "iss": { "type": "string", "minLength": 1, "description": "The reviewer identifier, which names a key set in packs/reviews/reviewers.json" },
+    "pack": { "type": "string", "pattern": "^urn:trp:pack:[a-z0-9]+(-[a-z0-9]+)*:[a-z0-9]+(-[a-z0-9]+)*$" },
+    "pack_version": { "type": "string", "minLength": 1 },
+    "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "description": "The pack digest of Canonical Form And Digests in docs/PACK_LIBRARY.md, the SHA-256 of the RFC 8785 form of the profile without x_pack.review and x_pack.status, as base64url without padding" },
+    "level": { "enum": ["community_reviewed", "expert_reviewed"] },
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "qualification"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "qualification": { "type": "string", "minLength": 1, "description": "What the reviewer states about their own qualification. The library does not verify it." }
+      }
+    },
+    "reviewed_on": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked"],
+      "properties": {
+        "checked": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requirement", "sources"],
+            "properties": {
+              "requirement": { "type": "string", "minLength": 1 },
+              "sources": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^https://\\S+$" },
+                "description": "The URLs from x_pack.sources that the reviewer checked the requirement against. An empty array means the requirement has no outside source and the reviewer judged it as a pack requirement."
+              }
+            }
+          }
+        }
+      }
+    },
+    "iat": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "Signing time in integer Unix seconds" }
+  }
+}

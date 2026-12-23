@@ -352,8 +352,8 @@ def check_foreign() -> None:
     cases = foreign_cases()
     check("at least 25 foreign receipt vectors", len(cases) >= 25, len(cases))
     kinds = {e["type"] for _, c in cases for e in load(HERE / c["profile"])["evidence_sources"]}
-    check("the vectors cover all five foreign types",
-          kinds == {"scitt-signed-statement", "in-toto-svr", "vaara-receipt", "acta-receipt", "gaip-act-receipt"})
+    check("the vectors cover all six foreign types",
+          kinds == {"scitt-signed-statement", "in-toto-svr", "vaara-receipt", "acta-receipt", "gaip-act-receipt", "model-signing"})
     node = subprocess.run(["node", "-e", NODE_FOREIGN, str(ROOT)], capture_output=True, text=True)
     check("the Node.js foreign runner ran", node.returncode == 0, node.stderr)
     js = json.loads(node.stdout) if node.returncode == 0 else {}

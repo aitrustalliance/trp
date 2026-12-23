@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/trp/0.9/action-log.schema.json",
+  "title": "Action Log Record Predicate, Version 1",
+  "description": "The predicate of an in-toto Statement v1 of predicate type https://aitrustalliance.com/predicates/action-log/v1, signed in a DSSE envelope by a recorder key. The statement has one subject whose name equals actor and whose sha256 digest is the SHA-256 of the UTF-8 bytes of actor in lowercase hexadecimal. Each record carries the digest of the signed payload of the record before it, and the first record carries the digest of the signed payload of the manifest. A digest is 'sha256:' and 64 lowercase hexadecimal characters over the exact payload bytes. The recorder states what was executed, and the record proves what the recorder recorded.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sequence",
+    "previous_digest",
+    "class",
+    "parameters",
+    "executed_at",
+    "actor"
+  ],
+  "properties": {
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Increases with every record. A record carries a sequence above the sequence of the record before it, and the head record carries the highest."
+    },
+    "previous_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "class": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The action class. A class that the manifest does not list is a schema violation."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "The executed parameter values by name, each a finite number.",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": -9007199254740992,
+        "maximum": 9007199254740992
+      }
+    },
+    "planned_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The digest of the plan step that produced the action, in the plan format the recorder documents. Optional unless the class sets requires_plan."
+    },
+    "executed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the recorder says the action ran. Times do not decrease along the chain."
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "payload",
+        "payloadType",
+        "signatures"
+      ],
+      "properties": {
+        "payload": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payloadType": {
+          "const": "application/vnd.in-toto+json"
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "description": "A DSSE envelope of an in-toto Statement v1 of predicate type https://aitrustalliance.com/predicates/action-approval/v1 (action-approval.schema.json), signed by an approver key. The statement has one subject named actor, a hash sign and the sequence of the record, whose sha256 digest is the SHA-256, in lowercase hexadecimal, of the RFC 8785 form of this predicate without the approval member. The member is absent when no approval was given. An approval that does not verify counts as no approval."
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The identifier of the instance or controller that issued the action."
+    }
+  }
+}

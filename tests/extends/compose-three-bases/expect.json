@@ -1,0 +1,36 @@
+{
+  "description": "Three bases, two of which share a root, merge in array order. The shared root counts once. The later base b tightens latency_ms. required_standing takes the stricter minimum band and the more restrictive response for each band.",
+  "signal_order": [
+    "latency_ms"
+  ],
+  "rule_order": [
+    "pii-leak",
+    "a-only",
+    "c-only",
+    "own"
+  ],
+  "signals": {
+    "latency_ms": {
+      "warning_threshold": 200
+    }
+  },
+  "members": {
+    "required_standing": {
+      "minimum_acceptable_band": "trusted",
+      "response_bands": [
+        {
+          "band": "trusted",
+          "response": "full"
+        },
+        {
+          "band": "conditional",
+          "response": "suspended"
+        },
+        {
+          "band": "untrusted",
+          "response": "suspended"
+        }
+      ]
+    }
+  }
+}

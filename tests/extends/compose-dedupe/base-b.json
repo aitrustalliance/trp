@@ -1,0 +1,67 @@
+{
+  "trp_id": "cmp-dedupe-b",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "cmp-dedupe-b",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile composition."
+  },
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  },
+  "hard_rules": [
+    {
+      "rule": "pii-leak",
+      "field": "pii_detected",
+      "condition": "is_true",
+      "action": "halt",
+      "x_note": "same rule from another framework"
+    },
+    {
+      "rule": "b-only",
+      "field": "b_flag",
+      "condition": "is_false",
+      "action": "require_review"
+    }
+  ],
+  "scored_signals": [
+    {
+      "signal": "latency_ms",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 200,
+      "critical_threshold": 500,
+      "unit": "ms",
+      "reason": "Documented by the second framework."
+    }
+  ]
+}

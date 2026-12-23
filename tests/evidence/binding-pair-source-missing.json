@@ -1,0 +1,11 @@
+{
+  "_test_description": "The evaluator value is absent. The rule is inconclusive and the reason names the source evaluator.",
+  "_profile": "evidence-binding-pair.json",
+  "_expected_standing": "does_not_meet",
+  "_expected_response": "suspended",
+  "_expected_hard_override": false,
+  "_expected_inconclusive_rules": [
+    "digest-binding"
+  ],
+  "signed_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

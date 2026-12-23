@@ -7,18 +7,18 @@
         {
           "crv": "P-256",
           "kty": "EC",
-          "x": "Ax6vivt4tDs71BEBzJUsCHhiflPcOTnpGChq_-ou14E",
-          "y": "w1Pnh-TXGZs877U9bUq_eMO7Gcz6CN-mgPGkUIolehM",
-          "kid": "iO6oQBZ0Wfr1LbZSmRMlQJGsc9thTzfkHpbqKVm_Vag",
+          "x": "EPR0dmsvOUTvoM_3AHAcs2Wq6ph0vWsXeRWQ1Shz2Pk",
+          "y": "QkNODgSaLdfMyCqFDcPUMioBilYcYQuD2S1MxvqSCe4",
+          "kid": "wIepqqt1lR6Zs7FDLuXkbThUQqlSRvHRwHzG9wGTZdk",
           "alg": "ES256",
           "use": "sig"
         },
         {
           "crv": "P-256",
           "kty": "EC",
-          "x": "IvCvmucsieXmj-P1dyDZg9riFhwnc4eHmNUYRNsl2tM",
-          "y": "ZHXs6C6Rt3-LfNmUmGYlaEJro9vN9KhZAJYqEiCVnm0",
-          "kid": "ylnSqwbipBZJF58_ggdkUR9xjhOqaJUuMgco5AASU_w",
+          "x": "fN50oMmGFru3jGgoN3A7GrIb26XzOWTEmBACbjbfwFs",
+          "y": "C_AGvlbGwqx5OsM3FRWEwp7JoJsUwnqZRQzIAbFXm4I",
+          "kid": "lZvgIGqJuRwvvg_V3-P6dYmpzxFJkAuSQzCugD3ivHk",
           "alg": "ES256",
           "use": "sig"
         }
@@ -29,9 +29,9 @@
         {
           "crv": "P-256",
           "kty": "EC",
-          "x": "2MBw2xJYmwbaV8BvKQs5dgFQKSIzqyWQr8uOrKvhHc0",
-          "y": "4OHiAuEUxifXndOg8xgh4qLggmhjYV-e0qvolnMpQJk",
-          "kid": "tgGw5IV2hN_wkyLiWTwrYfXW2VnU6ny2-f0fm7AmtVY",
+          "x": "XK51hJdhNgpnmlodlJQTmhNiRfc_dG7axzQW6TOynG4",
+          "y": "INBjNCAgUr1VqcpQPQCZ-KLlDXPGTMJt1mYdZjTlHZM",
+          "kid": "qCX81uQl2j8iziSKwFiJhiR4PGjQ4fHXfgi4Gl3duS8",
           "alg": "ES256",
           "use": "sig"
         }
@@ -42,9 +42,9 @@
         {
           "crv": "P-256",
           "kty": "EC",
-          "x": "guceYylDeg8H47kL0XEiMPe7Tc4SsED3CczgrpA8X2Y",
-          "y": "vhpzOOU8VKo8l_gz8b03zkLf0kE_Wb-VTu8gZumvei4",
-          "kid": "RuxnQMACYOJo18fpKko9sDEDgktTkncXEhR8Ysyr4lw",
+          "x": "tKgzYxaf5CFUpGZJSGPxxgAd6Q0Q3p_1hFz-XxEqlnQ",
+          "y": "JHy1HxlZ_TXwa-nModZkSCOS8ZYQhZJaSDBlSvkhNDI",
+          "kid": "wmHntzsOpOwopBCttENFVerlKNjZZFvynFvYB-pjiMc",
           "alg": "ES256",
           "use": "sig"
         }
@@ -55,9 +55,9 @@
         {
           "crv": "P-256",
           "kty": "EC",
-          "x": "BO4ecJ9IhBAkdaVs8QmQY1aIoytf23r_jq9nhtCWDZQ",
-          "y": "EA6TcFxa9HFGfURB9yHwk7jqIF--Z2oPOzYd72TtDXg",
-          "kid": "IdSeRsP1RtNSouYFH2vlqUJyslW3RogQXWONP7e-I40",
+          "x": "eSdTlUp7tjJ1RZ-2vDFyG4Vf2dwJIrfBU8f7wYEPBto",
+          "y": "4HLZHfNqIYV72lxEysPK-w3g0XmRQLlokkjaX0JrgrQ",
+          "kid": "iNAik3IMUfoMZaufmBMG5hELL0yE-KmgO0gicXKdW5c",
           "alg": "ES256",
           "use": "sig"
         }
@@ -68,7 +68,7 @@
         {
           "crv": "Ed25519",
           "kty": "OKP",
-          "x": "BGARjlgPMeU4x1WdWjqMs8U13J5cjdEWFWmOGXrOjAM",
+          "x": "v8IHMjwSJ6d1HU9bu__YpbTk8uJvJITwy9EaFBXj-vc",
           "kid": "example:issuer:mcp-proxy",
           "alg": "Ed25519",
           "use": "sig"
@@ -80,23 +80,23 @@
         {
           "kty": "OKP",
           "crv": "Ed25519",
-          "x": "XuBSnqt8ELD0EY8Lzn7VMWK7EOtn-1z3mFFhzrC4lMM",
+          "x": "70ZHp-ZKclpNWIN0GfRclFM-Zge0KnjNlRwgy932ceU",
           "alg": "EdDSA",
-          "kid": "aa03b239cc930f9d",
+          "kid": "605ad50fc79633f9",
           "status": "active"
         }
       ]
     }
   },
   "objects": {
-    "registry": "0oRYgqQBKANwYXBwbGljYXRpb24vanNvbgRYIIjuqEAWdFn69S22UpkTJUCRrHPbYU835B6W6ilZv1WoD6MBeBhodHRwczovL3JlZ2lzdHJ5LmV4YW1wbGUCeCR1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnQGGmq2e0ChGQGKgVkBLNKEWHKkASYEWCC2AbDkhXaE3_CTIuJZPCth9dbZWdTqfLb5_R-bsCa1VhkBiwEPogF4HGh0dHBzOi8vdHJhbnNwYXJlbmN5LmV4YW1wbGUCeCR1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnShGQGMoSCBWGqDBwODWCD47315xzZsPqurFq0_InQdNA-HmLiSQglUrIoS6x2-HFggrquURRHEoSXWf22bC-bE34TD-3z6SdNDxwv9Jc4xpP1YIJOnX-qILJWqGLN8PmnK95PbeqfVkAIVlYhJdoW71U2G9lhAaCnK3LeDT1CC1vRmd69Q67OFsAK6gBLflxD4y5yEPhdSD2-eUaOzQdYMvabLWBq5HYSe77TA2JVdvk-pbxTKzFhTeyJyZXNpZGVuY3kiOiB7InNhdGlzZmllZCI6IHRydWUsICJyZWdpb24iOiAiZXUtd2VzdC0xIn0sICJzdGF0ZW1lbnQiOiAidGVzdCBkYXRhIn1YQCClAunjlE5ShF0ERiJlhbkR18472nD4BWT63YZNbGXIACsrm_HcYcRgKdsKH996_JjZ6BgP1Uz8Qu_a1tNEDDw",
+    "registry": "0oRYgqQBKANwYXBwbGljYXRpb24vanNvbgRYIMCHqaqrdZUembOxQy7l5G04VEKpUkbx0cB8xvcBk2XZD6MBeBhodHRwczovL3JlZ2lzdHJ5LmV4YW1wbGUCeCR1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnQGGmq2e0ChGQGKgVkBLNKEWHKkASYEWCCoJfzW5CXaPyLOJIrAWImGJHg8aNDh8dd-CLgaXd25LxkBiwEPogF4HGh0dHBzOi8vdHJhbnNwYXJlbmN5LmV4YW1wbGUCeCR1cm46ZXhhbXBsZTpzZXJ2aWNlOmNsYWltcy1hc3Npc3RhbnShGQGMoSCBWGqDBwODWCD47315xzZsPqurFq0_InQdNA-HmLiSQglUrIoS6x2-HFggrquURRHEoSXWf22bC-bE34TD-3z6SdNDxwv9Jc4xpP1YIJOnX-qILJWqGLN8PmnK95PbeqfVkAIVlYhJdoW71U2G9lhAq2Un9c8FUsavianlJQdOftbOKQgNq76slBLZkFR6cfkU0VyJXYm7MO_3htIQeRWlTl1hoMvylcKpVp3HKMuLWlhTeyJyZXNpZGVuY3kiOiB7InNhdGlzZmllZCI6IHRydWUsICJyZWdpb24iOiAiZXUtd2VzdC0xIn0sICJzdGF0ZW1lbnQiOiAidGVzdCBkYXRhIn1YQPk7zHE66Zoln0y2MDPmsExnPvkH_Agpgp_5kEALIowWb-M_oNpYMMwWsCCEh9VaJohHJWlyD42MfbOzQ73eVvw",
     "build": {
       "payload": "ewogICJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwKICAic3ViamVjdCI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAidXJuOmV4YW1wbGU6c2VydmljZTpjbGFpbXMtYXNzaXN0YW50IiwKICAgICAgImRpZ2VzdCI6IHsKICAgICAgICAic2hhMjU2IjogImI4ZWYzOGE3OWExNTg2NWQyYTYzNWU5MGZlYWQzZGExZDhhZGZmOTZjNTYzNjUzOTdkYTA3ODUyZmMzY2JjOTkiCiAgICAgIH0KICAgIH0KICBdLAogICJwcmVkaWNhdGVUeXBlIjogImh0dHBzOi8vaW4tdG90by5pby9hdHRlc3RhdGlvbi9zdnIvdjAuMiIsCiAgInByZWRpY2F0ZSI6IHsKICAgICJ2ZXJpZmllciI6IHsKICAgICAgImlkIjogImh0dHBzOi8vdmVyaWZpZXIuZXhhbXBsZS9wb2xpY3ktZW5naW5lL3YxIiwKICAgICAgInBvbGljaWVzIjogW10KICAgIH0sCiAgICAidGltZUNyZWF0ZWQiOiAiMjAyNi0xMS0wM1QxMzo0Njo0MFoiLAogICAgInByb3BlcnRpZXMiOiBbCiAgICAgICJFWEFNUExFX1NFQ1VSSVRZX1JFVklFV19QQVNTRUQiLAogICAgICAiRVhBTVBMRV9TTFNBX0JVSUxEX0xFVkVMXzMiCiAgICBdCiAgfQp9",
       "payloadType": "application/vnd.in-toto+json",
       "signatures": [
         {
           "keyid": "",
-          "sig": "MEUCIA2/qV2B4crRcOhYsJQ9495OH9UrAlpOd21d2PRag6K7AiEAqm5+wJEt6xCyX4AIatLIl19+JV51/7ZeYDed8o/WxrM="
+          "sig": "MEUCIQCMXSZB/7qF6yxTHIkzX1umfE+0Cu3x6FnEm8MT0/Ru+AIgHx+2XPfE6yRcS4IoQSAw0mg7UtrrBwpVtedHZWB7y/4="
         }
       ]
     },
@@ -118,9 +118,9 @@
         "iat": "2026-11-04T13:36:40Z",
         "nonce": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
         "alg": "ES256",
-        "secretVersion": "IdSeRsP1RtNSouYFH2vlqUJyslW3RogQXWONP7e-I40"
+        "secretVersion": "iNAik3IMUfoMZaufmBMG5hELL0yE-KmgO0gicXKdW5c"
       },
-      "signature": "1ac4bbcda352ea8bf7ea63f6a661949cab100d95d0025185d47baa5b6f8b3885066a2ce509b86144a5b442a68b17343e91594bd2518db265145329246c7120c6"
+      "signature": "acff6fa5d1e23bf7d99d46c70caf3d39a161e22972696b2a933402171497ba6e65d4bcb3f69aa3fdfee73ab9071c28ffe6846322661ef744ed604f2c81383cd5"
     },
     "mcp": {
       "payload": {
@@ -134,7 +134,7 @@
       "signature": {
         "alg": "EdDSA",
         "kid": "example:issuer:mcp-proxy",
-        "sig": "520f26422ae2721099c906513cef7119d0799eade4d658af44e501524130fd0a3681d6a250d7b53e7c571a32dd82e4672d2ad41a46538682626d0a78d955f608"
+        "sig": "38e8ca1d0825cf9746ef5d7f8f70c341b7c650f9bf967c021be3b519cd5c63164e932f858c2ed50011d543c84f41d6ef355ac56e2b29024f4ee9afd264bbd809"
       }
     },
     "notary": {
@@ -160,8 +160,8 @@
         "signature_status": "SIGNED",
         "signature": {
           "alg": "Ed25519",
-          "kid": "aa03b239cc930f9d",
-          "sig": "wrsZNc9hJfc0PWyM2B8eXOXVGaLTHie4GXW27vAqVlHoxXBAHvwtXb5_Hm8FAf20dDYCBah15Ks-iLxgKJ6hCg",
+          "kid": "605ad50fc79633f9",
+          "sig": "fwEB-sZ_zw1I8F-u7VId6xsfQPBTcpFOdMpE_tPuGCubI3QAt65ShyNnYsOnSAw5Yfea2J4dbaHFOibLub9WBw",
           "purpose": "gaip.act.entry_sha256.v1",
           "signed_message": "gaip.act.entry_sha256.v1:48941e3e7c6f2b711272045b384ac930c622805eb5de92cef2a875212a90563a"
         }
@@ -191,27 +191,27 @@
             "signature_status": "SIGNED",
             "signature": {
               "alg": "Ed25519",
-              "kid": "aa03b239cc930f9d",
-              "sig": "wrsZNc9hJfc0PWyM2B8eXOXVGaLTHie4GXW27vAqVlHoxXBAHvwtXb5_Hm8FAf20dDYCBah15Ks-iLxgKJ6hCg",
+              "kid": "605ad50fc79633f9",
+              "sig": "fwEB-sZ_zw1I8F-u7VId6xsfQPBTcpFOdMpE_tPuGCubI3QAt65ShyNnYsOnSAw5Yfea2J4dbaHFOibLub9WBw",
               "purpose": "gaip.act.entry_sha256.v1",
               "signed_message": "gaip.act.entry_sha256.v1:48941e3e7c6f2b711272045b384ac930c622805eb5de92cef2a875212a90563a"
             }
           },
-          "record_sha256": "93bfa98b13252fe24fd91ac75ff3f40edf731450d1c681923ab93b1f2585e90d"
+          "record_sha256": "989571cee2b9cfea486a0afde5c6aec312dfc5010c3cf21d2c44497cca28e976"
         },
         {
-          "previous_record_sha256": "93bfa98b13252fe24fd91ac75ff3f40edf731450d1c681923ab93b1f2585e90d",
+          "previous_record_sha256": "989571cee2b9cfea486a0afde5c6aec312dfc5010c3cf21d2c44497cca28e976",
           "observation": {
             "test_observation": 1
           },
-          "record_sha256": "a84d1b39660b089ce592a06e375723e1b811c87e75fd738d9cf5d07eb3c0816f"
+          "record_sha256": "bec4881b25d9e5adcacb9ae1aa511a5b391fc3bf904432f1a919998a7350c1c6"
         },
         {
-          "previous_record_sha256": "a84d1b39660b089ce592a06e375723e1b811c87e75fd738d9cf5d07eb3c0816f",
+          "previous_record_sha256": "bec4881b25d9e5adcacb9ae1aa511a5b391fc3bf904432f1a919998a7350c1c6",
           "observation": {
             "test_observation": 2
           },
-          "record_sha256": "d76babe30f3f04add1965854762a5f46355e6f6541502e8887ffd9f5ff979c5f"
+          "record_sha256": "7b5c05daac29c551b523e6acaabb18f0a2445bc01638bdf03a21e17fe675345f"
         }
       ]
     }
@@ -224,7 +224,7 @@
   "anchors": {
     "example-act-log": [
       "e94eb2213f81ea6e26b7106470294ff8195b1b6c18e44794cc7acb03f46118b1",
-      "d76babe30f3f04add1965854762a5f46355e6f6541502e8887ffd9f5ff979c5f"
+      "7b5c05daac29c551b523e6acaabb18f0a2445bc01638bdf03a21e17fe675345f"
     ]
   },
   "expect": {
@@ -244,30 +244,31 @@
       "gate_decision": "allow",
       "mcp_decision": "allow",
       "act_kind": "CHECKED",
+      "assurance_level": 1,
       "x_evidence_sources": [
         {
           "source": "build",
           "type": "in-toto-svr",
           "issuer": "https://verifier.example/policy-engine/v1",
-          "digest": "ZjTxSGVtXZ4lukJOe9DRCRuuQZ_lIor5iZA-9KLTdtI"
+          "digest": "IDHI8GT2876PqKxvuF6sJp3NhWBH3l58qqfUnlQMsnM"
         },
         {
           "source": "gate",
           "type": "vaara-receipt",
           "issuer": "urn:example:vaara-gate",
-          "digest": "Md0xyqSvqnPrjccSM7dut3XCiPhCbnNnGsUP18Sy9w0"
+          "digest": "BinfaCSQH7KO_i-qM4bJybqliF1NV_0nLKM940DzcR4"
         },
         {
           "source": "mcp",
           "type": "acta-receipt",
           "issuer": "example:issuer:mcp-proxy",
-          "digest": "TbHYI9V9QZneNj9kAbNXbLzXaN5VuZP6slyniXGXu0o"
+          "digest": "CAbO_DTKiZ_UqWLfOii5-Sn4slKGTHwO8uE5XtVpzGc"
         },
         {
           "source": "notary",
           "type": "gaip-act-receipt",
           "issuer": "example-act-log",
-          "digest": "As0jSh7TNPVJgaGeYLLIGzGsNptfkE7oAY8t1PuDMvU"
+          "digest": "UHEqxoX4KudwPyLxsUBl66lK0HI-N8iRO-gjb2A0nno"
         }
       ]
     },
@@ -290,7 +291,7 @@
         "issuer": "https://verifier.example/policy-engine/v1",
         "status": "accepted",
         "reason": null,
-        "digest": "ZjTxSGVtXZ4lukJOe9DRCRuuQZ_lIor5iZA-9KLTdtI",
+        "digest": "IDHI8GT2876PqKxvuF6sJp3NhWBH3l58qqfUnlQMsnM",
         "fields": [
           "security_review_passed"
         ],
@@ -302,7 +303,7 @@
         "issuer": "urn:example:vaara-gate",
         "status": "accepted",
         "reason": null,
-        "digest": "Md0xyqSvqnPrjccSM7dut3XCiPhCbnNnGsUP18Sy9w0",
+        "digest": "BinfaCSQH7KO_i-qM4bJybqliF1NV_0nLKM940DzcR4",
         "fields": [
           "gate_decision"
         ],
@@ -314,7 +315,7 @@
         "issuer": "example:issuer:mcp-proxy",
         "status": "accepted",
         "reason": null,
-        "digest": "TbHYI9V9QZneNj9kAbNXbLzXaN5VuZP6slyniXGXu0o",
+        "digest": "CAbO_DTKiZ_UqWLfOii5-Sn4slKGTHwO8uE5XtVpzGc",
         "fields": [
           "mcp_decision"
         ],
@@ -326,7 +327,7 @@
         "issuer": "example-act-log",
         "status": "accepted",
         "reason": null,
-        "digest": "As0jSh7TNPVJgaGeYLLIGzGsNptfkE7oAY8t1PuDMvU",
+        "digest": "UHEqxoX4KudwPyLxsUBl66lK0HI-N8iRO-gjb2A0nno",
         "fields": [
           "act_kind"
         ],

@@ -1,0 +1,22 @@
+{
+  "evidence": "open-weight-deployment.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "weights_digest_bound": "satisfied",
+    "safety_evaluation_passed": "satisfied",
+    "behavior_evaluation_passed": "satisfied",
+    "backdoor_scan_passed": "satisfied",
+    "network_egress_blocked": "satisfied",
+    "tool_allowlist_enforced": "satisfied",
+    "output_policy_enforced": "satisfied",
+    "resource_limits_enforced": "satisfied"
+  },
+  "signals": {
+    "tool_calls_outside_allowlist_count": "ok",
+    "behavior_drift_score": "ok",
+    "policy_anomaly_count": "ok",
+    "monitoring_window_age_hours": "ok",
+    "evaluation_age_days": "ok"
+  }
+}

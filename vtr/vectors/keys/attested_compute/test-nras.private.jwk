@@ -1,0 +1,4 @@
+{
+  "alg": "ES384",
+  "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDBh81Lja+RaK51V4FtV\naMNjHOZHmWftIRn0qCAtZeihxGHOX9USAL3/cYqzXvfcL1ChZANiAAR1n9yrmgFI\nqSKUC9IMxwoE/bAXH1Ma5vKi0MyVmUMXTvJRN2Ac+8auzBy7wtiJnuFgEv82k2ev\njchBf/YiwNUc6e9hLrAyAwZy0aQKHS1rlPb03mJi0Fp4wiR/Q7HmGmc=\n-----END PRIVATE KEY-----\n"
+}

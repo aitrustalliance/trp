@@ -1,0 +1,9 @@
+{
+  "description": "An array with one base resolves as the single object form does.",
+  "signal_order": [
+    "latency_ms"
+  ],
+  "rule_order": [
+    "error-rate"
+  ]
+}

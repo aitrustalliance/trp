@@ -1,0 +1,36 @@
+{
+  "evidence": "eu-ai-act-high-risk.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "art9_1_risk_management_system_established": "satisfied",
+    "art9_2_risk_process_iterative_and_documented": "satisfied",
+    "art9_5_residual_risk_judged_acceptable": "satisfied",
+    "art9_8_testing_against_predefined_metrics": "satisfied",
+    "art9_9_minors_and_vulnerable_groups_considered": "satisfied",
+    "art10_2_data_governance_practices_documented": "satisfied",
+    "art10_2_bias_examination_documented": "satisfied",
+    "art10_3_datasets_assessed_for_representativeness": "satisfied",
+    "art10_5_special_category_data_safeguards_met": "satisfied",
+    "art11_1_technical_documentation_current": "satisfied",
+    "art11_1_annex_iv_elements_complete": "satisfied",
+    "art12_1_automatic_event_logging_supported": "satisfied",
+    "art12_2_logs_support_traceability_and_monitoring": "satisfied",
+    "art13_2_instructions_for_use_provided": "satisfied",
+    "art13_3_instructions_cover_required_content": "satisfied",
+    "art14_1_human_oversight_interface_designed": "satisfied",
+    "art14_4_overseer_can_override_and_halt": "satisfied",
+    "art15_3_accuracy_metrics_declared_in_instructions": "satisfied",
+    "art15_4_resilience_measures_in_place": "satisfied",
+    "art15_5_adversarial_resistance_tested": "satisfied",
+    "art72_1_post_market_monitoring_system_documented": "satisfied",
+    "art72_3_monitoring_plan_in_technical_documentation": "satisfied"
+  },
+  "signals": {
+    "art9_8_threshold_pass_ratio": "ok",
+    "art9_2_days_since_risk_review": "ok",
+    "art11_1_days_since_documentation_update": "ok",
+    "art12_log_coverage_ratio": "ok",
+    "art72_2_days_since_monitoring_analysis": "ok"
+  }
+}

@@ -120,6 +120,12 @@ profile byte for byte and the same error message. The cases are `replace`,
 `mismatched-version`, `critical-union`, `critical-absent`, `base-dir`,
 `minimal-inherit`, `minimal-threshold`, `wrong-type` and
 `eu-ai-act-refine`, which refines `packs/eu-ai-act-high-risk.trp.json`.
+The cases `pin-match`, `pin-mismatch`, `pin-malformed`, `pin-array` and
+`pin-array-mismatch` cover the `digest` member of an `extends` reference. A
+matching digest resolves, a wrong digest is refused with the base, the expected
+digest and the found digest in the message, and a malformed digest fails the type
+check. `tests/cross_evaluator_check.py` also compares the pack digest of every
+file in `packs/` between the two evaluators.
 Chains of 16 and 17 bases, built in a temporary folder, check the depth
 limit. Every profile file in `tests/extends/` also validates against the
 schema, and every valid profile that declares `extends` must load.

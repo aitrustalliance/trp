@@ -29,7 +29,7 @@ VOLATILE = {"evaluated_at", "evaluator"}
 sys.path.insert(0, str(ROOT / "tools"))
 import trp_cli  # noqa: E402
 
-DEFAULT_PACK = trp_cli.DEFAULT_TEMPLATE
+DEFAULT_PACK = "nist-ai-rmf"
 
 failures: list[str] = []
 passed = 0
@@ -63,14 +63,20 @@ def strip(value):
 def check_packs(tmp: Path) -> None:
     sys.path.insert(0, str(ROOT / "tools"))
     import evaluate
+    import pack_library
     listing = trp("init", "--list")
     check(listing.returncode == 0 and DEFAULT_PACK in listing.stdout and "NIST AI RMF Core Functions" in
           listing.stdout and "draft" in listing.stdout, "init --list prints names, titles and status")
     index = json.loads((ROOT / "packs" / "index.json").read_text(encoding="utf-8"))
     for entry in index:
-        check(set(entry) >= {"name", "title", "description", "file", "status"}, f"index entry {entry.get('name')}")
+        check(set(entry) >= {"name", "title", "description", "file", "status", "digest"}, f"index entry {entry.get('name')}")
         check((ROOT / "packs" / entry["file"]).is_file(), f"pack file {entry['file']} exists")
     nist = json.loads((ROOT / "packs" / f"{DEFAULT_PACK}.trp.json").read_text(encoding="utf-8"))
+    pin = pack_library.pack_digest_pin(nist)
+    check(next(e for e in index if e["name"] == DEFAULT_PACK)["digest"] == pin, "the index digest is the pack digest")
+    digest = trp("pack", "digest", str(ROOT / "packs" / f"{DEFAULT_PACK}.trp.json"), "--pin")
+    check(digest.returncode == 0 and digest.stdout.strip() == pin, "pack digest --pin prints the sha256: form")
+    check(trp("template", "digest", "x").returncode == 2, "trp template no longer exists")
 
     # Copy mode.
     target = tmp / "starter.trp.json"
@@ -79,23 +85,137 @@ def check_packs(tmp: Path) -> None:
     check(made.returncode == 0 and "x_pack" not in copied and
           copied == {**{k: v for k, v in nist.items() if k != "x_pack"}, "trp_id": f"my-{nist['trp_id']}"},
           "copy mode writes the pack without x_pack under its own trp_id my-PACK")
-    check("x_pack" not in target.read_text(encoding="utf-8"), "the copy records nothing that links back to the pack")
+    check("urn:trp:pack" not in target.read_text(encoding="utf-8") and "x_pack" not in target.read_text(encoding="utf-8"),
+          "the copy records nothing that links back to the pack")
     check(evaluate.check_profile(copied) == [], "the copy is a valid profile")
     check(trp("init", "--template", DEFAULT_PACK, "--out", str(target)).returncode == 2, "copy mode refuses to overwrite")
     check(trp("init", "--template", DEFAULT_PACK, "--out", str(target), "--force").returncode == 0, "copy mode --force")
-    renamed = trp("init", "--template", DEFAULT_PACK, "--id", "mine", "--out", str(tmp / "mine.trp.json"))
+    renamed = trp("init", "--template", DEFAULT_PACK, "--id", "mine", "--name", "Mine", "--out", str(tmp / "mine.trp.json"))
     mine = json.loads((tmp / "mine.trp.json").read_text(encoding="utf-8")) if renamed.returncode == 0 else {}
-    check(mine.get("trp_id") == "mine", "copy mode --id sets the trp_id")
+    check(mine.get("trp_id") == "mine" and mine.get("name") == "Mine", "copy mode --id and --name set the identity")
     unknown = trp("init", "--template", "no-such-pack", "--out", str(tmp / "n.json"))
     check(unknown.returncode == 2 and "no pack named no-such-pack" in unknown.stderr and DEFAULT_PACK in unknown.stderr,
           "an unknown pack name is refused and the known names are listed")
-    check(trp("init", "--template", DEFAULT_PACK, "--id", "../x", "--out", str(tmp / "n.json")).returncode == 2, "--id refuses a path")
+    check(trp("init", "--pack", "no-such-pack", "--id", "x", "--out", str(tmp / "n.json")).returncode == 2, "pack mode refuses an unknown pack")
+    both = trp("init", "--pack", DEFAULT_PACK, "--template", DEFAULT_PACK, "--id", "x")
+    check(both.returncode == 2 and "not allowed with" in both.stderr, "--pack and --template exclude each other")
     bare_dir = tmp / "bare-init"
     bare_dir.mkdir()
     bare = run([sys.executable, str(ROOT / "tools" / "trp_cli.py"), "init"], cwd=bare_dir)
     check(bare.returncode == 0 and (bare_dir / f"my-{nist['trp_id']}.trp.json").is_file(),
           "bare init copies the default pack under its own trp_id\n" + bare.stderr[-300:])
-    check(trp("pack", "digest", "x").returncode == 2, "trp has no pack command in 0.8.0")
+    noid = trp("init", "--pack", DEFAULT_PACK, "--out", str(tmp / "n.json"))
+    noid_profile = json.loads((tmp / "n.json").read_text(encoding="utf-8")) if noid.returncode == 0 else {}
+    check(noid_profile.get("trp_id") == "my-company", "--pack without --id defaults the trp_id to my-company")
+    check(trp("init", "--pack", DEFAULT_PACK, "--id", "../x", "--out", str(tmp / "n.json")).returncode == 2, "--id refuses a path")
+
+    # Pack mode with two packs.
+    work = tmp / "company"
+    work.mkdir()
+    made = trp("init", "--pack", "nist-ai-rmf", "--pack", "urn:trp:pack:aitrustalliance:iso-42001", "--id", "acme", "--name", "Acme",
+               cwd=work)
+    company = json.loads((work / "acme.trp.json").read_text(encoding="utf-8")) if (work / "acme.trp.json").is_file() else {}
+    iso = json.loads((ROOT / "packs" / "iso-42001.trp.json").read_text(encoding="utf-8"))
+    want = [{"trp_id": "nist-ai-rmf", "version": nist["version"], "digest": pin},
+            {"trp_id": "iso-42001", "version": iso["version"], "digest": pack_library.pack_digest_pin(iso)}]
+    check(made.returncode == 0 and company.get("extends") == want and company.get("name") == "Acme"
+          and company.get("trp_id") == "acme" and "x_pack" not in company, "init --pack writes extends with trp_id, version and digest")
+    check("NIST AI Risk Management Framework 1.0" in made.stdout and "Clause" in made.stdout
+          and "Requirements with no clause: none" in made.stdout, "init --pack prints the coverage table")
+    check(made.stdout.strip().endswith("Next, run: trp compose acme.trp.json --coverage"), "init --pack prints the next command")
+    compose = trp("compose", "acme.trp.json", "--coverage", cwd=work)
+    check(compose.returncode == 0 and compose.stdout.strip() in made.stdout, "the printed table equals trp compose --coverage")
+    composed = trp("compose", "acme.trp.json", cwd=work)
+    check(composed.returncode == 0 and len(json.loads(composed.stdout)["hard_rules"]) > 0, "the company profile composes")
+    evidence = json.loads((ROOT / "packs" / f"{DEFAULT_PACK}.evidence.example.json").read_text(encoding="utf-8"))
+    iso_evidence = json.loads((ROOT / "packs" / "iso-42001.evidence.example.json").read_text(encoding="utf-8"))
+    merged = {k: v for k, v in {**iso_evidence, **evidence}.items() if not k.startswith("_")}
+    (work / "evidence.json").write_text(json.dumps(merged), encoding="utf-8")
+    evaluated = trp("evaluate", "acme.trp.json", "evidence.json", cwd=work)
+    check(evaluated.returncode == 0 and json.loads(evaluated.stdout)["standing"] == "meets",
+          "the company profile evaluates with the evidence of both packs\n" + evaluated.stderr[-300:])
+    again = trp("init", "--pack", "nist-ai-rmf", "--id", "acme", cwd=work)
+    check(again.returncode == 2 and "exists" in again.stderr, "init --pack refuses to overwrite a file")
+    check(trp("init", "--pack", "nist-ai-rmf", "--id", "acme", "--force", cwd=work).returncode == 0, "init --pack --force overwrites")
+    one = json.loads((work / "acme.trp.json").read_text(encoding="utf-8"))
+    check(one["extends"] == [want[0]], "--pack with one pack writes an array of one reference")
+    custom = trp("init", "--pack", "nist-ai-rmf", "--id", "acme2", "--out", str(work / "custom.json"))
+    check(custom.returncode == 0 and (work / "custom.json").is_file() and not (work / "acme2.trp.json").exists(), "--out names the file")
+    twice = trp("init", "--pack", "nist-ai-rmf", "--pack", "nist-ai-rmf", "--id", "acme3", "--out", str(work / "t.json"))
+    check(twice.returncode == 2 and "named twice" in twice.stderr and not (work / "t.json").exists(), "a pack named twice is refused")
+
+    # A tampered built-in pack is not reachable, and a changed base fails the pin in both evaluators.
+    base_dir = work / "changed"
+    base_dir.mkdir()
+    changed = dict(nist, name=nist["name"] + " changed")
+    (base_dir / "nist.json").write_text(json.dumps(changed), encoding="utf-8")
+    for tool in (["python", str(ROOT / "tools" / "evaluate.py")], ["node", str(ROOT / "tools" / "evaluate.js")]):
+        pinned = run([sys.executable if tool[0] == "python" else "node", *tool[1:], "--base-dir", str(base_dir), "--resolve-only",
+                      str(work / "acme.trp.json")])
+        check(pinned.returncode == 2 and "extends base digest mismatch: nist-ai-rmf@0.1.0 expected " + pin in pinned.stderr
+              and "and found sha256:" in pinned.stderr, f"{tool[0]} refuses a base that differs from the pinned digest")
+
+    # Extra catalogs and pack paths.
+    fixtures = ROOT / "tests" / "fixtures" / "packs"
+    extra = fixtures / "vendor" / "index.json"
+    vendor_pack = fixtures / "vendor" / "example-commercial.trp.json"
+    listing = trp("init", "--catalog", str(extra), "--list")
+    check(listing.returncode == 0 and "example-commercial" in listing.stdout and DEFAULT_PACK in listing.stdout,
+          "an extra --catalog adds its packs to --list")
+    check("example-commercial" not in trp("init", "--list").stdout, "the extra catalog is not read without --catalog")
+    found = trp("init", "--catalog", str(extra), "--search", "commercial")
+    check(found.returncode == 0 and "example-commercial" in found.stdout and DEFAULT_PACK not in found.stdout, "--search reads every catalog")
+    shown = trp("init", "--catalog", str(extra), "--show", "urn:trp:pack:example:example-commercial")
+    check(shown.returncode == 0 and "LicenseRef-Example-Commercial" in shown.stdout and "https://packs.example.com/" in shown.stdout
+          and "digest sha256:" in shown.stdout, "--show prints the license, the source and the digest")
+    ec = work / "ec"
+    ec.mkdir()
+    made = trp("init", "--catalog", str(extra), "--pack", "nist-ai-rmf", "--pack", "example-commercial", "--id", "ec", cwd=ec)
+    ec_profile = json.loads((ec / "ec.trp.json").read_text(encoding="utf-8")) if (ec / "ec.trp.json").is_file() else {}
+    vendor = json.loads(vendor_pack.read_text(encoding="utf-8"))
+    check(made.returncode == 0 and ec_profile.get("extends", [{}, {}])[1] == {
+        "trp_id": "example-commercial", "version": "1.0.0", "digest": pack_library.pack_digest_pin(vendor)},
+        "a pack from an extra catalog is extended with its digest\n" + made.stderr[-300:])
+    check("--base-dir" in made.stdout.splitlines()[-1] and str(fixtures / "vendor") in made.stdout, "the next command names the extra base folder")
+    check(trp("compose", "ec.trp.json", "--coverage", cwd=ec).returncode == 2, "the extra base is not found without its folder")
+    check(trp("compose", "ec.trp.json", "--coverage", "--base-dir", str(fixtures / "vendor"), cwd=ec).returncode == 0,
+          "the printed base folder resolves the extra base")
+
+    # A catalog entry with a source and no local file prints the source.
+    lone = tmp / "lone"
+    lone.mkdir()
+    (lone / "index.json").write_bytes(extra.read_bytes())
+    nofile = trp("init", "--catalog", str(lone / "index.json"), "--template", "example-commercial", "--out", str(tmp / "nf.json"))
+    check(nofile.returncode == 2 and "https://packs.example.com/example-commercial.trp.json" in nofile.stderr
+          and "--pack-path" in nofile.stderr and not (tmp / "nf.json").exists(), "a listed pack with no local file prints its source")
+    store = tmp / "store"
+    store.mkdir()
+    (store / "example-commercial.trp.json").write_bytes(vendor_pack.read_bytes())
+    ok = trp("init", "--catalog", str(lone / "index.json"), "--pack-path", str(store), "--template", "example-commercial",
+             "--out", str(tmp / "ok.json"))
+    check(ok.returncode == 0 and (tmp / "ok.json").is_file(), "a pack found in a --pack-path folder is used")
+    ok_profile = json.loads((tmp / "ok.json").read_text(encoding="utf-8")) if ok.returncode == 0 else {}
+    check(ok_profile.get("license") == "LicenseRef-Example-Commercial" and "x_pack" not in ok_profile, "the copy keeps the license member")
+
+    # A tampered file in a pack-path folder is refused.
+    tampered = json.loads(vendor_pack.read_text(encoding="utf-8"))
+    tampered["scored_signals"][0]["critical_threshold"] = 0.9
+    (store / "example-commercial.trp.json").write_text(json.dumps(tampered, indent=2), encoding="utf-8")
+    for mode in (["--template", "example-commercial"], ["--pack", "example-commercial", "--id", "z"]):
+        refused = trp("init", "--catalog", str(lone / "index.json"), "--pack-path", str(store), *mode, "--out", str(tmp / "tamper.json"))
+        check(refused.returncode == 2 and "digest" in refused.stderr and "refuses" in refused.stderr
+              and not (tmp / "tamper.json").exists(), f"a tampered pack in a --pack-path folder is refused with {mode[0]}")
+
+    # Two catalogs that list one pack and version with different digests are refused.
+    conflict = trp("init", "--catalog", str(extra), "--catalog", str(fixtures / "conflict" / "index.json"), "--list")
+    check(conflict.returncode == 2 and "urn:trp:pack:example:example-commercial" in conflict.stderr
+          and "disagree" in conflict.stderr, "conflicting catalogs are refused")
+    same = trp("init", "--catalog", str(extra), "--catalog", str(extra), "--list")
+    check(same.returncode == 0, "the same catalog listed twice is not a conflict")
+    bad = tmp / "bad-index.json"
+    bad.write_text(json.dumps([{"name": "x"}]), encoding="utf-8")
+    check(trp("init", "--catalog", str(bad), "--list").returncode == 2, "a malformed catalog is refused")
+    check(trp("init", "--catalog", str(tmp / "absent.json"), "--list").returncode == 2, "a missing catalog is refused")
 
 
 def check_verify_and_evaluate(tmp: Path) -> None:
@@ -316,10 +436,20 @@ def check_wheel(tmp: Path) -> None:
     check(listing.returncode == 0 and DEFAULT_PACK in listing.stdout, "installed trp init --list\n" + listing.stderr)
     init = run([str(bin_dir / "trp"), "init", "--template", DEFAULT_PACK], cwd=work)
     check(init.returncode == 0 and (work / f"my-{DEFAULT_PACK}.trp.json").is_file(), "installed trp init")
-    pack_evidence = json.loads((ROOT / "packs" / f"{DEFAULT_PACK}.evidence.example.json").read_text(encoding="utf-8"))
-    pack_evidence_path = tmp / "pack-evidence.json"
-    pack_evidence_path.write_text(json.dumps({k: v for k, v in pack_evidence.items() if not k.startswith("_")}), encoding="utf-8")
-    ev = run([str(bin_dir / "trp"), "evaluate", f"my-{DEFAULT_PACK}.trp.json", str(pack_evidence_path)], cwd=work)
+    company_dir = tmp / "installed-company"
+    company_dir.mkdir()
+    packed = run([str(bin_dir / "trp"), "init", "--pack", DEFAULT_PACK, "--pack", "iso-42001", "--id", "installed-co"], cwd=company_dir)
+    installed_profile = json.loads((company_dir / "installed-co.trp.json").read_text(encoding="utf-8")) if packed.returncode == 0 else {}
+    sys.path.insert(0, str(ROOT / "tools"))
+    import pack_library
+    check(packed.returncode == 0 and [r["digest"] for r in installed_profile.get("extends", [])] == [
+        pack_library.pack_digest_pin(json.loads((ROOT / "packs" / f"{n}.trp.json").read_text(encoding="utf-8")))
+        for n in (DEFAULT_PACK, "iso-42001")] and "Requirements with no clause: none" in packed.stdout,
+        "installed trp init --pack pins the packaged packs by digest\n" + packed.stderr[-400:])
+    template_evidence = json.loads((ROOT / "packs" / f"{DEFAULT_PACK}.evidence.example.json").read_text(encoding="utf-8"))
+    template_evidence_path = tmp / "template-evidence.json"
+    template_evidence_path.write_text(json.dumps({k: v for k, v in template_evidence.items() if not k.startswith("_")}), encoding="utf-8")
+    ev = run([str(bin_dir / "trp"), "evaluate", f"my-{DEFAULT_PACK}.trp.json", str(template_evidence_path)], cwd=work)
     check(ev.returncode == 0 and json.loads(ev.stdout)["standing"] == "meets", "installed trp evaluate\n" + ev.stderr[-500:])
     child = ROOT / "tests/extends/minimal-inherit/child.json"
     example = json.loads((ROOT / "packs/eu-ai-act-high-risk.evidence.example.json").read_text(encoding="utf-8"))
@@ -357,6 +487,40 @@ def check_wheel(tmp: Path) -> None:
     check(ok.returncode == 0 and ok.stdout.strip() == "valid", f"installed trp verify ({ok.stdout.strip()} {ok.stderr[-300:]})")
 
 
+def check_weights_digest(tmp: Path) -> None:
+    """The vectors of tests/weights_digest, made with model-signing 1.1.1, and the refusals the command makes."""
+    vectors = json.loads((ROOT / "tests" / "weights_digest" / "vectors.json").read_text(encoding="utf-8"))["vectors"]
+    for v in vectors:
+        work = tmp / f"wd-{v['name']}"
+        work.mkdir()
+        for name, content in v["files"].items():
+            f = work / name
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(base64.b64decode(content))
+        for name in v["empty_folders"]:
+            (work / name).mkdir(parents=True, exist_ok=True)
+        extra = [x for i in v["ignore"] for x in ("--ignore", i)]
+        got = run([sys.executable, str(CLI), "weights-digest", *v["arguments"], *extra, "--json"], cwd=work)
+        data = json.loads(got.stdout) if got.returncode == 0 else {}
+        check(got.returncode == 0 and data.get("root_digest_sha256") == v["expected"]["root_digest_sha256"]
+              and data.get("files") == v["expected"]["files"], f"weights-digest vector {v['name']}\n{got.stderr[-300:]}")
+        plain = run([sys.executable, str(CLI), "weights-digest", *v["arguments"], *extra], cwd=work)
+        check(plain.stdout.strip() == v["expected"]["root_digest_sha256"], f"weights-digest plain output {v['name']}")
+    work = tmp / "wd-refusals"
+    (work / "m").mkdir(parents=True)
+    (work / "m" / "w.bin").write_bytes(b"w")
+    (work / "m" / "link.bin").symlink_to(work / "m" / "w.bin")
+    refused = run([sys.executable, str(CLI), "weights-digest", "m"], cwd=work)
+    check(refused.returncode == 2 and "symbolic link" in refused.stderr, "weights-digest refuses a symbolic link")
+    (work / "e").mkdir()
+    (work / "e" / ".git").mkdir()
+    (work / "e" / ".git" / "x").write_bytes(b"x")
+    empty = run([sys.executable, str(CLI), "weights-digest", "e"], cwd=work)
+    check(empty.returncode == 2 and "no file is left" in empty.stderr, "weights-digest refuses a folder with no file to hash")
+    both = run([sys.executable, str(CLI), "weights-digest", "m/w.bin", "e/.git/x"], cwd=work)
+    check(both.returncode == 2 and "--root" in both.stderr, "weights-digest asks for --root with several files")
+    missing = run([sys.executable, str(CLI), "weights-digest", "absent"], cwd=work)
+    check(missing.returncode == 2, "weights-digest refuses a path that does not exist")
 def check_without_cryptography(tmp: Path) -> None:
     """Every command that needs the cryptography package prints one error line and exits with 2 when it is missing."""
     venv = tmp / "venv-bare"
@@ -395,6 +559,7 @@ def main() -> int:
         check_without_cryptography(tmp)
         check_verify_and_evaluate(tmp)
         check_pass_through(tmp)
+        check_weights_digest(tmp)
         check_wheel(tmp)
     if failures:
         print(f"trp command: {len(failures)} checks failed, {passed} passed")

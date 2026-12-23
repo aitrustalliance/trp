@@ -6,7 +6,7 @@
 // can be checked against each other. It follows the Python module check for check and reason for reason. Needs
 // Node.js 18 or later and nothing else.
 //
-//   node vtr/tools/evidence_sources.js PROFILE --keys ISSUERS --source LABEL=FILE ... [--evidence E] [--subject S]
+//   node vtr/tools/evidence_sources.js PROFILE --keys ISSUERS --source LABEL=FILE ... [--evidence E] [--subject S] [--nonce N]
 //        [--now T] [--anchors A] [--base-dir DIR]
 //
 // prints {"evidence": ..., "report": ..., "removed": [...]} in RFC 8785 canonical form, and exits 2 when an input
@@ -17,6 +17,11 @@ const fs = require("fs");
 const path = require("path");
 const trp = require(path.join(__dirname, "..", "..", "tools", "evaluate.js"));
 const v = require(path.join(__dirname, "vtr_verify.js"));
+const lineage = require(path.join(__dirname, "sources", "lineage.js"));
+const proliferation = require(path.join(__dirname, "sources", "proliferation.js"));
+const haltSource = require(path.join(__dirname, "sources", "halt.js"));
+const ac = require(path.join(__dirname, "sources", "attested_compute.js"));
+const mi = require(path.join(__dirname, "sources", "model_inspection.js"));
 
 const COSE_ALGS = new Map([[-7, "ES256"], [-9, "ES256"], [-8, "Ed25519"], [-19, "Ed25519"]]);
 const SVR_TYPE = "https://in-toto.io/attestation/svr/v0.2";
@@ -26,6 +31,8 @@ const VAARA_DECISION = ["version", "alg", "backLink", "decisionDerived", "issuer
 const VAARA_MEMBERS = new Set([...VAARA_DECISION, "signature", "timestampAnchors"]);
 const VAARA_ISSUER = ["iss", "sub", "iat", "nonce", "alg", "secretVersion"];
 const ACTA_CARRIED_KEYS = ["public_key", "verification_key", "verification_jwk"];
+const MODEL_SIGNING_TYPE = "https://model_signing/signature/v1.0";
+const BUNDLE_MEDIA = "application/vnd.dev.sigstore.bundle";
 const GAIP_SCHEMA = "gaip.act.v1";
 const GAIP_PURPOSE = "gaip.act.entry_sha256.v1";
 const GAIP_UNDIGESTED = new Set(["receipt_id", "observation_id", "entry_sha256", "signature", "signature_status", "cosigner",
@@ -134,10 +141,11 @@ function keysFor(jwks, accepted, kid) {
     keys = keys.filter((k) => k.kid === kid);
     if (keys.length === 0) fail("no key in the key set has this kid");
   }
+  let bad = false;
   const out = keys.filter((k) => {
-    try { return accepted.includes(v.thumbprint(k)); } catch (err) { fail(err.message); }
+    try { return accepted.includes(v.thumbprint(k)); } catch (err) { bad = true; return false; }
   });
-  if (out.length === 0) fail("the signing key is not listed for this source");
+  if (out.length === 0) fail(bad ? v.NOT_CANONICAL : "the signing key is not listed for this source");
   return out;
 }
 
@@ -162,6 +170,19 @@ function hex(text) {
 function b64(text) {  // standard or URL-safe base64, with or without padding (DSSE v1.0.2)
   if (typeof text !== "string" || !/^[A-Za-z0-9+/_-]*={0,2}$/.test(text) || text.replace(/=+$/, "").length % 4 === 1) fail("a DSSE value is not base64");
   return Buffer.from(text.replace(/=+$/, "").replace(/-/g, "+").replace(/_/g, "/"), "base64");
+}
+
+function b64Strict(text) {  // unpadded base64url, or standard base64 with exact padding, and nothing else
+  if (typeof text === "string") {
+    if (/^[A-Za-z0-9_-]*$/.test(text) && text.length % 4 !== 1) {
+      const raw = Buffer.from(text, "base64url");
+      if (raw.toString("base64url") === text) return raw;
+    } else if (/^[A-Za-z0-9+/]*={0,2}$/.test(text) && text.length % 4 === 0) {
+      const raw = Buffer.from(text, "base64");
+      if (raw.toString("base64") === text) return raw;
+    }
+  }
+  return fail("a DSSE value is not canonical base64");
 }
 
 const seconds = (text) => { const t = trp.instant(text); return t === null ? null : t[0]; };
@@ -298,6 +319,57 @@ function inTotoSvr(data, entry, issuerKeys, now, subject) {
   return [st, v.digest(env)];
 }
 
+const sha256Text = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+
+function modelSigning(data, entry, issuerKeys, now, subject) {
+  const bundle = obj(data, "a Sigstore bundle");
+  if (typeof bundle.mediaType !== "string" || !bundle.mediaType.startsWith(BUNDLE_MEDIA)) fail("the object is not a Sigstore bundle");
+  const material = obj(bundle.verificationMaterial, "verificationMaterial");
+  if (own(material, "certificate") || own(material, "x509CertificateChain")) {
+    fail("certificate and keyless bundles need identity and trust root checks this importer does not make");
+  }
+  if (!own(material, "publicKey")) fail("the bundle names no public key");
+  const env = obj(bundle.dsseEnvelope, "the DSSE envelope");
+  if (typeof env.payload !== "string" || !Array.isArray(env.signatures) || env.signatures.length === 0) {
+    fail("a DSSE envelope needs payload, payloadType and signatures");
+  }
+  if (env.payloadType !== "application/vnd.in-toto+json") fail("the payloadType is not an in-toto JSON statement");
+  const body = b64(env.payload);
+  const ptype = Buffer.from(env.payloadType, "utf8");
+  const pae = Buffer.concat([Buffer.from(`DSSEv1 ${ptype.length} `), ptype, Buffer.from(` ${body.length} `), body]);
+  const keys = keysFor(keyset(issuerKeys, entry.issuer), entry.keys);
+  const sigs = env.signatures.map((s) => { if (!isObj(s)) fail("a DSSE signature must be a JSON object"); return b64(s.sig); });
+  if (!sigs.some((sig) => keys.some((k) => ["ES256", "Ed25519"].some((a) => checkSig(k, a, pae, sig, true))))) fail("bad signature");
+  let st;
+  try { st = trp.parseJsonBounded(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(body)); }
+  catch (err) { fail("the statement is not strict JSON"); }
+  st = obj(st, "the statement");
+  if (st._type !== STATEMENT_TYPE || st.predicateType !== MODEL_SIGNING_TYPE) {
+    fail("the statement is not an in-toto Statement v1 with the model signing v1.0 predicate");
+  }
+  const subjects = st.subject;
+  if (!Array.isArray(subjects) || subjects.length !== 1 || !isObj(subjects[0]) || typeof subjects[0].name !== "string" ||
+      !isObj(subjects[0].digest) || Object.keys(subjects[0].digest).length !== 1 || !sha256Text(subjects[0].digest.sha256)) {
+    fail("the statement needs one subject with a name and a sha256 digest");
+  }
+  const pred = obj(st.predicate, "the predicate");
+  const resources = pred.resources;
+  if (!Array.isArray(resources) || resources.length === 0 || !isObj(pred.serialization)) fail("the predicate needs resources and serialization");
+  const names = new Set();
+  const root = crypto.createHash("sha256");
+  for (const r of resources) {
+    if (!isObj(r) || typeof r.name !== "string" || names.has(r.name) || r.algorithm !== "sha256" || !sha256Text(r.digest)) {
+      fail("a resource needs a unique name, the algorithm sha256 and a sha256 digest");
+    }
+    names.add(r.name);
+    root.update(Buffer.from(r.digest, "hex"));
+  }
+  if (root.digest("hex") !== subjects[0].digest.sha256) fail("the subject digest does not match the resource digests");
+  fresh(null, entry, now);
+  if (subject !== null && subject !== subjects[0].name && subject !== "sha256:" + subjects[0].digest.sha256) fail("the object is about another subject");
+  return [st, v.digest(env)];
+}
+
 function vaaraReceipt(data, entry, issuerKeys, now, subject) {
   const r = obj(data, "a Vaara receipt");
   if (own(r, "outcomeDerived") || own(r, "receiptAsserted")) fail("only Vaara decision receipts are accepted");
@@ -420,7 +492,24 @@ function gaipActReceipt(data, entry, issuerKeys, now, subject, anchors) {
   return [body, v.digest(bundle)];
 }
 
-const FORMATS = { "scitt-signed-statement": scittSignedStatement, "in-toto-svr": inTotoSvr, "vaara-receipt": vaaraReceipt, "acta-receipt": actaReceipt, "gaip-act-receipt": gaipActReceipt };
+const lineageHelpers = { SourceError, fail, own, isObj, obj, b64: b64Strict, keysFor, keyset, checkSig, seconds, fresh, v, trp };
+const lineageRecord = (data, entry, issuerKeys, now, subject, anchors, evidence) =>
+  lineage.lineageRecord(data, entry, issuerKeys, now, subject, evidence, lineageHelpers);
+const modelInspection = (data, entry, issuerKeys, now, subject, anchors, context) =>
+  mi.modelInspection(data, entry, issuerKeys, now, subject, context, lineageHelpers);
+const FORMATS = { "lineage-record": lineageRecord, "scitt-signed-statement": scittSignedStatement, "in-toto-svr": inTotoSvr, "model-signing": modelSigning, "vaara-receipt": vaaraReceipt, "acta-receipt": actaReceipt, "gaip-act-receipt": gaipActReceipt };
+Object.assign(FORMATS, require("./sources/selfmod.js")({ fail, own, isObj, obj, b64: b64Strict, checkSig, keysFor, keyset, fresh, seconds, trp, v }));  // selfmod-chain and control-evaluation
+Object.assign(FORMATS, require("./sources/action_log.js")({ fail, own, isObj, obj, b64: b64Strict, checkSig, keysFor, keyset, fresh, seconds, trp, v }));  // action-log
+const helpers = { fail, obj, isObj, b64: b64Strict, keysFor, checkSig, fresh, trp, v };  // for vtr/tools/sources/proliferation.js
+const spawnGraph = (...a) => proliferation.spawnGraph(helpers, ...a);
+const oauthActChain = (...a) => proliferation.oauthActChain(helpers, ...a);
+
+Object.assign(FORMATS, { "spawn-graph": spawnGraph, "oauth-act-chain": oauthActChain });  // proliferation
+
+const haltState = (data, entry, issuerKeys, now, subject, anchors, evidence, profile) => haltSource.haltState(data, entry, issuerKeys, now, subject, profile, SourceError, fresh);
+FORMATS["halt-state"] = haltState;
+FORMATS["model-inspection"] = modelInspection;
+ac.register(FORMATS, { SourceError, keysFor, fresh, cborDecode, coseSign1, sigStructure, trp, v, isObj });  // gpu-attestation and tee-attestation, Section 17.6 of the specification
 
 // ---------------------------------------------------------------- selectors and the evidence
 
@@ -439,7 +528,13 @@ function pointer(view, ptr) {  // RFC 6901 JSON Pointer evaluation
 // The parser keeps an integer literal beyond 2^53 as trp.UnsafeInteger, so every plain number here is one Python reads too.
 const scalar = (x) => typeof x === "boolean" || typeof x === "string" || (typeof x === "number" && Number.isFinite(x));
 
-function evidenceFromSources(profile, objects, issuerKeys, evidence = null, now = null, subject = null, anchors = null) {
+const RESERVED_PREFIXES = ["model_inspection_", "lineage_derivation_", "lineage_chain_"];
+const RESERVED_NAMES = new Set([...ac.DERIVED, "loaded_weights_digest_signed", "lineage_parent_digest_match", "run_manifest_signed", lineage.SIGNED_FIELD]);
+
+// Whether a source owns the evidence field, so that only a source sets it (Section 3.9). The verifier removes a provider's value.
+const reserved = (name) => RESERVED_NAMES.has(name) || RESERVED_PREFIXES.some((p) => name.startsWith(p));
+
+function evidenceFromSources(profile, objects, issuerKeys, evidence = null, now = null, subject = null, anchors = null, nonce = null) {
   profile = v.resolved(profile);
   const sources = isObj(profile) ? profile.evidence_sources : undefined;
   if (!Array.isArray(sources)) throw new v.VTRError("the profile names no evidence_sources");
@@ -452,23 +547,34 @@ function evidenceFromSources(profile, objects, issuerKeys, evidence = null, now 
   const unknown = sortUtf16(Object.keys(objects).filter((k) => !labels.has(k)));
   if (unknown.length) throw new v.VTRError(`the profile names no evidence source ${unknown[0]}`);
   const mapped = new Set(sources.flatMap((s) => Object.keys(s.fields)));
+  const gone = (k) => mapped.has(k) || reserved(k);  // Section 17.1.4 and Section 3.9 remove a provider's derived fields always
   const given = evidence || {};
-  const out = Object.fromEntries(Object.entries(given).filter(([k]) => !mapped.has(k)));
-  const removed = sortUtf16(Object.keys(given).filter((k) => mapped.has(k)));
+  const out = Object.fromEntries(Object.entries(given).filter(([k]) => !gone(k)));
+  const removed = sortUtf16(Object.keys(given).filter((k) => gone(k)));
   const report = []; const used = [];
+  const derived = ac.prepare(sources, objects, issuerKeys, now, nonce);
+  const signedWeights = [];  // the weights digests that a model-signing source of this profile verifies, which a lineage chain may end at
+  for (const e of sources) {
+    if (e.type === "model-signing" && own(objects, e.source)) {
+      try { signedWeights.push(modelSigning(objects[e.source], e, issuerKeys, now, subject)[0].subject[0].digest.sha256); } catch (err) { /* a source that does not verify signs nothing, and its own pass reports why */ }
+    }
+  }
+  const lineageEvidence = { ...given, [lineage.SIGNED_FIELD]: [...new Set(signedWeights)].sort() };  // replaces any value the provider sent
+  const inspectionContext = mi.prepare(sources, objects, issuerKeys, now, nonce, derived, signedWeights, FORMATS[ac.TEE], ac.roleConflict(sources, issuerKeys), own(given, lineage.LOADED_FIELD) ? given[lineage.LOADED_FIELD] : null);
   for (const entry of sources) {
     const names = sortUtf16(Object.keys(entry.fields));
     const it = { source: entry.source, type: entry.type, issuer: entry.issuer, status: "absent",
       reason: "no object was supplied for this source", digest: null, fields: [], unset: names };
     report.push(it);
     if (!own(objects, entry.source)) continue;
+    if (ac.TYPES.includes(entry.type) && ac.roleConflict(sources, issuerKeys)) { it.status = "refused"; it.reason = ac.ROLE_CONFLICT; continue; }
     let view, d;
-    try { [view, d] = FORMATS[entry.type](objects[entry.source], entry, issuerKeys, now, subject, anchors || {}); }
+    try { [view, d] = FORMATS[entry.type](objects[entry.source], entry, issuerKeys, now, ac.TYPES.includes(entry.type) ? nonce : subject, anchors || {}, entry.type === "lineage-record" ? lineageEvidence : entry.type === "model-inspection" ? inspectionContext : given, profile); }
     catch (err) {
       if (err instanceof SourceError) { it.status = "refused"; it.reason = err.message; continue; }
-      if (err instanceof v.VTRError || err instanceof TypeError) { it.status = "refused"; it.reason = "the object is malformed"; continue; }
-      throw err;
+      it.status = "refused"; it.reason = "the object is malformed"; continue;  // any other parser exception, such as a RangeError from deep nesting, refuses the source
     }
+    view = ac.attach(view, entry, derived);
     Object.assign(it, { status: "accepted", reason: null, digest: d });
     const got = []; const unset = [];
     for (const name of names) {
@@ -483,21 +589,22 @@ function evidenceFromSources(profile, objects, issuerKeys, evidence = null, now 
     it.fields = got; it.unset = unset;
     used.push({ source: entry.source, type: entry.type, issuer: entry.issuer, digest: d });
   }
+  if (!own(out, "assurance_level")) out.assurance_level = derived !== null ? derived.assurance_level : 1;  // Section 17.1.4, level 1 in every other case
   if (used.length) out.x_evidence_sources = used;
   return { evidence: out, report, removed };
 }
 
 function readObject(file, kind) {
   const data = fs.readFileSync(file);
-  if (kind === "scitt-signed-statement") return data;
+  if (kind === "scitt-signed-statement" || ac.TYPES.includes(kind)) return data;
   return trp.parseJsonBounded(new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data));
 }
 
-module.exports = { evidenceFromSources, cborDecode, cborEncode, readObject, Tag, SourceError };
+module.exports = { evidenceFromSources, cborDecode, cborEncode, readObject, Tag, SourceError, b64Strict, seconds };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
-  const VALUE = new Set(["--keys", "--source", "--evidence", "--subject", "--now", "--anchors", "--base-dir"]);
+  const VALUE = new Set(["--keys", "--source", "--evidence", "--subject", "--nonce", "--now", "--anchors", "--base-dir"]);
   const flags = { "--source": [], "--base-dir": [] }; const pos = [];
   for (let i = 0; i < a.length; i++) {
     if (VALUE.has(a[i]) && i + 1 < a.length) {
@@ -505,7 +612,7 @@ if (require.main === module) {
     } else pos.push(a[i]);
   }
   try {
-    if (pos.length !== 1 || !flags["--keys"]) throw new v.VTRError("usage: evidence_sources.js PROFILE --keys ISSUERS --source LABEL=FILE ... [--evidence E] [--subject S] [--now T]");
+    if (pos.length !== 1 || !flags["--keys"]) throw new v.VTRError("usage: evidence_sources.js PROFILE --keys ISSUERS --source LABEL=FILE ... [--evidence E] [--subject S] [--nonce N] [--now T]");
     const profile = trp.loadResolved(pos[0], flags["--base-dir"]);
     const kinds = new Map((profile.evidence_sources || []).map((s) => [s.source, s.type]));
     const objects = {};
@@ -518,7 +625,7 @@ if (require.main === module) {
     const now = flags["--now"] === undefined ? null : /^[0-9]+$/.test(flags["--now"]) ? Number(flags["--now"]) : NaN;
     const result = evidenceFromSources(profile, objects, trp.loadJson(flags["--keys"]),
       flags["--evidence"] ? trp.loadJson(flags["--evidence"]) : null, now, flags["--subject"] === undefined ? null : flags["--subject"],
-      flags["--anchors"] ? trp.loadJson(flags["--anchors"]) : null);
+      flags["--anchors"] ? trp.loadJson(flags["--anchors"]) : null, flags["--nonce"] === undefined ? null : flags["--nonce"]);
     console.log(v.canonical(result));
   } catch (err) {
     console.error(`error: ${err.message}`);

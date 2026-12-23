@@ -21,7 +21,7 @@ Each description is under 300 characters. The official MCP Registry limits its `
 ## Before Any Listing
 
 1. The PyPI release must exist first. The registry publishes metadata only and checks that the package on PyPI carries the marker `mcp-name: io.github.aitrustalliance/trp`, which sits in `README.md` as an HTML comment. The release must be built from a commit that contains the `trp-mcp-server` console script and the `mcp-server` extra. Confirm with `uvx --from "trust-requirements-profile[mcp-server]" trp-mcp-server` on a clean machine.
-2. If the release version is not 0.8.0, change `version` and `packages[0].version` in `server.json` and the version in `Dockerfile` to match `pyproject.toml`, then run `python3 tests/listings_check.py`.
+2. If the release version is not 0.9.0, change `version` and `packages[0].version` in `server.json` and the version in `Dockerfile` to match `pyproject.toml`, then run `python3 tests/listings_check.py`.
 3. The public repository `github.com/aitrustalliance/trp` must contain these files on its default branch. Listings read the public repository and ignore this staging copy.
 
 ## Official MCP Registry

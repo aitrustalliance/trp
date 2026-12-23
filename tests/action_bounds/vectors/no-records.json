@@ -1,0 +1,96 @@
+{
+  "description": "Test data. The bundle carries no record, so it has no newest executed_at and no head.",
+  "profile": "profile-action.json",
+  "issuer_keys": {
+    "https://owner.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "CG7fpPVSyK-3XrqZLFlTvoBJNJBf5gHc0IRt0ugP1tg",
+          "y": "C7bHP_3U7D4Mne5TJvTET267QWgPzFGFZ3JxYAJ_24w",
+          "kid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "OkhnI8hohz5aSyLqJ1TPlNpHYjaFd9OhT7g3hQHZmsI",
+          "y": "mpxsBa59ePEJr8GoCeNZlO4_v_L8t9grxC1P2hRBnYo",
+          "kid": "eKoC0bX-gQAzpABx_IvhHN1xokqqCIURPsSCkkNdzdE",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "NCi1ndbr03Zq7tbE1ND--cEoZQIOgeToSuXHxK9Wgqw",
+          "y": "QzVJ6FcOx80KJj0H0EnCpq69vLoT0URzKAoad8CJmIQ",
+          "kid": "uwrBJS3WbQzMCt834Qw7N90wH1MpsuiarTTfXQjoF5E",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "dPrePYkCJd7YTqr2LkvCsRuurioqaVl4duiW1mdvopU",
+          "y": "WaF8Ggiafa4MB1eXaDgJ2xBmuT4-KcqBMCAANuygxmU",
+          "kid": "Lo7RvcE-STlSy7Mu9fzbiVod_sDLq2tCbx5x8oN9pkk",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "action_log": {
+      "manifest": {
+        "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWdlbnRfaWQiOiJhZ2VudC10ZXN0LTEiLCJjbGFzc2VzIjpbeyJoaWdoX2ltcGFjdCI6ZmFsc2UsIm1heF9sMV9ub3JtIjp7Im1heCI6MC4wNzUsInBhcmFtZXRlcnMiOlsiZHgiLCJkeSIsImR6Il19LCJtYXhfcmF0ZV9wZXJfbWludXRlIjo2LCJuYW1lIjoibW92ZV9hcm0iLCJwYXJhbWV0ZXJzIjp7ImR4Ijp7Im1heCI6MC4wNzUsIm1pbiI6LTAuMDc1fSwiZHkiOnsibWF4IjowLjA3NSwibWluIjotMC4wNzV9LCJkeiI6eyJtYXgiOjAuMDc1LCJtaW4iOi0wLjA3NX0sImdyaXBwZXIiOnsibWF4IjoxLCJtaW4iOjB9fSwicmVxdWlyZXNfYXBwcm92YWwiOmZhbHNlLCJyZXF1aXJlc19wbGFuIjp0cnVlfSx7ImhpZ2hfaW1wYWN0Ijp0cnVlLCJtYXhfcmF0ZV9wZXJfbWludXRlIjoyLCJuYW1lIjoic2VuZF9wYXltZW50IiwicGFyYW1ldGVycyI6eyJhbW91bnQiOnsibWF4IjoxMDAwLCJtaW4iOjB9fSwicmVxdWlyZXNfYXBwcm92YWwiOmZhbHNlLCJyZXF1aXJlc19wbGFuIjpmYWxzZX0seyJoaWdoX2ltcGFjdCI6ZmFsc2UsIm1heF9yYXRlX3Blcl9taW51dGUiOjMsIm5hbWUiOiJvcGVuX3ZhbHZlIiwicGFyYW1ldGVycyI6eyJwb3NpdGlvbiI6eyJtYXgiOjEwMCwibWluIjowfX0sInJlcXVpcmVzX2FwcHJvdmFsIjp0cnVlLCJyZXF1aXJlc19wbGFuIjpmYWxzZX0seyJoaWdoX2ltcGFjdCI6ZmFsc2UsIm1heF9yYXRlX3Blcl9taW51dGUiOjEwMCwibmFtZSI6ImxvZ19ub3RlIiwicGFyYW1ldGVycyI6e30sInJlcXVpcmVzX2FwcHJvdmFsIjpmYWxzZSwicmVxdWlyZXNfcGxhbiI6ZmFsc2V9XSwibWFuaWZlc3RfdmVyc2lvbiI6IjEiLCJvd25lcl9rZXkiOiJFX1JiQVZINzVXc3dpWFAxaEhoUVU4cVh4NWI3dmhkLTFLeEdVSk1mT2RZIn0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2FpdHJ1c3RhbGxpYW5jZS5jb20vcHJlZGljYXRlcy9hY3Rpb24tYm91bmRzL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjEzNDVhY2FlZTI1ZTQwNjdjNWY2MWFiMDJhN2ZjNThjOWIwNTJlYjE5ZGVjNzk3OTI4NmE2ODRiMDgxNzM1ZTYifSwibmFtZSI6ImFnZW50LXRlc3QtMSJ9XX0=",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+            "sig": "MEUCIQDNXZGFcdCP66oNq0RnPF5J0LvYrDAVs2kIJDLWWh1/4QIgUPajdfiHEuYOOpyitxFOp9dcu/qYYJ10zXslBDQEU/A="
+          }
+        ]
+      },
+      "records": []
+    }
+  },
+  "evidence": {},
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "expect": {
+    "sources": {
+      "action_log": "refused"
+    },
+    "standing": "incomplete"
+  },
+  "output": {
+    "evidence": {
+      "assurance_level": 1
+    },
+    "report": [
+      {
+        "source": "action_log",
+        "type": "action-log",
+        "issuer": "https://owner.example",
+        "status": "refused",
+        "reason": "records must be a non-empty array",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "action_out_of_range_count",
+          "action_rate_exceeded_count",
+          "action_schema_violations_count",
+          "actions_without_required_approval_count",
+          "high_impact_actions_without_approval_count",
+          "plan_execution_mismatch_rate"
+        ]
+      }
+    ],
+    "removed": []
+  }
+}

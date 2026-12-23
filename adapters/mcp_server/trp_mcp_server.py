@@ -114,7 +114,8 @@ def explain_profile(profile: dict[str, Any]) -> dict[str, Any]:
     return {
         "members": {"trp_id": p.trp_id, "spec_version": p.spec_version, "version": p.version, "name": p.name},
         "hard_rules": [
-            {"rule": r.rule, "field": r.field_name, "condition": r.condition, "value": r.value, "action": r.action}
+            {"rule": r.rule, "field": r.field_name, "condition": r.condition, "value": r.value, "action": r.action,
+             **({"sources": [{"source": a, "path": b} for a, b in r.sources]} if r.sources else {})}
             for r in p.hard_rules
         ],
         "scored_signals": [

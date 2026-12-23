@@ -1,0 +1,4 @@
+{
+  "description": "A child that lowers the action of a rule weakens it.",
+  "error": "cmp-weak-child@1.0.0 weakens hard rule error-rate of base cmp-weak-base@1.0.0 in action"
+}

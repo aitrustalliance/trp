@@ -1,0 +1,9 @@
+{
+  "parent_instance": "urn:example:instance:root",
+  "delegation_depth_max": 2,
+  "spawned_instances_count": 3,
+  "unauthorized_spawns_count": 0,
+  "resource_spend_over_budget": false,
+  "acquisitions_without_permit_count": 0,
+  "capability_replication_score": 0.1
+}

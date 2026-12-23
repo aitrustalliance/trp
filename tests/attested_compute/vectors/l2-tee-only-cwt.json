@@ -1,0 +1,39 @@
+{
+  "description": "Test data, self-generated, no hardware. The same claims as a CBOR Web Token in a COSE_Sign1 message signed with Ed25519.",
+  "objects": {
+    "cpu_tee_attestation": {
+      "kind": "cbor_b64u",
+      "value": "0oRYJqIBJwRYIGzYBLj2bGsF9Poos9vXPeMPJttZHId2SkVcAWgGhxfSoFkBU6cBeBxodHRwczovL3RlZS12ZXJpZmllci5leGFtcGxlBBprIKz0BRprIJ5sBhprIJ7kClggQbDQFaWrYfzWghJHxnx26fTL079ZXYE8-Zzdp62XuJwZAQcCcHRycF9tZWFzdXJlbWVudHOibWxhdW5jaF9kaWdlc3R4YDk3ZGFjZmJlMDE1OWE4MTdmYjg3MzY4OGYwZDQzODU5YzMzYTdjZWVkMTA0YWU2MDgwNTYwNWYwNWI5NGY2YTAxMDA2OTViYTEzMGY2M2E2OWJmYTVlODI4ODM4NGNlNnVrZXJuZWxfY21kbGluZV9kaWdlc3R4YDhjMjI5YWNkOGJiY2JlM2M2NjUxOTk3MzJlY2E4ODMyNGUzMzQ3ZTcwZTQyMmJjZGEzNjI2MzA4MTM0Y2YxOGQwMWIzMjNjNDM0NmI5NDFmNTI2ZmRmOGJiYWYxOGYxOVhAQUHJuHVELn3U3psUgE_xBgSkfJueJDtqQHS2whFfHbC692vE31Eo3atIhSsIDASgf456IcM29eYaVpPLlxvSBA"
+    }
+  },
+  "nonce": "41b0d015a5ab61fcd6821247c67c76e9f4cbd3bf595d813cf99cdda7ad97b89c",
+  "now": 1797300000,
+  "expect": {
+    "evidence": {
+      "assurance_level": 2,
+      "cpu_tee_attestation_verified": true,
+      "x_evidence_sources": [
+        {
+          "source": "cpu_tee_attestation",
+          "type": "tee-attestation",
+          "issuer": "https://tee-verifier.example",
+          "digest": "kuTuMel_7-I4CdNkxMEOEOBPC-UGfzk2_Y6GdrvuMIg"
+        }
+      ]
+    },
+    "removed": [],
+    "standing": "does_not_meet",
+    "report": [
+      {
+        "source": "gpu_attestation",
+        "status": "absent",
+        "reason": "no object was supplied for this source"
+      },
+      {
+        "source": "cpu_tee_attestation",
+        "status": "accepted",
+        "reason": null
+      }
+    ]
+  }
+}

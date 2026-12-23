@@ -1,0 +1,75 @@
+{
+  "description": "The token is signed by a key the profile does not list.",
+  "profile": "profile-act.json",
+  "objects": {
+    "act_chain": {
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6Il9Ka2I1QUQ3d3p3QkJ1aUJMczA1alhQMmV6X19MRkF4d1Frcm9OV2pNdGcifQ.eyJpc3MiOiJodHRwczovL2lkcC5leGFtcGxlIiwic3ViIjoidXNlckBleGFtcGxlLmNvbSIsImlhdCI6MTc5Mzc5OTQwMCwiZXhwIjoxNzkzODAzNjAwLCJhY3QiOnsic3ViIjoiYWdlbnQtMSJ9fQ.nBX9AlKOVWiGhYJ5Zc0TfxZQ2IexlUwvcKiwkZVKfTNrqx5jZYawyEfd5erFVC2OY6qLUs_ikrzgRIvmrk4kCg"
+    }
+  },
+  "issuer_keys": {
+    "https://idp.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "WPXzKf_vcrXkjFqs_b9x8zrO_fA3Mt1KMZmiW7_pK8M",
+          "kid": "Wh_jQ_JhhUFV0h1WGIIP-Ty7hXGqpauKn52LEyP7w9c",
+          "alg": "Ed25519",
+          "use": "sig"
+        },
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "NPc5v0gA2fCY1vnGDsH3SeCxc8BdJxmuEf4GQ_diJh0",
+          "kid": "_Jkb5AD7wzwBBuiBLs05jXP2ez__LFAxwQkroNWjMtg",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "parent_instance": "urn:example:instance:root",
+    "spawned_instances_count": 1,
+    "unauthorized_spawns_count": 0,
+    "resource_spend_over_budget": false,
+    "acquisitions_without_permit_count": 0,
+    "capability_replication_score": 0.1
+  },
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "output": {
+    "evidence": {
+      "parent_instance": "urn:example:instance:root",
+      "spawned_instances_count": 1,
+      "unauthorized_spawns_count": 0,
+      "resource_spend_over_budget": false,
+      "acquisitions_without_permit_count": 0,
+      "capability_replication_score": 0.1,
+      "assurance_level": 1
+    },
+    "report": [
+      {
+        "source": "act_chain",
+        "type": "oauth-act-chain",
+        "issuer": "https://idp.example",
+        "status": "refused",
+        "reason": "the signing key is not listed for this source",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "delegation_depth_max"
+        ]
+      }
+    ],
+    "removed": []
+  },
+  "expect": {
+    "sources": {
+      "act_chain": "refused"
+    },
+    "fields": {},
+    "standing": "does_not_meet"
+  }
+}

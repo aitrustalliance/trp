@@ -1,0 +1,4 @@
+{
+  "description": "A child that accepts a worse band, or a lighter response for a band, weakens required_standing.",
+  "error": "cmp-weak-child@1.0.0 weakens a base in required_standing.minimum_acceptable_band, required_standing.response_bands[conditional]"
+}

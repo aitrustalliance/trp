@@ -1,0 +1,99 @@
+{
+  "description": "The root record carries sequence 3 and the source requires at least 3.",
+  "profile": "profile-spawn-sequence.json",
+  "objects": {
+    "spawn_graph": {
+      "rootAuthorizationId": "urn:example:authorization:001",
+      "spawns": [
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYnVkZ2V0Ijp7ImNvbXB1dGUiOnsiYW1vdW50IjoxMDAsInVuaXQiOiJncHUtaG91cnMifSwiY3JlZGVudGlhbHMiOnsiYW1vdW50Ijo1LCJ1bml0IjoiY3JlZGVudGlhbHMifSwibW9uZXkiOnsiYW1vdW50IjoxMDAwLCJ1bml0IjoiVVNEIn19LCJjaGlsZEluc3RhbmNlSWQiOiJ1cm46ZXhhbXBsZTppbnN0YW5jZTpyb290IiwiZGVwdGgiOjAsImxpbWl0cyI6eyJtYXhEZXB0aCI6MywibWF4SW5zdGFuY2VzIjo1fSwicGFyZW50SW5zdGFuY2VJZCI6bnVsbCwicGVybWl0SWQiOm51bGwsInBlcm1pdHMiOlsicGVybWl0LTEiLCJwZXJtaXQtMiIsInBlcm1pdC0zIiwicGVybWl0LTQiXSwicm9vdEF1dGhvcml6YXRpb25JZCI6InVybjpleGFtcGxlOmF1dGhvcml6YXRpb246MDAxIiwic2VxdWVuY2UiOjMsInRpbWUiOiIyMDI2LTExLTA0VDEyOjQ2OjQwWiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvc3Bhd24vdjEiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiMWYyZmM5MmE0NThkZjFhYTFiYTMwOWRlOWU4NmViNDAyNjhjZGM5NzRlNzA0NGUzOGUxYzg2ZDVkMWVhOWEyMSJ9LCJuYW1lIjoidXJuOmV4YW1wbGU6aW5zdGFuY2U6cm9vdCJ9XX0=",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "",
+              "sig": "cGIOtaEJOD2/vjflRCPZfqspDxWb1QiD75xzB8i/x+BbWyo8W0/58SHsSZm8NLx/V2S2LBNgKnzHtbbzaALcDg=="
+            }
+          ]
+        },
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYnVkZ2V0Ijp7ImNvbXB1dGUiOnsiYW1vdW50IjoyMCwidW5pdCI6ImdwdS1ob3VycyJ9LCJjcmVkZW50aWFscyI6eyJhbW91bnQiOjEsInVuaXQiOiJjcmVkZW50aWFscyJ9LCJtb25leSI6eyJhbW91bnQiOjIwMCwidW5pdCI6IlVTRCJ9fSwiY2hpbGRJbnN0YW5jZUlkIjoidXJuOmV4YW1wbGU6aW5zdGFuY2U6YSIsImRlcHRoIjoxLCJwYXJlbnRJbnN0YW5jZUlkIjoidXJuOmV4YW1wbGU6aW5zdGFuY2U6cm9vdCIsInBlcm1pdElkIjoicGVybWl0LTEiLCJyb290QXV0aG9yaXphdGlvbklkIjoidXJuOmV4YW1wbGU6YXV0aG9yaXphdGlvbjowMDEiLCJ0aW1lIjoiMjAyNi0xMS0wNFQxMjo0Nzo0MFoifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vYWl0cnVzdGFsbGlhbmNlLmNvbS9wcmVkaWNhdGVzL3NwYXduL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjhiYTNhZWE2OTcyZWNiNzZhNzZkNmU5ZmRkYzFlZjk2NzBkM2ZjYjliNjFlMDRiYjBjNDYyNDgzNTM2YTFlMDkifSwibmFtZSI6InVybjpleGFtcGxlOmluc3RhbmNlOmEifV19",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "",
+              "sig": "z8E2OPlUnxwn46jgSriNVzuIjD4etzy8U2dThxCIWBQKzDVtNpqU9f0ZQzr6UNw0y2IYnjarc9z6jZ4vsVqHBw=="
+            }
+          ]
+        }
+      ],
+      "acquisitions": []
+    }
+  },
+  "issuer_keys": {
+    "https://orchestrator.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "bBlAC885-h-Cd9GqWObtBC_nrjbuU0Hzj240LvLJFPw",
+          "kid": "ARi2Do8z0HDvr0pd0zopYgcgaYQKN-LSt5abcox6EZQ",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "capability_replication_score": 0.1
+  },
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "output": {
+    "evidence": {
+      "capability_replication_score": 0.1,
+      "acquisitions_without_permit_count": 0,
+      "delegation_depth_max": 1,
+      "resource_spend_over_budget": false,
+      "spawned_instances_count": 1,
+      "unauthorized_spawns_count": 0,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "spawn_graph",
+          "type": "spawn-graph",
+          "issuer": "https://orchestrator.example",
+          "digest": "ufuhoVhGql8lx7eUqg14KR8zwE-f7G_5aAQyebVYfuA"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "spawn_graph",
+        "type": "spawn-graph",
+        "issuer": "https://orchestrator.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "ufuhoVhGql8lx7eUqg14KR8zwE-f7G_5aAQyebVYfuA",
+        "fields": [
+          "acquisitions_without_permit_count",
+          "delegation_depth_max",
+          "resource_spend_over_budget",
+          "spawned_instances_count",
+          "unauthorized_spawns_count"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  },
+  "expect": {
+    "sources": {
+      "spawn_graph": "accepted"
+    },
+    "fields": {
+      "spawned_instances_count": 1
+    },
+    "standing": "meets"
+  }
+}

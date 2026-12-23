@@ -1,0 +1,34 @@
+{
+  "evidence": "nist-ai-rmf.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "govern_1_1_legal_and_regulatory_requirements_documented": "satisfied",
+    "govern_1_6_ai_system_inventory_maintained": "satisfied",
+    "govern_1_7_decommissioning_process_defined": "satisfied",
+    "govern_2_1_roles_and_responsibilities_documented": "satisfied",
+    "govern_6_1_third_party_risk_policies_in_place": "satisfied",
+    "map_1_1_intended_purpose_and_context_documented": "satisfied",
+    "map_1_5_risk_tolerance_documented": "satisfied",
+    "map_2_2_knowledge_limits_and_oversight_documented": "satisfied",
+    "map_3_5_human_oversight_processes_defined": "satisfied",
+    "map_5_1_impacts_documented": "satisfied",
+    "measure_1_1_metrics_selected_for_significant_risks": "satisfied",
+    "measure_2_4_production_monitoring_active": "satisfied",
+    "measure_2_7_security_and_resilience_evaluated": "satisfied",
+    "measure_2_10_privacy_risk_examined": "satisfied",
+    "measure_2_11_fairness_and_bias_evaluated": "satisfied",
+    "measure_3_3_feedback_and_appeal_process_established": "satisfied",
+    "manage_1_3_high_priority_risk_responses_documented": "satisfied",
+    "manage_2_4_deactivation_mechanism_exists": "satisfied",
+    "manage_4_1_post_deployment_monitoring_plan_exists": "satisfied",
+    "manage_4_3_incident_communication_and_tracking_in_place": "satisfied"
+  },
+  "signals": {
+    "govern_2_2_ai_risk_training_completion_ratio": "ok",
+    "measure_1_2_days_since_metric_review": "ok",
+    "measure_2_4_days_since_monitoring_report": "ok",
+    "manage_1_3_high_priority_risks_without_response_ratio": "ok",
+    "manage_4_3_open_incidents_past_target_ratio": "ok"
+  }
+}

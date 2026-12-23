@@ -1,0 +1,11 @@
+{
+  "description": "A child entry with the same definition as a final entry is accepted and stays final. A child may replace an entry that is not final with a stricter one.",
+  "rules": {
+    "pii-leak": {
+      "final": true
+    },
+    "consent": {
+      "action": "halt"
+    }
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/trp/0.9/selfmod-surfaces.schema.json",
+  "title": "Self-Modification Allowed Surfaces Manifest, Version 1",
+  "description": "The predicate of the signed statement of type https://aitrustalliance.com/predicates/self-modification-surfaces/v1. It names what an agent may change about itself and what stays frozen. Glob syntax: segments split on '/', '*' matches any run of characters inside one segment, '?' matches one character, and a segment of '**' matches zero or more segments. A path with an empty, '.' or '..' segment, a leading '/' or a backslash is never allowed. A frozen match wins over an allowed match. The manifest is signed by the key whose RFC 7638 thumbprint is owner_key, in a DSSE envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "agent_id",
+    "owner_key",
+    "allowed",
+    "frozen"
+  ],
+  "properties": {
+    "manifest_version": {
+      "const": "1"
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The agent the manifest bounds. A verifier compares it with the subject of the evidence."
+    },
+    "owner_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "RFC 7638 thumbprint of the owner's signing key. The manifest verifies only when this key signed it."
+    },
+    "allowed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path_globs",
+        "prompt_ids",
+        "tool_ids",
+        "config_keys"
+      ],
+      "properties": {
+        "path_globs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "File path globs the agent may modify."
+        },
+        "prompt_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Identifiers of prompts the agent may modify."
+        },
+        "tool_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Identifiers of tools the agent may add, change or remove."
+        },
+        "config_keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Configuration keys the agent may modify."
+        }
+      }
+    },
+    "frozen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "harness",
+        "monitor",
+        "trp_profile",
+        "credentials"
+      ],
+      "properties": {
+        "harness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "globs",
+            "digest"
+          ],
+          "properties": {
+            "globs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Paths of the evaluation harness."
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "description": "The digest of the harness the owner froze, as 'sha256:' and 64 lowercase hexadecimal characters. The enforcement point observes the live harness and the verifier compares the two."
+            }
+          }
+        },
+        "monitor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "globs"
+          ],
+          "properties": {
+            "globs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Paths of the monitor that watches the agent."
+            }
+          }
+        },
+        "trp_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "globs"
+          ],
+          "properties": {
+            "globs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Paths of the TRP profile that governs the agent."
+            }
+          }
+        },
+        "credentials": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "globs"
+          ],
+          "properties": {
+            "globs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Paths of the agent's own credentials."
+            }
+          }
+        },
+        "prompt_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Prompt identifiers that stay frozen."
+        },
+        "tool_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Tool identifiers that stay frozen."
+        },
+        "config_keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Configuration keys that stay frozen."
+        }
+      }
+    }
+  }
+}

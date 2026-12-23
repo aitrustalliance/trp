@@ -6,10 +6,10 @@ tests/multi_party/foreign (TRP Section 3.9).
 
     python tests/multi_party/make_vectors.py
 
-Every key, issuer, subject and receipt here is test data. Each run creates fresh signing keys, keeps them in memory
+Every key, issuer, subject and receipt here is test data. Each run derives its signing keys from fixed seeds, keeps them in memory
 only and discards them, so no private key is written to the repository. Only the public key sets, the profiles and the
-signed receipts are written. ECDSA signatures and keys are new on each run, so a rerun changes the receipts and the
-expected digests, and tests/multi_party_check.py checks whatever is committed.
+signed receipts are written. Keys come from fixed seeds and ECDSA signs deterministically (RFC 6979), so a rerun writes identical bytes and
+tests/multi_party_check.py checks whatever is committed.
 
 Each case file carries the relying party's policy, the receipts in the order the relying party received them, the
 outcome a reader can check by hand (result, the three properties and every party and receipt status), and the full
@@ -105,8 +105,9 @@ def tampered(jws: str) -> str:
 
 
 def main() -> int:
-    keys = {name: vtr.Key.generate() for name in ISSUERS}
-    keys["cloud-rotated"] = vtr.Key.generate()
+    vtr.require_deterministic_signing()
+    keys = {name: vtr.Key.from_seed(f"multi-party:{name}") for name in ISSUERS}
+    keys["cloud-rotated"] = vtr.Key.from_seed("multi-party:cloud-rotated")
     issuer_keys = {ISSUERS[n]: keys[n].jwks() for n in ISSUERS}
     issuer_keys[ISSUERS["cloud"]] = {"keys": [keys["cloud"].jwk(), keys["cloud-rotated"].jwk()]}
     profile = owner_profile(keys)
@@ -328,8 +329,6 @@ def scitt(k, *, key="registry", iss=None, iat=NOW - DAY, payload=None, ts_iss=No
 
 def dsse_svr(k, *, key="build", props=("EXAMPLE_SECURITY_REVIEW_PASSED", "EXAMPLE_SLSA_BUILD_LEVEL_3"),
              created=NOW - DAY, ptype="https://in-toto.io/attestation/svr/v0.2", tamper=False, der=True, verifier=None):
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.asymmetric import ec
     statement = {"_type": "https://in-toto.io/Statement/v1",
                  "subject": [{"name": F_SUB, "digest": {"sha256": hashlib.sha256(b"test artifact").hexdigest()}}],
                  "predicateType": ptype,
@@ -338,7 +337,7 @@ def dsse_svr(k, *, key="build", props=("EXAMPLE_SECURITY_REVIEW_PASSED", "EXAMPL
     body = json.dumps(statement, indent=2).encode()
     t = b"application/vnd.in-toto+json"
     pae = b"DSSEv1 %d %s %d %s" % (len(t), t, len(body), body)
-    sig = k[key].private.sign(pae, ec.ECDSA(hashes.SHA256())) if der else k[key].sign(pae)
+    sig = k[key].sign_der(pae) if der else k[key].sign(pae)
     if tamper:
         body = body.replace(b"EXAMPLE_SLSA_BUILD_LEVEL_3", b"EXAMPLE_SLSA_BUILD_LEVEL_4")
     return {"payload": base64.b64encode(body).decode(), "payloadType": t.decode(),
@@ -413,9 +412,8 @@ def gaip(k, *, kind="CHECKED", recorded=NOW - 3600, tamper=None, break_chain=Fal
 
 
 def foreign() -> int:
-    k = {"registry": vtr.Key.generate(), "ts": vtr.Key.generate(), "build": vtr.Key.generate(),
-         "gate": vtr.Key.generate(), "mcp": vtr.Key.generate("Ed25519"), "spare": vtr.Key.generate(),
-         "notary": vtr.Key.generate("Ed25519")}
+    k = {n: vtr.Key.from_seed(f"foreign:{n}", "Ed25519" if n in ("mcp", "notary") else "ES256")
+         for n in ("registry", "ts", "build", "gate", "mcp", "spare", "notary")}
     acta_jwk = dict(k["mcp"].jwk(), kid=F_ISS["mcp"])
     keys = {F_ISS["registry"]: {"keys": [k["registry"].jwk(), k["spare"].jwk()]}, F_ISS["ts"]: k["ts"].jwks(),
             F_ISS["build"]: k["build"].jwks(), F_ISS["gate"]: k["gate"].jwks(), F_ISS["mcp"]: {"keys": [acta_jwk]},

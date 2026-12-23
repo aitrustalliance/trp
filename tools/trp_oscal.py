@@ -51,7 +51,7 @@ OSCAL_VERSION = "1.2.3"
 OSCAL_NS = "http://csrc.nist.gov/ns/oscal"
 TRP_NS = "https://aitrustalliance.com/ns/trp"
 UUID_NS = uuid.uuid5(uuid.NAMESPACE_URL, TRP_NS)  # every UUID this tool writes is a version 5 UUID under this namespace
-TRP_SCHEMA_URI = "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json"
+TRP_SCHEMA_URI = "https://aitrustalliance.com/schema/trp/0.9/trp.schema.json"
 TRP_SPEC_VERSION = "0.6"
 CATALOG_MEDIA_TYPE = "application/oscal.catalog+json"
 
@@ -292,7 +292,17 @@ CONDITIONS = {
 }
 
 
+def binding_statement(r: Mapping[str, Any]) -> str:
+    names = ", ".join(f"`{e['path']}` from {e['source']}" for e in r["sources"])
+    return (
+        f"When the values {names} are not all equal strings, the action is {r['action']}. A missing value or a value "
+        "that is not a string leaves the rule inconclusive, which makes the assessment incomplete."
+    )
+
+
 def rule_statement(r: Mapping[str, Any]) -> str:
+    if r["condition"] == "not_all_equal":
+        return binding_statement(r)
     phrase = CONDITIONS[r["condition"]]
     if r["condition"] not in ("is_true", "is_false"):
         phrase += f" `{json.dumps(r.get('value'))}`"

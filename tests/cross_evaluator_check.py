@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from evaluate import (  # noqa: E402
     load_profile, load_resolved, evaluate, generate_sample, DriftDetector, canonical_json,
-    InvalidProfileError, UnsupportedProfileError,
+    InvalidProfileError, UnsupportedProfileError, pack_digest, pack_digest_pin,
 )
 
 NODE_EVALUATOR = str(ROOT / "tools" / "evaluate.js")
@@ -77,6 +78,15 @@ def extends_cases() -> tuple[int, int]:
                     print(f"AGREE  {name} (both refuse with the same message)")
                     passed += 1
                     continue
+                py_comp = subprocess.run([sys.executable, str(ROOT / "tools" / "evaluate.py"), *extra,
+                                          "--resolve-only", "--composition", str(profile_path)],
+                                         capture_output=True, text=True)
+                js_comp = subprocess.run(["node", NODE_EVALUATOR, *extra, "--resolve-only", "--composition",
+                                          str(profile_path)], capture_output=True, text=True)
+                if py_comp.returncode != 0 or (py_comp.returncode, py_comp.stdout) != (js_comp.returncode, js_comp.stdout):
+                    print(f"DISAGREE  {name} (composition record)")
+                    failed += 1
+                    continue
                 try:
                     profile = load_profile(profile_path, dirs)
                     sample = generate_sample(profile)
@@ -99,6 +109,36 @@ def extends_cases() -> tuple[int, int]:
                 else:
                     print(f"DISAGREE  {name}\n  Python: {py_result}\n  NodeJS: {js_result or proc.stderr}")
                     failed += 1
+    return passed, failed
+
+
+def pack_digest_cases() -> tuple[int, int]:
+    """The pack digest of every file in packs/ from both evaluators, in both forms. A file with its review level and
+    status changed must keep its digest, and a file with one rule edited must change it."""
+    script = (
+        "const e=require(process.argv[1]);const fs=require('fs');const out={};"
+        "for(const f of process.argv.slice(2)){const p=JSON.parse(fs.readFileSync(f,'utf8'));"
+        "out[f]=[e.packDigest(p),e.packDigestPin(p)];}console.log(JSON.stringify(out));"
+    )
+    files = sorted((ROOT / "packs").glob("*.trp.json"))
+    run = subprocess.run(["node", "-e", script, NODE_EVALUATOR, *map(str, files)], capture_output=True, text=True)
+    if run.returncode != 0:
+        print(f"DISAGREE  pack digests (Node.js failed: {run.stderr.strip()[:200]})")
+        return 0, 1
+    node = json.loads(run.stdout)
+    passed = failed = 0
+    for path in files:
+        profile = json.loads(path.read_text(encoding="utf-8"))
+        want = [pack_digest(profile), pack_digest_pin(profile)]
+        reviewed = json.loads(json.dumps(profile))
+        reviewed["x_pack"]["status"] = "expert reviewed"
+        reviewed["x_pack"]["review"] = {"level": "expert_reviewed"}
+        edited = json.loads(json.dumps(profile))
+        edited["name"] = edited["name"] + " edited"
+        ok = (node[str(path)] == want and re.fullmatch(r"sha256:[0-9a-f]{64}", want[1]) is not None
+              and pack_digest_pin(reviewed) == want[1] and pack_digest_pin(edited) != want[1])
+        print(f"{'AGREE' if ok else 'DISAGREE'}  {path.relative_to(ROOT)} pack digest {want[1][:19]}")
+        passed, failed = (passed + 1, failed) if ok else (passed, failed + 1)
     return passed, failed
 
 
@@ -158,6 +198,10 @@ def main() -> int:
     ext_passed, ext_failed = extends_cases()
     passed += ext_passed
     failed += ext_failed
+
+    pin_passed, pin_failed = pack_digest_cases()
+    passed += pin_passed
+    failed += pin_failed
 
     print()
     print(f"Cross-evaluator agreement: {passed}/{passed + failed}")

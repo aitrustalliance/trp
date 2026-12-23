@@ -1,0 +1,10 @@
+{
+  "_test_description": "The two digests differ, so the binding rule is met and halts.",
+  "_profile": "evidence-binding-pair.json",
+  "_expected_standing": "does_not_meet",
+  "_expected_response": "suspended",
+  "_expected_hard_override": true,
+  "_expected_governing_action": "halt",
+  "signed_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evaluated_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

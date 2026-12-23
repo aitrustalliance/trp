@@ -1,0 +1,14 @@
+{
+  "evidence": "halt-and-revocation.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "halt_feed_unverified": "satisfied",
+    "halt_in_effect": "satisfied",
+    "quiescence_unverified": "satisfied"
+  },
+  "signals": {
+    "liveness_token_age_seconds": "ok",
+    "receipts_after_halt_count": "ok"
+  }
+}

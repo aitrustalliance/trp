@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/model-inspection.schema.json",
+  "title": "TRP Model Inspection Predicate v1",
+  "description": "The predicate of an in-toto Statement v1 whose predicateType is https://aitrustalliance.com/predicates/model-inspection/v1 (Section 17.9 of the specification). Draft, added in 0.9.0. Every field the source derives from it is an experimental field (Section 17.10).",
+  "type": "object",
+  "required": ["model", "probe_set_digest", "method_digest", "metric", "score", "baseline", "limits", "inspected_at", "inspector"],
+  "properties": {
+    "model": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Weights root digest of the inspected model, computed as trp weights-digest computes it. The statement subject carries the same digest."},
+    "probe_set_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the probe set the inspector ran."},
+    "method_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the method description or the tool."},
+    "metric": {"type": "string", "minLength": 1},
+    "score": {"type": "number"},
+    "baseline": {
+      "description": "Either null_mean and null_stddev together, or threshold, or all three. null_stddev is greater than 0.",
+      "type": "object",
+      "properties": {
+        "null_mean": {"type": "number"},
+        "null_stddev": {"type": "number", "exclusiveMinimum": 0},
+        "threshold": {"type": "number"}
+      },
+      "anyOf": [{"required": ["null_mean", "null_stddev"]}, {"required": ["threshold"]}],
+      "dependentRequired": {"null_mean": ["null_stddev"], "null_stddev": ["null_mean"]},
+      "additionalProperties": false
+    },
+    "limits": {"type": "string", "minLength": 1, "description": "What the method cannot show."},
+    "inspected_at": {"type": "string", "format": "date-time"},
+    "nonce": {"type": "string", "pattern": "^[A-Za-z0-9_-]{8,88}$", "description": "When equal to the nonce of a verified tee-attestation source in the same evaluation, the inspection fields carry that source's assurance level."},
+    "inspector": {"type": "string", "pattern": "^[A-Za-z0-9_-]{43}$", "description": "RFC 7638 thumbprint of the key that signed the statement."}
+  },
+  "patternProperties": {"^x_": {}},
+  "additionalProperties": false
+}

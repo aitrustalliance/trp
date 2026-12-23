@@ -1,0 +1,64 @@
+{
+  "trp_id": "cmp-weak-child",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "cmp-weak-child",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile composition."
+  },
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  },
+  "extends": {
+    "trp_id": "cmp-weak-base",
+    "version": "1.0.0"
+  },
+  "hard_rules": [
+    {
+      "rule": "error-rate",
+      "field": "error_rate",
+      "condition": "greater_than",
+      "action": "halt",
+      "value": 0.01
+    }
+  ],
+  "scored_signals": [
+    {
+      "signal": "latency_ms",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 100,
+      "critical_threshold": 300,
+      "unit": "ms"
+    }
+  ]
+}

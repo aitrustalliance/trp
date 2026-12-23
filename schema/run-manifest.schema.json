@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/run-manifest.schema.json",
+  "title": "TRP Run Manifest v1",
+  "description": "A document that describes one training or modification run. Media type application/vnd.trp.run-manifest.v1+json. A lineage record names its RFC 8785 canonical SHA-256 digest. Draft, added in 0.9.0.",
+  "type": "object",
+  "required": ["code_digest", "data_manifest_digest", "hyperparameter_digest", "hardware", "evaluation_harness_digest"],
+  "properties": {
+    "code_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "data_manifest_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "hyperparameter_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "hardware": {"type": "string", "minLength": 1, "description": "Free text description of the hardware the run used."},
+    "evaluation_harness_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "attestation": {
+      "type": "object",
+      "required": ["type"],
+      "description": "Optional reference to a hardware or software attestation. The lineage verifier carries it and does not verify it.",
+      "properties": {"type": {"type": "string", "minLength": 1}, "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "uri": {"type": "string"}},
+      "additionalProperties": false
+    }
+  },
+  "patternProperties": {"^x_": {}},
+  "additionalProperties": false
+}

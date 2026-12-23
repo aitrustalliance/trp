@@ -81,37 +81,37 @@
       {
         "issuer": "https://receipts.cloud-platform.example",
         "keys": [
-          "-jwGR4k1vbyPGGQGnYJwNR1OGba5RjQoBMm4-Q1Qcrk"
+          "UmV9U9DIzcK4fuW-dpALj8OxWO7KK1GqRyOdXroSc6E"
         ]
       },
       {
         "issuer": "urn:example:private-cloud:ops",
         "keys": [
-          "hIQpd52KUz-qGSMVPKir3wn4fMCYy_oaPDE4MSskbEs"
+          "VAyc4kErYXJVBJ_MK2MgqjM5asp4VvsZUTdLWb6pgxc"
         ]
       },
       {
         "issuer": "urn:example:edge:fleet-7",
         "keys": [
-          "0ZdhaKeKuILP5nFFqBrF_UsOMiWRyolCCZAlu6syTv4"
+          "IFeZ6QV3An_HgrQfoyO59npWk5N7NG85zUzgD0WwrhY"
         ]
       },
       {
         "issuer": "urn:example:orchestrator:intake",
         "keys": [
-          "-41K0ELgm2LhVvBZziJZCaT31u-b2JLoxYlm55IqYyo"
+          "6Q1tnk-kCHGNTHslHXV4fBOUk5SX6grG_GDA8ju2yBw"
         ]
       },
       {
         "issuer": "urn:example:delegate:document-reader",
         "keys": [
-          "fOgOXie3JYqA_H7OfulGOOQLC8GD6TyyP0tJogHfqvM"
+          "mjbZktvC94VR2auaWpiHMCSFT1WCrRitgmq_6db4wPI"
         ]
       },
       {
         "issuer": "urn:example:auditor:field-checks",
         "keys": [
-          "MlcdcwJb5417WhOaGZM720hOANE_4MrL8srdg7wIHdo"
+          "OiLwhjdEo4eu2jI8EGWMKg1Jap8gb1Jieoavv1nrhf8"
         ]
       }
     ]

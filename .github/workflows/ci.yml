@@ -54,6 +54,42 @@ jobs:
       - name: Check receipt sets, foreign receipts as evidence and conformance classes in Python and Node.js
         run: pip install cryptography && python tests/multi_party_check.py
 
+      - name: Check the model signature importer against the OpenSSF model-signing package
+        run: pip install cryptography "model-signing==1.1.1" certifi pyOpenSSL && python tests/model_signing_sdk_check.py
+
+      - name: Check the open weight deployment profile
+        run: pip install cryptography jsonschema && python tests/open_weight_check.py
+
+      - name: Check model lineage records and the successor gate pack
+        run: pip install cryptography jsonschema && python tests/lineage_check.py
+
+      - name: Check model inspection evidence, lineage derivation evidence and the experimental evidence rule
+        run: pip install cryptography jsonschema && python tests/model_inspection_check.py
+
+      - name: Check the fixes of the additional review of the 0.9.0 candidate
+        run: pip install cryptography jsonschema && python tests/addreview_check.py
+
+      - name: Check how the evidence sources read hostile input
+        run: pip install cryptography jsonschema && python tests/source_hardening_check.py
+
+      - name: Check that seeded vector generators write identical bytes
+        run: pip install cryptography && python tests/generators_deterministic_check.py
+
+      - name: Check self-modification control
+        run: pip install cryptography jsonschema && python tests/selfmod_check.py
+
+      - name: Check action bounds
+        run: pip install cryptography jsonschema && python tests/action_bounds_check.py
+
+      - name: Check that both languages refuse the same malformed input
+        run: pip install cryptography jsonschema && python tests/robustness_check.py
+
+      - name: Check the proliferation bounds pack, spawn graph and act chain sources
+        run: pip install cryptography jsonschema && python tests/proliferation_check.py
+
+      - name: Check the attested compute sources and pack
+        run: pip install cryptography && python tests/attested_compute_check.py
+
       - name: Check trust anchor chains and delegation chains in both receipt verifiers
         run: pip install cryptography jsonschema && python tests/delegation_check.py
 
@@ -68,6 +104,7 @@ jobs:
           pip install cryptography==50.0.1 jsonschema
           npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
           python tests/mode_attestation_check.py
+          python tests/halt_check.py
 
       - name: Check key status, trusted time and freshness in both receipt verifiers
         run: pip install cryptography jsonschema && python tests/vtr_parity_check.py
@@ -103,8 +140,10 @@ jobs:
         run: pip install jsonschema pyyaml "tomli; python_version < '3.11'" && python tests/listings_check.py
       - name: TRP badge
         run: pip install cryptography && python tests/badge_check.py
-      - name: Starter packs
-        run: pip install jsonschema && python tests/packs_check.py
+      - name: Starter profile packs
+        run: pip install jsonschema cryptography && python tests/packs_check.py
+      - name: Profile composition
+        run: pip install jsonschema && python tests/composition_check.py
 
       - name: Validate schema is valid JSON Schema
         run: |
@@ -152,7 +191,7 @@ jobs:
         run: python tests/run_conformance.py
       - name: trp command
         run: python tests/cli_check.py
-      - name: Starter packs
+      - name: Starter profile packs
         run: python tests/packs_check.py
       - name: trp demo command
         run: python tests/demo_check.py

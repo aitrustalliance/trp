@@ -1,0 +1,29 @@
+{
+  "evidence": "procurement-ai-questionnaire.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "q01_intended_use_and_limits_documented": "satisfied",
+    "q02_training_data_summary_available": "satisfied",
+    "q03_evaluation_results_available": "satisfied",
+    "q04_human_oversight_guidance_provided": "satisfied",
+    "q05_ai_policy_and_accountable_roles_defined": "satisfied",
+    "q06_risk_assessment_performed": "satisfied",
+    "q07_impact_assessment_performed": "satisfied",
+    "q08_security_and_adversarial_testing_performed": "satisfied",
+    "q09_bias_and_fairness_evaluation_performed": "satisfied",
+    "q10_customer_event_logs_available": "satisfied",
+    "q11_post_deployment_monitoring_in_place": "satisfied",
+    "q12_third_party_models_and_subprocessors_disclosed": "satisfied",
+    "q13_customer_data_excluded_from_training_by_default": "satisfied",
+    "q14_data_return_and_deletion_at_termination_defined": "satisfied",
+    "q15_incident_notification_commitment_made": "satisfied",
+    "q16_independent_assessment_available": "satisfied"
+  },
+  "signals": {
+    "incident_notification_commitment_hours": "ok",
+    "answers_with_evidence_ratio": "ok",
+    "days_since_questionnaire_review": "ok",
+    "oldest_evidence_document_age_days": "ok"
+  }
+}

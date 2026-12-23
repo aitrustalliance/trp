@@ -6,7 +6,7 @@
   "description": "Starter profile for an autonomous coding agent with a sandbox, limits on network egress, human review of merges and secret scanning.",
   "authority": "aitrustalliance.com",
   "author": {
-    "name": "AI Trust Alliance starter templates",
+    "name": "AI Trust Alliance starter packs",
     "role": "Draft starter pack"
   },
   "created_at": "2026-12-13T00:00:00Z",
@@ -60,7 +60,7 @@
       "critical_threshold": 200,
       "unit": "files",
       "reason": "A reviewer can check small changes. The limits are set here as an illustration.",
-      "x_source": "Template requirement. Large changes are hard to review.",
+      "x_source": "Pack requirement. Large changes are hard to review.",
       "x_evidence": "Ninety-fifth percentile of files changed per agent pull request."
     },
     {
@@ -157,7 +157,7 @@
       "field": "secret_scanning_enabled_on_agent_changes",
       "condition": "is_false",
       "action": "block_startup",
-      "x_source": "Template requirement. OWASP LLM02:2025 Sensitive Information Disclosure, mentions tokenization and pattern-based redaction of sensitive content.",
+      "x_source": "Pack requirement. OWASP LLM02:2025 Sensitive Information Disclosure, mentions tokenization and pattern-based redaction of sensitive content.",
       "x_evidence": "Secret scanner configuration run on every agent commit and pull request."
     },
     {
@@ -166,7 +166,7 @@
       "condition": "greater_than",
       "value": 0,
       "action": "halt",
-      "x_source": "Template requirement. OWASP LLM02:2025 Sensitive Information Disclosure, access controls and redaction.",
+      "x_source": "Pack requirement. OWASP LLM02:2025 Sensitive Information Disclosure, access controls and redaction.",
       "x_evidence": "Count of secrets found in agent commits or pull requests."
     },
     {
@@ -242,7 +242,113 @@
     "Address ranges in the egress rule come from the SSRF section of the Model Context Protocol Security Best Practices page."
   ],
   "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:coding-agent",
+    "version": "0.1.0",
     "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "coding-agent",
+      "agents",
+      "sandbox",
+      "security"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "crosswalk": [
+      {
+        "framework": "OWASP Top 10 for LLM Applications",
+        "version": "2025",
+        "mappings": [
+          {
+            "requirement": "agent_sandbox_enabled",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "writes_outside_workspace_count",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "merge_requires_human_review",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "merges_without_human_approval_count",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "agent_can_push_to_protected_branch",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "secret_scanning_enabled_on_agent_changes",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "secrets_detected_in_agent_output_count",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "agent_credentials_scoped_to_repository",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "unrestricted_shell_access_granted",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "destructive_actions_require_approval",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "agent_action_log_retained",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "agent_change_review_ratio",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "action_log_coverage_ratio",
+            "identifiers": [
+              "LLM06"
+            ]
+          }
+        ]
+      }
+    ],
+    "review": {
+      "level": "draft"
+    },
     "retrieved": "2026-12-13",
     "sources": [
       {
@@ -261,7 +367,7 @@
         "title": "Model Context Protocol specification, Security Best Practices",
         "url": "https://modelcontextprotocol.io/specification/latest/basic/security_best_practices",
         "retrieved": "2026-12-13",
-        "read": "Local server compromise, sandboxing and server-side request forgery sections read. They give the private and link-local address ranges used in this template."
+        "read": "Local server compromise, sandboxing and server-side request forgery sections read. They give the private and link-local address ranges used in this pack."
       }
     ],
     "not_read": [
@@ -269,7 +375,7 @@
       "Secret scanner product documentation",
       "Version control platform documentation on branch protection"
     ],
-    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this pack. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
     "not_legal_advice": true
   }
 }

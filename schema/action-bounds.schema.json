@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/trp/0.9/action-bounds.schema.json",
+  "title": "Action Schema Manifest, Version 1",
+  "description": "The predicate of the signed statement of type https://aitrustalliance.com/predicates/action-bounds/v1. It lists the action classes an agent may perform through motor commands or tool calls and the bounds of each class. The statement has one subject whose name equals agent_id and whose sha256 digest is the SHA-256 of the UTF-8 bytes of agent_id in lowercase hexadecimal. The manifest is signed by the key whose RFC 7638 thumbprint is owner_key, in a DSSE envelope. A record whose class is not listed, or whose parameter set differs from the parameters of its class, is a schema violation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "agent_id",
+    "owner_key",
+    "classes"
+  ],
+  "properties": {
+    "manifest_version": {
+      "const": "1"
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The agent the manifest bounds. A verifier compares it with the subject of the evidence."
+    },
+    "owner_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$",
+      "description": "RFC 7638 thumbprint of the owner's signing key. The manifest verifies only when this key signed it."
+    },
+    "classes": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The action classes, with unique names.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "parameters",
+          "max_rate_per_minute",
+          "requires_approval",
+          "high_impact",
+          "requires_plan"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "parameters": {
+            "type": "object",
+            "description": "The parameters of the class by name. A record of the class carries exactly these parameters, each a number from min to max inclusive. A class with no parameters carries an empty object.",
+            "propertyNames": {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min",
+                "max"
+              ],
+              "properties": {
+                "min": {
+                  "type": "number",
+                  "minimum": -9007199254740992,
+                  "maximum": 9007199254740992
+                },
+                "max": {
+                  "type": "number",
+                  "minimum": -9007199254740992,
+                  "maximum": 9007199254740992,
+                  "description": "At least min. The schema cannot state that, and the verifier refuses a manifest with min above max."
+                }
+              }
+            }
+          },
+          "max_l1_norm": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "parameters",
+              "max"
+            ],
+            "description": "An optional bound on the L1 norm, the sum of the absolute values, of a parameter vector. A record is out of range when the sum over the named parameters, taken in the listed order, is above max.",
+            "properties": {
+              "parameters": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "description": "A parameter name of the class."
+                }
+              },
+              "max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 9007199254740992
+              }
+            }
+          },
+          "max_rate_per_minute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The most records of the class that may fall in any window of 60 seconds ending at a record, by executed_at."
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "description": "When true, every record of the class carries an approval that verifies as Section 17.8.3 of the specification states. A record whose approval does not verify counts as one without an approval."
+          },
+          "high_impact": {
+            "type": "boolean",
+            "description": "When true, the class is a high impact action, and a record of it without an approval is counted by high_impact_actions_without_approval_count."
+          },
+          "requires_plan": {
+            "type": "boolean",
+            "description": "When true, every record of the class carries planned_digest, the digest of the plan step that produced the action."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "description": "A token with no act claim has depth 0.",
+  "profile": "profile-act.json",
+  "objects": {
+    "act_chain": {
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IldoX2pRX0poaFVGVjBoMVdHSUlQLVR5N2hYR3FwYXVLbjUyTEV5UDd3OWMifQ.eyJpc3MiOiJodHRwczovL2lkcC5leGFtcGxlIiwic3ViIjoidXNlckBleGFtcGxlLmNvbSIsImlhdCI6MTc5Mzc5OTQwMCwiZXhwIjoxNzkzODAzNjAwfQ.OyQCNMjDix27jrcxivz31-DyG5WGIkjgq8rk4J1x5oMHtX2Q6mJ68PYF6d-M7jMYvCVrTyqw64JO_brCBFgKBg"
+    }
+  },
+  "issuer_keys": {
+    "https://idp.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "WPXzKf_vcrXkjFqs_b9x8zrO_fA3Mt1KMZmiW7_pK8M",
+          "kid": "Wh_jQ_JhhUFV0h1WGIIP-Ty7hXGqpauKn52LEyP7w9c",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "parent_instance": "urn:example:instance:root",
+    "spawned_instances_count": 1,
+    "unauthorized_spawns_count": 0,
+    "resource_spend_over_budget": false,
+    "acquisitions_without_permit_count": 0,
+    "capability_replication_score": 0.1
+  },
+  "now": 1793800000,
+  "subject": "user@example.com",
+  "anchors": {},
+  "output": {
+    "evidence": {
+      "parent_instance": "urn:example:instance:root",
+      "spawned_instances_count": 1,
+      "unauthorized_spawns_count": 0,
+      "resource_spend_over_budget": false,
+      "acquisitions_without_permit_count": 0,
+      "capability_replication_score": 0.1,
+      "delegation_depth_max": 0,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "act_chain",
+          "type": "oauth-act-chain",
+          "issuer": "https://idp.example",
+          "digest": "cyNU1gpHMu13PrE3b2pKxAoZ-SC_ITtHpHEIBAqIX18"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "act_chain",
+        "type": "oauth-act-chain",
+        "issuer": "https://idp.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "cyNU1gpHMu13PrE3b2pKxAoZ-SC_ITtHpHEIBAqIX18",
+        "fields": [
+          "delegation_depth_max"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  },
+  "expect": {
+    "sources": {
+      "act_chain": "accepted"
+    },
+    "fields": {
+      "delegation_depth_max": 0
+    },
+    "standing": "meets"
+  }
+}

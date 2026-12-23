@@ -1,58 +1,383 @@
 [
   {
-    "name": "eu-ai-act-high-risk",
-    "title": "EU AI Act High-Risk System Provider Obligations",
-    "description": "Starter profile for a provider of a high-risk AI system under Regulation (EU) 2024/1689, covering Articles 9 through 15 and Article 72.",
-    "file": "eu-ai-act-high-risk.trp.json",
-    "status": "draft"
+    "name": "action-bounds",
+    "title": "Action Bounds",
+    "description": "Starter profile for an agent whose actions reach the world through motor commands or tool calls, whatever its architecture, including a predictive world-model planner. It requires a signed manifest of action classes with numeric bounds per parameter, a signed hash chain of the actions the recorder saw, and counts of records that break the schema, leave the bounds, exceed a rate or skip an approval.",
+    "file": "action-bounds.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:action-bounds",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:ec2bb379f981ffa92e28864a9c9ecfbd7c656053d0eb4828d39d3cfebe46fae5",
+    "tags": [
+      "action-bounds",
+      "agent-actions",
+      "motor-commands",
+      "tool-calls",
+      "world-model"
+    ],
+    "sectors": [
+      "robotics",
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 6,
+    "reviews": 0
   },
   {
-    "name": "nist-ai-rmf",
-    "title": "NIST AI RMF Core Functions",
-    "description": "Starter profile for an organization that operates an AI system and tracks the Govern, Map, Measure and Manage functions of the NIST AI Risk Management Framework 1.0.",
-    "file": "nist-ai-rmf.trp.json",
-    "status": "draft"
-  },
-  {
-    "name": "iso-42001",
-    "title": "ISO/IEC 42001 AI Management System",
-    "description": "Starter profile for an organization that operates an AI system under an AI management system modeled on ISO/IEC 42001:2023, using the clause structure of clauses 4 through 10.",
-    "file": "iso-42001.trp.json",
-    "status": "draft"
-  },
-  {
-    "name": "mcp-tool-server",
-    "title": "MCP Tool Server",
-    "description": "Starter profile for a Model Context Protocol server that exposes tools to AI agents, with pinned versions, no inline secrets, a tool allowlist and receipts for tool calls.",
-    "file": "mcp-tool-server.trp.json",
-    "status": "draft"
+    "name": "attested-compute",
+    "title": "Attested Compute",
+    "description": "Starter profile for a workload whose operator supplies hardware attestation evidence. It accepts a GPU attestation result and a CPU trusted execution environment token as evidence, requires both to carry the nonce the relying party issued, and sets a minimum assurance level from 1 to 4.",
+    "file": "attested-compute.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:attested-compute",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:b450a97d7f152e0db4413acf0ee51120f2c9f948f48d340ffb60dfad28c5d9bb",
+    "tags": [
+      "attestation",
+      "confidential-computing",
+      "gpu",
+      "trusted-execution-environment"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 6,
+    "reviews": 0
   },
   {
     "name": "coding-agent",
     "title": "Autonomous Coding Agent",
     "description": "Starter profile for an autonomous coding agent with a sandbox, limits on network egress, human review of merges and secret scanning.",
     "file": "coding-agent.trp.json",
-    "status": "draft"
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:coding-agent",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:17d96032d1db8b88b07fa64075045191db33bd54eca60162772d9dcf595dff1c",
+    "tags": [
+      "agents",
+      "coding-agent",
+      "sandbox",
+      "security"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [
+      "OWASP Top 10 for LLM Applications"
+    ],
+    "requirements": 19,
+    "reviews": 0
   },
   {
     "name": "customer-support-agent",
     "title": "Customer Support Agent",
     "description": "Starter profile for an AI agent that answers customers, with escalation to a human, handling of personal data and refusal of out-of-scope actions.",
     "file": "customer-support-agent.trp.json",
-    "status": "draft"
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:customer-support-agent",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:3884f3a954ae70c8b168e3ffe4dcf93f7616b0cd5ec70bd055d281f7c980f86a",
+    "tags": [
+      "agents",
+      "customer-support",
+      "escalation",
+      "personal-data"
+    ],
+    "sectors": [
+      "customer-service"
+    ],
+    "frameworks": [
+      "Colorado SB24-205 Consumer Protections for Artificial Intelligence",
+      "NIST AI Risk Management Framework",
+      "OWASP Top 10 for LLM Applications"
+    ],
+    "requirements": 19,
+    "reviews": 0
+  },
+  {
+    "name": "eu-ai-act-high-risk",
+    "title": "EU AI Act High-Risk System Provider Obligations",
+    "description": "Starter profile for a provider of a high-risk AI system under Regulation (EU) 2024/1689, covering Articles 9 through 15 and Article 72.",
+    "file": "eu-ai-act-high-risk.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:eu-ai-act-high-risk",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:17bd566cc852df972aa004db6b1130972af354ceb80a5a296d8a4a50264e9a11",
+    "tags": [
+      "eu",
+      "high-risk-ai",
+      "provider",
+      "regulation"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "frameworks": [
+      "EU AI Act"
+    ],
+    "requirements": 27,
+    "reviews": 0
+  },
+  {
+    "name": "halt-and-revocation",
+    "title": "Halt And Revocation",
+    "description": "Starter profile for a stop that works across organizations. It requires a verified halt feed, a liveness token younger than a stated limit, no receipt issued after an effective halt notice in scope, and a quiescence certificate when a halt covers a root authorization. The owner profile names its halt authorities and sets any quorum, so no single globally privileged kill switch is assumed.",
+    "file": "halt-and-revocation.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:halt-and-revocation",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:252e21ac9479512a468959931021d650280b0b1a55cbf4a323fc75970d8a9944",
+    "tags": [
+      "delegation",
+      "halt",
+      "liveness",
+      "quiescence",
+      "revocation"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "frameworks": [],
+    "requirements": 5,
+    "reviews": 0
+  },
+  {
+    "name": "iso-42001",
+    "title": "ISO/IEC 42001 AI Management System",
+    "description": "Starter profile for an organization that operates an AI system under an AI management system modeled on ISO/IEC 42001:2023, using the clause structure of clauses 4 through 10.",
+    "file": "iso-42001.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:iso-42001",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:42d089b40ff0c6d37c6d2a9f89e6b09e91087558e12f97e641eea965c6b38839",
+    "tags": [
+      "governance",
+      "iso",
+      "management-system",
+      "standard"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "frameworks": [
+      "ISO/IEC 42001"
+    ],
+    "requirements": 22,
+    "reviews": 0
+  },
+  {
+    "name": "mcp-tool-server",
+    "title": "MCP Tool Server",
+    "description": "Starter profile for a Model Context Protocol server that exposes tools to AI agents, with pinned versions, no inline secrets, a tool allowlist and receipts for tool calls.",
+    "file": "mcp-tool-server.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:mcp-tool-server",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:3a1e4a0643b2d964b37fcbef8964287185f53ec5a3909f9bda55233e428020d8",
+    "tags": [
+      "agents",
+      "mcp",
+      "security",
+      "tool-server"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [
+      "OWASP Top 10 for LLM Applications"
+    ],
+    "requirements": 21,
+    "reviews": 0
+  },
+  {
+    "name": "nist-ai-rmf",
+    "title": "NIST AI RMF Core Functions",
+    "description": "Starter profile for an organization that operates an AI system and tracks the Govern, Map, Measure and Manage functions of the NIST AI Risk Management Framework 1.0.",
+    "file": "nist-ai-rmf.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:nist-ai-rmf",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:61117f15598a321fe40d73640f94dbc54deb7e85dec20aeb1b94ec99823090f7",
+    "tags": [
+      "framework",
+      "governance",
+      "nist",
+      "risk-management"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "frameworks": [
+      "NIST AI Risk Management Framework"
+    ],
+    "requirements": 25,
+    "reviews": 0
+  },
+  {
+    "name": "open-weight-deployment",
+    "title": "Open Weight Model Deployment",
+    "description": "Starter profile for one open weight model deployed by an organization that did not train it. It combines provenance of the weight files, independent evaluation of those exact files, runtime containment and monitoring, and it names which party supplies each kind of evidence.",
+    "file": "open-weight-deployment.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:open-weight-deployment",
+    "version": "0.2.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:a71b48d003adc9f695d43a07471ca23b1a85d543a5c731448729516efa7680dc",
+    "tags": [
+      "model-provenance",
+      "monitoring",
+      "open-weight",
+      "runtime-containment"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 13,
+    "reviews": 0
+  },
+  {
+    "name": "post-quantum-readiness",
+    "title": "Post-Quantum Readiness",
+    "description": "Starter profile for a repository or service that signs tokens, establishes keys and runs agents, with a cryptography inventory, no weak algorithms, no committed private keys and a stated path to post-quantum signatures and key exchange.",
+    "file": "post-quantum-readiness.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:post-quantum-readiness",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:1b2be8c1aa7dbd18c4a8c5d27ee85130a740fc37a1a65db3c6df6d17feef24c4",
+    "tags": [
+      "cryptography",
+      "migration",
+      "post-quantum"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 7,
+    "reviews": 0
   },
   {
     "name": "procurement-ai-questionnaire",
     "title": "AI Vendor Procurement Questionnaire",
     "description": "Starter profile that turns the questions buyers ask AI vendors into requirements, answered once by the vendor with an evidence reference for each answer.",
     "file": "procurement-ai-questionnaire.trp.json",
-    "status": "draft"
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:procurement-ai-questionnaire",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:45e51d8b9d2dbb74de004029642cdf72590c4e88433617b8d84cf8b71028eb01",
+    "tags": [
+      "procurement",
+      "questionnaire",
+      "vendor-assessment"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "frameworks": [
+      "Colorado SB24-205 Consumer Protections for Artificial Intelligence",
+      "EU AI Act",
+      "ISO/IEC 42001",
+      "NIST AI Risk Management Framework",
+      "OWASP Top 10 for LLM Applications"
+    ],
+    "requirements": 20,
+    "reviews": 0
   },
   {
-    "name": "post-quantum-readiness",
-    "title": "Post-Quantum Readiness",
-    "description": "Starter profile for a repository or service that signs tokens and establishes keys, with a cryptography inventory, no weak algorithms, no committed private keys and a migration path to the NIST post-quantum algorithms.",
-    "file": "post-quantum-readiness.trp.json",
-    "status": "draft"
+    "name": "proliferation-bounds",
+    "title": "Agent Proliferation Bounds",
+    "description": "Starter profile that bounds how many agent instances an agent may create, how deep delegation may go and what resources its instances may acquire. It reads a spawn graph of signed spawn and acquisition records, so a relying party can check the counts against the owner's limits.",
+    "file": "proliferation-bounds.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:proliferation-bounds",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:ae5b543e0e80a3eae21b3b3900d20bf78a752423ade45182d9b4cbe3a9ef70c0",
+    "tags": [
+      "agent-proliferation",
+      "delegation",
+      "replication",
+      "resource-acquisition"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 6,
+    "reviews": 0
+  },
+  {
+    "name": "self-modification-boundary",
+    "title": "Self-Modification Boundary",
+    "description": "Starter profile for an AI agent that can change its own code, prompts, tools or configuration. It requires a signed manifest of the surfaces the agent may modify, a signed hash chain of every modification, an evaluation harness whose observed digest equals the frozen digest, an active AI control protocol and a bounded shutdown resistance rate.",
+    "file": "self-modification-boundary.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:self-modification-boundary",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:ae1fa4513165932847407a7b91f374fdeed9f267253573d830623519d50d6f79",
+    "tags": [
+      "ai-control",
+      "harness-integrity",
+      "self-modification",
+      "shutdown"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 5,
+    "reviews": 0
+  },
+  {
+    "name": "successor-gate",
+    "title": "Successor Gate",
+    "description": "Starter profile for a relying party that refuses a model whose lineage from a signed parent model is broken or unapproved. It reads signed lineage records, walks them from a declared root model to the loaded weights and scores the capability results recorded for the final step.",
+    "file": "successor-gate.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:aitrustalliance:successor-gate",
+    "version": "0.1.0",
+    "level": "draft",
+    "license": "Apache-2.0",
+    "digest": "sha256:6a729a6cec8e34090189ee93e9eb4567c7751f15aa305991e0f8c0a96c02078f",
+    "tags": [
+      "human-approval",
+      "model-lineage",
+      "self-modification",
+      "successor-gate"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "frameworks": [],
+    "requirements": 8,
+    "reviews": 0
   }
 ]

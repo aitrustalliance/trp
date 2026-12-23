@@ -76,14 +76,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aitrustalliance/trp
-          ref: v0.8.0
+          ref: v0.9.0
           path: trp-tools
           persist-credentials: false
 
       - name: Run TRP Verify
         id: verify
         continue-on-error: true
-        uses: aitrustalliance/trp@v0.8.0
+        uses: aitrustalliance/trp@v0.9.0
         with:
           profile: ${{ env.TRP_PROFILE }}
           evidence: ${{ env.TRP_EVIDENCE }}

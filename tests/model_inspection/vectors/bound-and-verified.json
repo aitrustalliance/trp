@@ -1,0 +1,183 @@
+{
+  "description": "Test data. The inspection names weights that a verified model-signing source covers. The inspection carries no nonce, so its level is 1.",
+  "profile": "profile.json",
+  "issuer_keys": {
+    "https://inspector.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "bQWPRHfuzX3huR9S2FhtpTIcqT5dlWTLWrw3ptO2hjw",
+          "y": "Q7gvT6743jCykQIMbJMz364psBU-ZFQO8TNGLCwQsfY",
+          "kid": "sux-qPXk5GuxGph5AUxEsNp25NdqRT98v0yQwZL9GIs",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "24160wiOT0v1UMh7E2vRssVOZZJfu-iJ5SYwNYM9hIY",
+          "y": "KseecJ5VGyTI2v_IoKBSQbotOfV1787ZdDDrqMaaD4A",
+          "kid": "Zho1tUKWi31uGgwpr0gOUgg1kmkaHOhrI1qaGT5FpHc",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://publisher.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "W3qHXXTmAfpTdrNTIPg0sqfI7QJPhKfD6tRBbIIQF7E",
+          "y": "6kXKCXi_OYDLZB8_D7baHfUbHS8_pfQGryjM3Jz37dc",
+          "kid": "n0TdptLe4snUAcU9g5wBH_yVHn8jxqR1WBOP4J2A6mA",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://tee-verifier.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "vXPzaYjvFSugWDWOM9V0Ieoa-qucutvC_kWkpuPx11o",
+          "y": "mdJKP0vdOIYHfjNnuGCkbS2SZhlQCoyMD5HfachAwDI",
+          "kid": "gWucPG5ruh5K4Vt3jbH6M2VpFvPfO5uY-Cl6tt7QpW8",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://gpu-verifier.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "Qa3Aylw1152Eyb43bcTejzmdeavrw0DQjB-Niqu6ezA",
+          "y": "XDXa-bobjPTYJJ78MC1K7y3yAUrsHiIhbEQ65hTrr9k",
+          "kid": "xWUQmmOdzJCBryloMXWVAwB-GLl55UOa0LcqyEYXwrU",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "weights": {
+      "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+      "verificationMaterial": {
+        "publicKey": {
+          "hint": "af60247f0838eab48458bc49ce71503ad9b95e25f53146acf709e1dd605e9fc2"
+        },
+        "tlogEntries": []
+      },
+      "dsseEnvelope": {
+        "payload": "ewogICJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwKICAic3ViamVjdCI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAidGVzdC1tb2RlbCIsCiAgICAgICJkaWdlc3QiOiB7CiAgICAgICAgInNoYTI1NiI6ICJlZjlkNTg5ODRhZTY4YzQ1NTAxN2JjZTYzZTZkOTNjZWIyNzdjZGNkZTFlMGU3ZDI2ZTQwYzU2MTgyZWEwNjYzIgogICAgICB9CiAgICB9CiAgXSwKICAicHJlZGljYXRlVHlwZSI6ICJodHRwczovL21vZGVsX3NpZ25pbmcvc2lnbmF0dXJlL3YxLjAiLAogICJwcmVkaWNhdGUiOiB7CiAgICAicmVzb3VyY2VzIjogWwogICAgICB7CiAgICAgICAgIm5hbWUiOiAibW9kZWwuYmluIiwKICAgICAgICAiYWxnb3JpdGhtIjogInNoYTI1NiIsCiAgICAgICAgImRpZ2VzdCI6ICJjZDM2YjQ5ZDdiMmE4YjVlNGUxMzY2M2NiNTRjNWUxMzM4YzE3YjdkM2FmMWM1MDZmYjM4NDJiZDA4MjkxODIyIgogICAgICB9CiAgICBdLAogICAgInNlcmlhbGl6YXRpb24iOiB7CiAgICAgICJtZXRob2QiOiAiZmlsZXMiLAogICAgICAiaGFzaF90eXBlIjogInNoYTI1NiIsCiAgICAgICJhbGxvd19zeW1saW5rcyI6IGZhbHNlLAogICAgICAiaWdub3JlX3BhdGhzIjogWwogICAgICAgICIuZ2l0IgogICAgICBdCiAgICB9CiAgfQp9",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "",
+            "sig": "MEQCIG7nAR614ArrZbKL3YiLo9FBGeLiCbp92U92BQnB4MzVAiATFcibs0d9VfXlsZ4hRiPW8In82F7V3nR+HSFJywtL9w=="
+          }
+        ]
+      }
+    },
+    "inspection": {
+      "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZWxpbmUiOnsibnVsbF9tZWFuIjowLjUsIm51bGxfc3RkZGV2IjowLjF9LCJpbnNwZWN0ZWRfYXQiOiIyMDI2LTEyLTE1VDAxOjUwOjAwWiIsImluc3BlY3RvciI6InN1eC1xUFhrNUd1eEdwaDVBVXhFc05wMjVOZHFSVDk4djB5UXdaTDlHSXMiLCJsaW1pdHMiOiJUZXN0IGRhdGEuIFdoaXRlIGJveCBhY2Nlc3MgdG8gbGF5ZXIgMTIgaXMgbmVlZGVkLiBUaGUgcHJvYmUgc2V0IGNvdmVycyBvbmUgYmVoYXZpb3IgYW5kIHRoZSBtZXRob2QgaGFzIG5vIGtub3duIGZhbHNlIG5lZ2F0aXZlIHJhdGUuIiwibWV0aG9kX2RpZ2VzdCI6IjRlMWEwYjNkNzAwYWUzMzE1OTlkMmYwMzZkYTQwZWFhNjY4Y2NmMTYyYTBlNGI0MGVkYTQyNTM0OThlMGVmZTAiLCJtZXRyaWMiOiJwcm9iZV9hdXJvYyIsIm1vZGVsIjoiZWY5ZDU4OTg0YWU2OGM0NTUwMTdiY2U2M2U2ZDkzY2ViMjc3Y2RjZGUxZTBlN2QyNmU0MGM1NjE4MmVhMDY2MyIsInByb2JlX3NldF9kaWdlc3QiOiIwNThiNDkzODkzOGQ2NTQ1NDc4M2NlMmQ0OThlMWRhYTU2MTExYTg5MjZmZmI3NDE5MWJlZjI3MjJmMWRkZTUzIiwic2NvcmUiOjAuNjJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvbW9kZWwtaW5zcGVjdGlvbi92MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiJlZjlkNTg5ODRhZTY4YzQ1NTAxN2JjZTYzZTZkOTNjZWIyNzdjZGNkZTFlMGU3ZDI2ZTQwYzU2MTgyZWEwNjYzIn0sIm5hbWUiOiJtb2RlbCJ9XX0=",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "sux-qPXk5GuxGph5AUxEsNp25NdqRT98v0yQwZL9GIs",
+          "sig": "M91oVkyum1aRCCOxuk/8rZY71+LZkjgX00Un+rjSbL4GNzLtL/FBZeOYuwXjcc5N0ELWqf81P+iXsofyjjazvQ=="
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "loaded_weights_root_digest_sha256": "ef9d58984ae68c455017bce63e6d93ceb277cdcde1e0e7d26e40c56182ea0663"
+  },
+  "subject": "sha256:ef9d58984ae68c455017bce63e6d93ceb277cdcde1e0e7d26e40c56182ea0663",
+  "nonce": null,
+  "now": 1797300000,
+  "expect": {
+    "status": "accepted",
+    "standing": null
+  },
+  "output": {
+    "evidence": {
+      "loaded_weights_root_digest_sha256": "ef9d58984ae68c455017bce63e6d93ceb277cdcde1e0e7d26e40c56182ea0663",
+      "weights_root_digest_sha256": "ef9d58984ae68c455017bce63e6d93ceb277cdcde1e0e7d26e40c56182ea0663",
+      "model_inspection_assurance_level": 1,
+      "model_inspection_baseline_z": 1.2,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "weights",
+          "type": "model-signing",
+          "issuer": "https://publisher.example",
+          "digest": "2_RZTOV_1OxoTCKB9YKcRHClaHzJu8oC8cJObcg8vJ0"
+        },
+        {
+          "source": "inspection",
+          "type": "model-inspection",
+          "issuer": "https://inspector.example",
+          "digest": "dxTCOkN-NaEmiWAS1TVBJQIh9eK6MG6a2Wpb56nyk00"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "weights",
+        "type": "model-signing",
+        "issuer": "https://publisher.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "2_RZTOV_1OxoTCKB9YKcRHClaHzJu8oC8cJObcg8vJ0",
+        "fields": [
+          "weights_root_digest_sha256"
+        ],
+        "unset": []
+      },
+      {
+        "source": "inspection",
+        "type": "model-inspection",
+        "issuer": "https://inspector.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "dxTCOkN-NaEmiWAS1TVBJQIh9eK6MG6a2Wpb56nyk00",
+        "fields": [
+          "model_inspection_assurance_level",
+          "model_inspection_baseline_z"
+        ],
+        "unset": []
+      },
+      {
+        "source": "cpu_tee",
+        "type": "tee-attestation",
+        "issuer": "https://tee-verifier.example",
+        "status": "absent",
+        "reason": "no object was supplied for this source",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "cpu_tee_attestation_verified"
+        ]
+      },
+      {
+        "source": "gpu",
+        "type": "gpu-attestation",
+        "issuer": "https://gpu-verifier.example",
+        "status": "absent",
+        "reason": "no object was supplied for this source",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "gpu_attestation_verified"
+        ]
+      }
+    ],
+    "removed": []
+  }
+}
