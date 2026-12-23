@@ -1,0 +1,9 @@
+{
+  "description": "The profile declares the conflicting rule with a definition at least as strict as both bases, so the profile is accepted and the child entry replaces both.",
+  "rules": {
+    "region": {
+      "condition": "not_equals",
+      "value": "ca"
+    }
+  }
+}

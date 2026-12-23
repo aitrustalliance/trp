@@ -39,6 +39,8 @@ node tools/evaluate.js examples/manufacturing-safety/trp.json sample.json
 
 A profile that declares `extends` is resolved before it is evaluated. Both evaluators look for the base by `trp_id` and `version` in the folders named with `--base-dir` (repeatable, searched in the order given), then in the profile's own folder, then in the packaged `packs/` folder. The search reads `*.json` files in each folder and its subfolders, skips links, `.git` and `node_modules`, and makes no network request.
 
+A reference may carry `digest`, the `sha256:` form of the pack digest of the base. Both evaluators refuse the profile when the base they resolve has another digest, and a reference with no `digest` resolves as before.
+
 ```shell
 # Print the resolved profile as canonical JSON, to see what is evaluated
 python3 tools/evaluate.py --resolve-only my-profile.json
@@ -62,7 +64,7 @@ python tools/trp_cli.py verify-set tests/multi_party/profile.json receipt-a.jws 
 
 `--admissions FILE` and `--grants FILE` each read a JSON array of compact JWS strings. The admission statements let a profile that pins `trust_anchors` accept an issuer through a chain, and the delegation grants let a delegate's receipt count under the chain of grants it names (TRP Section 16.3). Both can also sit in the `--policy` file under `admissions` and `grants`. The report names each delegate receipt and the root that delegated to it.
 
-`trp import-evidence` checks the foreign receipts a profile names in `evidence_sources` (TRP Section 3.9) and prints the evidence with the fields each verified source supplies. `trp demo multi-party` runs both ideas offline on recorded data.
+`trp import-evidence` checks the foreign receipts a profile names in `evidence_sources` (TRP Section 3.9) and prints the evidence with the fields each verified source supplies. `trp demo multi-party` runs both ideas offline on recorded data. `trp weights-digest PATH` prints the root digest of the weight files an enforcement point loaded, computed as model-signing 1.1.1 computes the subject digest of a signature (TRP Section 3.10).
 
 ## Example Output
 
@@ -107,7 +109,7 @@ python tools/trp_cli.py verify-set tests/multi_party/profile.json receipt-a.jws 
 | Governing action (Section 3.4) | `governing_action` names the most restrictive action among the triggered hard rules, halt before block_startup before require_review, and is null when none triggered. A profile whose bands give a triggered rule no worse band still shows the rule's action here |
 | Validity window (Section 3.1) | `evaluation.in_force` reports whether the time of the run falls inside `valid_from` and `valid_to`. It sits in the `evaluation` member, so it never changes `result_hash` |
 | Repeated member names (Section 2) | A profile or evidence document in which any object repeats a member name is refused with exit code 2 |
-| Specification version (Section 3.1) | A profile whose `spec_version` is not 0.5, 0.6, 0.7 or 0.8 is refused with exit code 2 |
+| Specification version (Section 3.1) | A profile whose `spec_version` is not 0.5, 0.6, 0.7, 0.8 or 0.9 is refused with exit code 2 |
 | Drift over a window | The profile declares the signals and the window, and the reference evaluators do not judge drift. The `drift_detected` field is a placeholder that both reference evaluators always report as `false`, because the specification leaves the method for judging drift to the evaluation source, and drift does not change the band (Section 3.8) |
 
 ## Limitations

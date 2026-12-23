@@ -202,8 +202,9 @@ function parseJsonNested(text, maxDepth = PARSE_DEPTH) {
   return parseJson(text);
 }
 
-// parseJson for an object that arrives from outside, such as an evidence source. It refuses, with one InvalidJsonError, nesting
-// deeper than maxDepth, an integer beyond 2^53 in magnitude and a lone surrogate, as parse_json_bounded does in Python.
+// parseJson for an object that arrives from outside, such as a statement, a token payload or a halt feed. It refuses, with one
+// InvalidJsonError, nesting deeper than maxDepth, an integer beyond 2^53 in magnitude (the limit the value type applies) and a lone
+// surrogate. Both evaluators read the same limits, so an object that one refuses the other refuses.
 function parseJsonBounded(text, maxDepth = PARSE_DEPTH) {
   if (jsonDepth(text) > maxDepth) throw new InvalidJsonError(`the JSON is nested deeper than ${maxDepth} levels`);
   let value;
@@ -213,7 +214,8 @@ function parseJsonBounded(text, maxDepth = PARSE_DEPTH) {
     if (e instanceof InvalidJsonError) throw e;
     throw new InvalidJsonError("the JSON is not strict JSON within the limits");
   }
-  if (hasUnsafeInteger(value) || hasLoneSurrogate(value)) throw new InvalidJsonError("the JSON is not strict JSON within the limits");
+  if (hasUnsafeInteger(value)) throw new InvalidJsonError("the JSON is not strict JSON within the limits");
+  if (hasLoneSurrogate(value)) throw new InvalidJsonError("the JSON is not strict JSON within the limits");
   return value;
 }
 
@@ -247,6 +249,29 @@ function setOwn(obj, key, value) {
   Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
 }
 
+// --- Evidence pointers (Section 3.4) -------------------------------------------
+
+// Resolve an RFC 6901 JSON Pointer through object members only. A token that
+// meets an array, a scalar or an absent member finds nothing.
+function evidencePointer(evidence, pointer) {
+  let node = evidence;
+  for (const token of pointer.split("/").slice(1)) {
+    const name = token.replace(/~1/g, "/").replace(/~0/g, "~");
+    if (!isPlainObject(node) || !Object.prototype.hasOwnProperty.call(node, name)) return [false, undefined];
+    node = node[name];
+  }
+  return [true, node];
+}
+
+function isPlainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v) && !(v instanceof UnsafeInteger);
+}
+
+// The JSON Pointer to one top-level evidence member.
+function pointerFor(name) {
+  return "/" + name.replace(/~/g, "~0").replace(/\//g, "~1");
+}
+
 // --- Value types (Section 3.4) ----------------------------------------------
 
 // Return the TRP scalar type of a value: boolean, number, string or other.
@@ -269,14 +294,14 @@ function loadProfile(filePath, baseDirs = []) {
 
 const SIGNAL_DIRECTIONS = ["higher_is_unsafe", "lower_is_unsafe"];
 const ON_MISSING = ["ignore", "critical", "incomplete"];
-const CONDITIONS = ["is_true", "is_false", "equals", "not_equals", "less_than", "greater_than"];
+const CONDITIONS = ["is_true", "is_false", "equals", "not_equals", "less_than", "greater_than", "not_all_equal"];
 const ACTIONS = ["halt", "block_startup", "require_review"];  // most restrictive first (Section 3.4)
 // The specification versions this evaluator reads. Section 3.1 requires a
 // consumer to reject a MAJOR version it does not support, and while the MAJOR
 // version is 0 a MINOR version may break compatibility (Section 13), so the
 // evaluator also refuses a MINOR version newer than it knows.
-const SPEC_VERSION = /^0\.(5|6|7|8)(\.[0-9]+)?$/;
-const SUPPORTED_SPEC_VERSIONS = "0.5, 0.6, 0.7 and 0.8";
+const SPEC_VERSION = /^0\.(5|6|7|8|9)(\.[0-9]+)?$/;
+const SUPPORTED_SPEC_VERSIONS = "0.5, 0.6, 0.7, 0.8 and 0.9";
 const RESPONSES = ["full", "restricted", "suspended", "revoked"];
 const REQUIRED_MEMBERS = ["trp_id", "spec_version", "version", "authority", "scope", "standing_bands"];
 // Members a profile that uses `extends` may leave to its base.
@@ -298,15 +323,16 @@ const SHAPES = {
     scored_signals: CHECKED, hard_rules: CHECKED, drift: CHECKED,
     standing_bands: CHECKED, required_standing: CHECKED,
     assurance_mapping: "array", notes: "strings", extends: CHECKED,
-    critical_extensions: CHECKED, evidence_sources: CHECKED },
+    critical_extensions: CHECKED, evidence_sources: CHECKED, halt: "object" },
   author: { name: "string", role: "string", credential: "string" },
   taxonomy: { industry: "string", use_case: "string" },
   scope: { subject_type: "subject type", intended_use: "string", boundary: "string",
     jurisdiction: "strings", out_of_scope: "strings" },
   signal: { signal: CHECKED, weight: CHECKED, direction: CHECKED,
     warning_threshold: CHECKED, critical_threshold: CHECKED, unit: CHECKED,
-    reason: "string", on_missing: CHECKED },
-  rule: { rule: CHECKED, field: CHECKED, condition: CHECKED, value: CHECKED, action: CHECKED },
+    reason: "string", on_missing: CHECKED, final: CHECKED, experimental: CHECKED, method: CHECKED },
+  rule: { rule: CHECKED, field: CHECKED, condition: CHECKED, value: CHECKED, action: CHECKED, sources: CHECKED, final: CHECKED },
+  bound_source: { source: CHECKED, path: CHECKED },
   drift: { window: CHECKED, signals: CHECKED },
   band: { band: CHECKED, severity: CHECKED, range: "string" },
   required_standing: { minimum_acceptable_band: CHECKED, source_requirement: "string",
@@ -317,7 +343,8 @@ const SHAPES = {
   required_party: { party: CHECKED, issuers: CHECKED, class: CHECKED },
   trust_anchor: { issuer: CHECKED, key: CHECKED },
   evidence_source: { source: CHECKED, type: CHECKED, issuer: CHECKED, keys: CHECKED, fields: CHECKED,
-    max_age: CHECKED, transparency: CHECKED, key_status: CHECKED },
+    max_age: CHECKED, transparency: CHECKED, key_status: CHECKED, lineage: CHECKED, owner_keys: CHECKED, recorder_keys: CHECKED,
+    observer_keys: CHECKED, approver_keys: CHECKED, min_sequence: CHECKED, approval_max_age: CHECKED, agent_id: CHECKED, x_aud: CHECKED, x_typ: CHECKED },
   transparency: { issuer: CHECKED, keys: CHECKED },
   assurance: { framework: "string", reference: "string" },
   extends: { trp_id: "string", version: "string", digest: "pin digest" },
@@ -327,7 +354,12 @@ const THUMBPRINT = /^[A-Za-z0-9_-]{43}$/;
 // The conformance classes a required party may claim (Section 16.1), and the foreign receipt types an evidence source
 // may name (Section 3.9).
 const PARTY_CLASSES = ["urn:trp:class:receipt-issuer", "urn:trp:class:intermediary"];
-const EVIDENCE_SOURCE_TYPES = ["scitt-signed-statement", "in-toto-svr", "vaara-receipt", "acta-receipt", "gaip-act-receipt"];
+const SELFMOD_ROLES = ["owner_keys", "recorder_keys", "observer_keys"];  // a selfmod-chain source lists the keys of each role apart
+const EVIDENCE_SOURCE_TYPES = ["scitt-signed-statement", "in-toto-svr", "vaara-receipt", "acta-receipt", "gaip-act-receipt", "model-signing",
+  "lineage-record", "selfmod-chain", "control-evaluation", "spawn-graph", "oauth-act-chain", "halt-state", "gpu-attestation", "tee-attestation", "model-inspection", "action-log"];
+const ROLES_BY_TYPE = new Map([["selfmod-chain", SELFMOD_ROLES], ["action-log", ["owner_keys", "recorder_keys", "approver_keys"]]]);  // an action-log source lists three roles apart
+const REQUIRED_ROLES = new Map([["selfmod-chain", SELFMOD_ROLES], ["action-log", ["owner_keys", "recorder_keys"]]]);  // approver_keys is optional for an action-log source
+const ALL_ROLES = [...SELFMOD_ROLES, "approver_keys"];
 const JSON_POINTER = /^(\/([^~/]|~[01])*)*$/;
 const TYPE_WORDS = { string: "a string", text: "a non-empty string", "date-time": "an RFC 3339 date-time",
   object: "an object", array: "an array", strings: "an array of strings",
@@ -420,7 +452,24 @@ function shapeProblems(raw) {
   if (isObject(member(raw, "drift"))) problems.push(...memberProblems(raw.drift, "drift", "drift"));
   if (has(raw, "extends")) {
     if (isObject(raw.extends)) problems.push(...memberProblems(raw.extends, "extends", "extends", ["trp_id", "version"]));
-    else problems.push("extends must be an object");
+    else if (Array.isArray(raw.extends)) {
+      if (raw.extends.length === 0 || raw.extends.length > MAX_EXTENDS_BASES) {
+        problems.push(`extends must name from 1 to ${MAX_EXTENDS_BASES} bases`);
+      }
+      const seenRefs = new Set();
+      raw.extends.forEach((ref, i) => {
+        if (isObject(ref)) {
+          problems.push(...memberProblems(ref, `extends[${i}]`, "extends", ["trp_id", "version"]));
+          const a = member(ref, "trp_id");
+          const b = member(ref, "version");
+          if (typeof a === "string" && typeof b === "string") {
+            const k = JSON.stringify([a, b]);
+            if (seenRefs.has(k)) problems.push(`extends[${i}] repeats the base ${a}@${b}`);
+            seenRefs.add(k);
+          }
+        } else problems.push(`extends[${i}] must be an object`);
+      });
+    } else problems.push("extends must be an object or an array of objects");
   }
   const req = member(raw, "required_standing");
   if (isObject(req)) {
@@ -442,6 +491,12 @@ function shapeProblems(raw) {
       if (isObject(anchor)) problems.push(...memberProblems(anchor, `required_standing.trust_anchors[${i}]`, "trust_anchor"));
     });
   }
+  (Array.isArray(member(raw, "hard_rules")) ? raw.hard_rules : []).forEach((item, i) => {
+    const bound = isObject(item) ? member(item, "sources") : undefined;
+    (Array.isArray(bound) ? bound : []).forEach((entry, j) => {
+      if (isObject(entry)) problems.push(...memberProblems(entry, `hard_rules[${i}].sources[${j}]`, "bound_source"));
+    });
+  });
   const sources = member(raw, "evidence_sources");
   (Array.isArray(sources) ? sources : []).forEach((src, i) => {
     if (isObject(src)) {
@@ -499,6 +554,118 @@ function partyProblems(req) {
 }
 
 // evidence_sources (Section 3.9).
+// The sources of a not_all_equal rule (Section 3.4).
+function bindingProblems(rule, where, raw, references) {
+  const srcs = member(rule, "sources");
+  if (!(Array.isArray(srcs) && srcs.length >= 2)) {
+    return [`${where}.sources must be an array of at least two objects`];
+  }
+  const problems = [];
+  const seen = new Set();
+  const mapped = new Map();
+  if (references && Array.isArray(member(raw, "evidence_sources"))) {
+    for (const src of raw.evidence_sources) {
+      if (isObject(src) && typeof member(src, "source") === "string" && isObject(member(src, "fields"))) {
+        mapped.set(src.source, new Set(Object.keys(src.fields).map(pointerFor)));
+      }
+    }
+  }
+  srcs.forEach((entry, j) => {
+    const at = `${where}.sources[${j}]`;
+    if (!isObject(entry)) {
+      problems.push(`${at} must be an object`);
+      return;
+    }
+    const label = member(entry, "source");
+    const path = member(entry, "path");
+    if (!(typeof label === "string" && RULE_ID.test(label))) {
+      problems.push(`${at}.source must match [A-Za-z0-9][A-Za-z0-9_-]*`);
+    }
+    if (!(typeof path === "string" && path.startsWith("/") && JSON_POINTER.test(path))) {
+      problems.push(`${at}.path must be a non-empty JSON Pointer`);
+    }
+    if (typeof label === "string" && typeof path === "string") {
+      const key = JSON.stringify([label, path]);
+      if (seen.has(key)) problems.push(`${at} repeats the source ${label} and the path ${path}`);
+      seen.add(key);
+      if (mapped.has(label) && !mapped.get(label).has(path)) {
+        problems.push(`${at}.path ${path} is not a field that the evidence source ${label} maps`);
+      }
+    }
+  });
+  return problems;
+}
+
+// Experimental fields (Section 17.10): the fields a model-inspection source maps, the fields a lineage-record source maps from the
+// derivation evidence, and the evidence names in this list. A signature check, the weights binding and the computed assurance level
+// are cryptographic facts, so model_inspection_verified, model_inspection_weights_bound and model_inspection_assurance_level are not listed.
+const EXPERIMENTAL_NAMES = new Set([
+  "model_inspection_score", "model_inspection_baseline_z", "model_inspection_metric",
+  "lineage_derivation_methods", "lineage_derivation_scores",
+  "lineage_derivation_weight_fingerprint", "lineage_derivation_injected_fingerprint", "lineage_derivation_representation_similarity"]);
+const LINEAGE_DERIVATION_POINTERS = ["/lineage_derivation_methods", "/lineage_derivation_scores"];
+
+function experimentalFields(raw) {
+  const out = new Set();
+  const srcs = has(raw, "evidence_sources") ? raw.evidence_sources : undefined;
+  for (const src of Array.isArray(srcs) ? srcs : []) {
+    if (!(isObject(src) && isObject(member(src, "fields")))) continue;
+    for (const [name, selector] of Object.entries(src.fields)) {
+      if ((member(src, "type") === "model-inspection" && typeof selector === "string" && selector.startsWith("/") &&
+          EXPERIMENTAL_NAMES.has(firstToken(selector))) || (member(src, "type") === "lineage-record" && typeof selector === "string" &&
+          LINEAGE_DERIVATION_POINTERS.some((p) => selector === p || selector.startsWith(p + "/")))) out.add(name);
+    }
+  }
+  return out;
+}
+
+const isExperimental = (name, mapped) => mapped.has(name) || EXPERIMENTAL_NAMES.has(name);
+const firstToken = (path) => path.slice(1).split("/")[0].replace(/~1/g, "/").replace(/~0/g, "~");
+
+// whitespace, controls and invisible marks, the same set that the self-modification source treats as blank
+const BLANK = /^[\x00-\x20\x7f-\xa0\u1680\u180e\u2000-\u200f\u2028-\u202f\u205f-\u2064\u3000\ufeff]*$/;
+
+function methodOk(m) {
+  return isObject(m) && Object.keys(m).every((k) => k === "digest" || k === "baseline" || k === "limits" || k.startsWith("x_")) &&
+    typeof member(m, "digest") === "string" && /^[0-9a-f]{64}$/.test(m.digest) &&
+    ["baseline", "limits"].every((k) => typeof member(m, k) === "string" && !BLANK.test(m[k]));
+}
+
+// The experimental evidence rule (Sections 3.9 and 17.10). A hard rule cannot rest only on experimental fields, and a scored signal
+// that reads one declares itself experimental and names its method.
+function experimentalProblems(raw, signals, rules) {
+  const mapped = experimentalFields(raw);
+  const problems = [];
+  signals.forEach((s, i) => {
+    if (!isObject(s)) return;
+    const where = `scored_signals[${i}]`;
+    if (has(s, "experimental") && typeof s.experimental !== "boolean") problems.push(`${where}.experimental must be a boolean`);
+    if (has(s, "method") && !methodOk(s.method)) {
+      problems.push(`${where}.method must be an object with digest (64 lower-case hexadecimal characters), baseline and limits (non-empty strings)`);
+    }
+    const name = member(s, "signal");
+    const reads = typeof name === "string" && isExperimental(name, mapped);
+    if (reads && member(s, "experimental") !== true) problems.push(`${where} reads the experimental field ${name}, so it must set experimental to true`);
+    if ((reads || member(s, "experimental") === true) && !has(s, "method")) {
+      problems.push(`${where} is experimental and needs a method object with digest, baseline and limits`);
+    }
+  });
+  rules.forEach((r, i) => {
+    if (!isObject(r)) return;
+    let names = [];
+    if (member(r, "condition") === "not_all_equal") {
+      const srcs = member(r, "sources");
+      if (Array.isArray(srcs)) {
+        names = srcs.filter((e) => isObject(e) && typeof member(e, "path") === "string" && e.path.startsWith("/")).map((e) => firstToken(e.path));
+      }
+    } else if (typeof member(r, "field") === "string") names = [r.field];
+    if (names.some((n) => isExperimental(n, mapped))) {
+      problems.push(`hard_rules[${i}]: a hard rule cannot read an experimental field`);
+    }
+  });
+  return problems;
+}
+
 function evidenceSourceProblems(raw, references, signalNames, ruleFields) {
   const srcs = raw.evidence_sources;
   const problems = [];
@@ -545,6 +712,60 @@ function evidenceSourceProblems(raw, references, signalNames, ruleFields) {
       if (kind !== "gaip-act-receipt") problems.push(`${where}.key_status applies only to gaip-act-receipt`);
       else if (!(Array.isArray(ks) && ks.length > 0 && ks.every((x) => typeof x === "string" && x !== "") && new Set(ks).size === ks.length)) {
         problems.push(`${where}.key_status must be a non-empty array of unique non-empty strings`);
+      }
+    }
+    if (has(src, "lineage")) {
+      const lin = src.lineage;
+      if (kind !== "lineage-record") problems.push(`${where}.lineage applies only to lineage-record`);
+      else if (!isObject(lin)) problems.push(`${where}.lineage must be an object`);
+      else {
+        if (!(typeof lin.root_digest === "string" && /^[0-9a-f]{64}$/.test(lin.root_digest))) {
+          problems.push(`${where}.lineage.root_digest must be 64 lower-case hexadecimal characters`);
+        }
+        const ap = lin.approvers;
+        if (!(Array.isArray(ap) && ap.every((x) => typeof x === "string" && THUMBPRINT.test(x)) && new Set(ap).size === ap.length)) {
+          problems.push(`${where}.lineage.approvers must be an array of unique RFC 7638 thumbprints`);
+        }
+        const hd = lin.harness_digests;
+        if (!(Array.isArray(hd) && hd.length > 0 && hd.every((x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x)) && new Set(hd).size === hd.length)) {
+          problems.push(`${where}.lineage.harness_digests must be a non-empty array of unique 64 character lower-case hexadecimal digests`);
+        }
+      }
+    } else if (kind === "lineage-record") problems.push(`${where}.lineage is required for lineage-record`);
+    if (has(src, "min_sequence")) {
+      if (kind !== "selfmod-chain" && kind !== "spawn-graph" && kind !== "action-log") problems.push(`${where}.min_sequence applies only to a source type that carries a sequence number`);
+      else if (!(isInteger(src.min_sequence) && src.min_sequence >= 0 && src.min_sequence <= 9007199254740991)) problems.push(`${where}.min_sequence must be a whole number of at least 0`);
+    }
+    if (kind === "action-log") {
+      if (!has(src, "max_age")) problems.push(`${where}.max_age is required for action-log`);
+      if (!(typeof member(src, "agent_id") === "string" && src.agent_id !== "")) problems.push(`${where}.agent_id is required for action-log and must be a non-empty string`);
+    } else if (has(src, "agent_id")) problems.push(`${where}.agent_id applies only to the source type action-log`);
+    if (has(src, "approval_max_age")) {
+      if (kind !== "action-log") problems.push(`${where}.approval_max_age applies only to the source type action-log`);
+      else if (!(isInteger(src.approval_max_age) && src.approval_max_age >= 0 && src.approval_max_age <= 9007199254740991)) problems.push(`${where}.approval_max_age must be a whole number of at least 0`);
+    }
+    for (const member of ["x_aud", "x_typ"]) {
+      if (has(src, member)) {
+        if (kind !== "oauth-act-chain") problems.push(`${where}.${member} applies only to oauth-act-chain`);
+        else if (!(typeof src[member] === "string" && src[member] !== "")) problems.push(`${where}.${member} must be a non-empty string`);
+      }
+    }
+    const roles = {};
+    const wanted = typeof kind === "string" && ROLES_BY_TYPE.has(kind) ? ROLES_BY_TYPE.get(kind) : [];
+    const required = typeof kind === "string" && REQUIRED_ROLES.has(kind) ? REQUIRED_ROLES.get(kind) : [];
+    for (const role of ALL_ROLES) {
+      if (has(src, role)) {
+        if (!wanted.includes(role)) problems.push(`${where}.${role} applies only to ${[...ROLES_BY_TYPE].filter(([, r]) => r.includes(role)).map(([t]) => t).join(" and ")}`);
+        else if (!isThumbprints(src[role])) problems.push(`${where}.${role} must be a non-empty array of RFC 7638 thumbprints`);
+        else roles[role] = src[role];
+      } else if (required.includes(role)) problems.push(`${where}.${role} is required for ${kind}`);
+    }
+    if (required.length > 0 && required.every((r) => has(roles, r)) && Object.keys(roles).length === wanted.filter((r) => has(src, r)).length && isThumbprints(member(src, "keys"))) {
+      const union = new Set(Object.values(roles).flat());
+      const have = new Set(src.keys);
+      if (have.size !== union.size || ![...have].every((k) => union.has(k))) {
+        const names = Object.keys(roles);
+        problems.push(`${where}.keys must list exactly the keys of ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
       }
     }
     if (has(src, "transparency")) {
@@ -639,6 +860,7 @@ function checkProfile(raw, references = true) {
       problems.push(`${where}.on_missing must be ignore, critical or incomplete`);
     }
     if (has(s, "unit") && typeof s.unit !== "string") problems.push(`${where}.unit must be a string`);
+    if (has(s, "final") && typeof s.final !== "boolean") problems.push(`${where}.final must be a boolean`);
   });
 
   const ruleNames = new Set();
@@ -656,11 +878,20 @@ function checkProfile(raw, references = true) {
     } else {
       ruleNames.add(name);
     }
-    if (typeof member(r, "field") !== "string") problems.push(`${where}.field must be a string`);
+    if (member(r, "condition") === "not_all_equal") {
+      if (has(r, "field") || has(r, "value")) {
+        problems.push(`${where} uses not_all_equal, which takes sources and no field or value`);
+      }
+      problems.push(...bindingProblems(r, where, raw, references));
+    } else {
+      if (typeof member(r, "field") !== "string") problems.push(`${where}.field must be a string`);
+      if (has(r, "sources")) problems.push(`${where}.sources applies only to the condition not_all_equal`);
+    }
     if (!CONDITIONS.includes(member(r, "condition"))) problems.push(`${where}.condition is not a defined condition`);
     if (!ACTIONS.includes(member(r, "action"))) {
       problems.push(`${where}.action must be halt, block_startup or require_review`);
     }
+    if (has(r, "final") && typeof r.final !== "boolean") problems.push(`${where}.final must be a boolean`);
     if (has(r, "value") && !["string", "number", "boolean"].includes(valueType(r.value))) {
       problems.push(`${where}.value must be a string, a finite number within 2^53 or a boolean`);
     }
@@ -806,8 +1037,19 @@ function checkProfile(raw, references = true) {
   }
   if (has(raw, "evidence_sources")) {
     const ruleFields = new Set(rules.filter((r) => isObject(r) && typeof member(r, "field") === "string").map((r) => r.field));
+    for (const r of rules) {
+      if (isObject(r) && member(r, "condition") === "not_all_equal" && Array.isArray(member(r, "sources"))) {
+        for (const entry of r.sources) {
+          const path = isObject(entry) ? member(entry, "path") : undefined;
+          if (typeof path === "string" && path.startsWith("/") && path.split("/").length === 2) {
+            ruleFields.add(path.slice(1).replace(/~1/g, "/").replace(/~0/g, "~"));
+          }
+        }
+      }
+    }
     problems.push(...evidenceSourceProblems(raw, references, signalNames, ruleFields));
   }
+  if (references) problems.push(...experimentalProblems(raw, signals, rules));
   problems.push(...shapeProblems(raw));
   return problems;
 }
@@ -894,39 +1136,6 @@ class BaseIndex {
   }
 }
 
-// Base entries in order, each replaced in place by the child entry with the
-// same identifier, followed by the child entries with new identifiers.
-function mergeBy(base, child, key) {
-  const merged = base.slice();
-  const position = new Map(merged.map((e, i) => [e[key], i]));
-  for (const entry of child) {
-    if (position.has(entry[key])) {
-      merged[position.get(entry[key])] = entry;
-    } else {
-      position.set(entry[key], merged.length);
-      merged.push(entry);
-    }
-  }
-  return merged;
-}
-
-// One step of Section 7. `base` is already resolved. Nothing is mutated.
-function mergeProfile(base, child) {
-  const merged = {};
-  for (const name of Object.keys(base)) setOwn(merged, name, base[name]);
-  for (const name of Object.keys(child)) {
-    const value = child[name];
-    if (name === "extends") continue;
-    if (name === "scored_signals") setOwn(merged, name, mergeBy(has(merged, name) ? merged[name] : [], value, "signal"));
-    else if (name === "hard_rules") setOwn(merged, name, mergeBy(has(merged, name) ? merged[name] : [], value, "rule"));
-    else if (name === "critical_extensions") {
-      const have = has(merged, name) ? merged[name] : [];
-      setOwn(merged, name, have.concat(value.filter((c) => !have.includes(c))));
-    } else setOwn(merged, name, value);
-  }
-  return merged;
-}
-
 function containsUnsafeInteger(value) {
   if (value instanceof UnsafeInteger) return true;
   if (Array.isArray(value)) return value.some(containsUnsafeInteger);
@@ -946,17 +1155,6 @@ function profileDigest(raw) {
   }
 }
 
-// A copy of a JSON value that shares nothing with the original.
-function cloneJson(value) {
-  if (Array.isArray(value)) return value.map(cloneJson);
-  if (isObject(value)) {
-    const out = {};
-    for (const k of Object.keys(value)) setOwn(out, k, cloneJson(value[k]));
-    return out;
-  }
-  return value;
-}
-
 // The digest of a pack, the one a review signs: the profile digest of the profile without x_pack.review and
 // x_pack.status, because both members record the review state that follows from signed reviews.
 function packDigest(profile) {
@@ -969,11 +1167,516 @@ function packDigest(profile) {
   return profileDigest(copied);
 }
 
-// The pack digest in the form of the digest member of an extends reference, the word
+// The pack digest in the form of the digest member of an extends reference and of a catalog entry, the word
 // sha256, a colon and the same SHA-256 bytes as packDigest in 64 lowercase hexadecimal characters.
 function packDigestPin(profile) {
   const text = packDigest(profile);
   return text === null ? null : "sha256:" + Buffer.from(text, "base64url").toString("hex");
+}
+
+// --- Strictness (Section 7.3) -----------------------------------------------
+
+const ACTION_RANK = { require_review: 1, block_startup: 2, halt: 3 };
+const RESPONSE_RANK = { full: 0, restricted: 1, suspended: 2, revoked: 3 };
+const ON_MISSING_RANK = { ignore: 0, incomplete: 1, critical: 2 };
+const MAX_COMPOSED_BASES = 64;  // the most distinct bases one resolution may read
+const MAX_EXTENDS_BASES = 16;  // the most bases one extends array may name
+const KINDS = [
+  ["scored_signals", "signal", "scored signal"],
+  ["hard_rules", "rule", "hard rule"],
+];
+
+// A copy of a JSON value that shares nothing with the original.
+function cloneJson(value) {
+  if (Array.isArray(value)) return value.map(cloneJson);
+  if (isObject(value)) {
+    const out = {};
+    for (const k of Object.keys(value)) setOwn(out, k, cloneJson(value[k]));
+    return out;
+  }
+  return value;
+}
+
+// The canonical form of an entry without final, reason and extension members.
+function definitionOf(entry) {
+  const out = {};
+  for (const k of Object.keys(entry)) {
+    if (k === "final" || k === "reason" || k.startsWith("x_") || NAMESPACED.test(k)) continue;
+    setOwn(out, k, entry[k]);
+  }
+  return canonicalJson(out);
+}
+
+// The values a rule treats as a violation, as [kind, type, value].
+function violationSet(rule) {
+  const cond = rule.condition;
+  if (cond === "is_true") return ["eq", "boolean", true];
+  if (cond === "is_false") return ["eq", "boolean", false];
+  const value = member(rule, "value");
+  const kind = { equals: "eq", not_equals: "ne", less_than: "lt", greater_than: "gt" }[cond];
+  const vtype = valueType(value);
+  if (kind === undefined || vtype === "other") return ["none", "other", null];
+  if (vtype === "boolean" && kind === "ne") return ["eq", "boolean", !value];
+  return [kind, vtype, value];
+}
+
+// Whether the violation set a includes every value of the violation set b.
+function containsSet(a, b) {
+  const [ka, ta, va] = a;
+  const [kb, tb, vb] = b;
+  if (ka === "none" || kb === "none" || ta !== tb) return false;
+  if (ta === "boolean") return ka === "eq" && kb === "eq" && va === vb;
+  if (ka === "eq") return kb === "eq" && va === vb;
+  if (ka === "ne") {
+    if (kb === "eq") return va !== vb;
+    if (kb === "ne") return va === vb;
+    if (ta !== "number") return false;
+    return kb === "lt" ? va >= vb : va <= vb;
+  }
+  if (ta !== "number") return false;
+  if (ka === "lt") return (kb === "lt" && va >= vb) || (kb === "eq" && vb < va);
+  return (kb === "gt" && va <= vb) || (kb === "eq" && vb > va);
+}
+
+function sourceKeys(rule) {
+  return new Set((member(rule, "sources") || []).map((e) => JSON.stringify([e.source, e.path])));
+}
+
+function isSubset(a, b) {
+  for (const x of a) if (!b.has(x)) return false;
+  return true;
+}
+
+// The members in which child is strictly less strict than base, where the two compare.
+function weakerMembers(kind, child, base) {
+  const out = [];
+  if (kind === "hard_rules") {
+    if (ACTION_RANK[child.action] < ACTION_RANK[base.action]) out.push("action");
+    if (child.condition === "not_all_equal" && base.condition === "not_all_equal") {
+      const cs = sourceKeys(child);
+      const bs = sourceKeys(base);
+      if (cs.size < bs.size && isSubset(cs, bs)) out.push("sources");
+    } else if (child.condition !== "not_all_equal" && base.condition !== "not_all_equal" &&
+               member(child, "field") === member(base, "field")) {
+      const cset = violationSet(child);
+      const bset = violationSet(base);
+      if (containsSet(bset, cset) && !containsSet(cset, bset)) out.push(child.condition !== base.condition ? "condition" : "value");
+    }
+    return out;
+  }
+  if (ON_MISSING_RANK[member(child, "on_missing") || "incomplete"] < ON_MISSING_RANK[member(base, "on_missing") || "incomplete"]) out.push("on_missing");
+  if (member(child, "weight") === 0 && (has(base, "weight") ? base.weight : 1) !== 0) out.push("weight");
+  if (child.direction === base.direction && (member(child, "unit") || "") === (member(base, "unit") || "")) {
+    const sign = child.direction === "lower_is_unsafe" ? 1 : -1;
+    for (const name of ["warning_threshold", "critical_threshold"]) {
+      if (sign * child[name] < sign * base[name]) out.push(name);
+    }
+  }
+  return out;
+}
+
+// Whether entry a is at least as strict as entry b (Section 7.3).
+function atLeastAsStrict(kind, a, b) {
+  if (weakerMembers(kind, a, b).length > 0) return false;
+  if (kind === "hard_rules") {
+    if (a.condition === "not_all_equal" || b.condition === "not_all_equal") {
+      return a.condition === b.condition && isSubset(sourceKeys(b), sourceKeys(a));
+    }
+    return member(a, "field") === member(b, "field") && containsSet(violationSet(a), violationSet(b));
+  }
+  return a.direction === b.direction && (member(a, "unit") || "") === (member(b, "unit") || "");
+}
+
+function bandSeverity(bands, name) {
+  for (const b of Array.isArray(bands) ? bands : []) {
+    if (isObject(b) && member(b, "band") === name) return member(b, "severity");
+  }
+  return undefined;
+}
+
+// The required_standing members in which child is less strict than base.
+function standingWeaker(child, base, bands) {
+  const out = [];
+  const cs = bandSeverity(bands, member(child, "minimum_acceptable_band"));
+  const bs = bandSeverity(bands, member(base, "minimum_acceptable_band"));
+  if (cs !== undefined && bs !== undefined && cs > bs) out.push("required_standing.minimum_acceptable_band");
+  const childResp = new Map((member(child, "response_bands") || []).map((rb) => [rb.band, rb.response]));
+  for (const rb of member(base, "response_bands") || []) {
+    const got = childResp.get(rb.band);
+    if (got === undefined || RESPONSE_RANK[got] < RESPONSE_RANK[rb.response]) {
+      out.push(`required_standing.response_bands[${rb.band}]`);
+    }
+  }
+  return out;
+}
+
+// The merge of required_standing from two bases. The later base replaces members whole,
+// except that the minimum band and each response take the stricter value.
+function stricterStanding(early, late, bands) {
+  const merged = cloneJson(early);
+  for (const name of Object.keys(late)) {
+    if (name !== "minimum_acceptable_band" && name !== "response_bands") setOwn(merged, name, cloneJson(late[name]));
+  }
+  if (has(late, "minimum_acceptable_band")) {
+    const e = member(early, "minimum_acceptable_band");
+    const l = late.minimum_acceptable_band;
+    const es = bandSeverity(bands, e);
+    const ls = bandSeverity(bands, l);
+    setOwn(merged, "minimum_acceptable_band", (es !== undefined && ls !== undefined && es < ls) ? e : l);
+  }
+  if (has(late, "response_bands")) {
+    const out = has(merged, "response_bands") ? merged.response_bands.slice() : [];
+    const pos = new Map(out.map((rb, i) => [rb.band, i]));
+    for (const rb of late.response_bands) {
+      if (pos.has(rb.band)) {
+        if (RESPONSE_RANK[rb.response] > RESPONSE_RANK[out[pos.get(rb.band)].response]) out[pos.get(rb.band)] = cloneJson(rb);
+      } else {
+        pos.set(rb.band, out.length);
+        out.push(cloneJson(rb));
+      }
+    }
+    setOwn(merged, "response_bands", out);
+  }
+  return merged;
+}
+
+// --- Provenance and coverage (Section 7.4) ----------------------------------
+
+const docName = (doc) => `${doc.trp_id}@${doc.version}`;
+
+function unionBy(a, b, keyOf = (x) => x) {
+  const seen = new Set(a.map(keyOf));
+  const out = a.slice();
+  for (const x of b) {
+    if (!seen.has(keyOf(x))) {
+      seen.add(keyOf(x));
+      out.push(x);
+    }
+  }
+  return out;
+}
+const coverKey = (c) => JSON.stringify(c);
+
+// The [framework, version, identifier] clauses the x_pack crosswalk of a profile gives a requirement.
+function docCovers(doc, requirement) {
+  const out = [];
+  const meta = member(doc, "x_pack");
+  const cross = isObject(meta) ? member(meta, "crosswalk") : undefined;
+  for (const fw of Array.isArray(cross) ? cross : []) {
+    if (!(isObject(fw) && typeof member(fw, "framework") === "string" && typeof member(fw, "version") === "string" &&
+          Array.isArray(member(fw, "mappings")))) continue;
+    for (const m of fw.mappings) {
+      if (isObject(m) && member(m, "requirement") === requirement && Array.isArray(member(m, "identifiers"))) {
+        for (const ident of m.identifiers) {
+          if (typeof ident === "string" && !out.some((c) => coverKey(c) === coverKey([fw.framework, fw.version, ident]))) {
+            out.push([fw.framework, fw.version, ident]);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function newProv(doc, idkey, entry) {
+  const name = docName(doc);
+  return { origin: name, contrib: [name], covers: docCovers(doc, entry[idkey]) };
+}
+
+function cloneProv(p) {
+  return { origin: p.origin, contrib: p.contrib.slice(), covers: p.covers.map((c) => c.slice()) };
+}
+
+function addProv(into, from) {
+  into.contrib = unionBy(into.contrib, from.contrib);
+  into.covers = unionBy(into.covers, from.covers, coverKey);
+}
+
+// A resolution holds the profile, the provenance by list member and identifier, and the bases read.
+function makeResolution(profile, prov, bases) {
+  return { profile, prov, bases };
+}
+
+function refsOf(raw) {
+  return Array.isArray(raw.extends) ? raw.extends : [raw.extends];
+}
+
+function finalError(filePath, label, ident, finalOrigin, otherOrigin) {
+  return new InvalidProfileError(
+    `${filePath}: ${label} ${ident} from base ${finalOrigin} is final and base ${otherOrigin} gives it a different definition`);
+}
+
+// Merge the entries of one list member across bases in array order (Section 7.3).
+function mergeEntries(key, idkey, label, states, filePath) {
+  const order = [];
+  const variants = new Map();
+  let present = false;
+  for (const st of states) {
+    if (!has(st.profile, key)) continue;
+    present = true;
+    for (const entry of st.profile[key]) {
+      const ident = entry[idkey];
+      const neu = { entry: cloneJson(entry), prov: cloneProv(st.prov.get(key).get(ident)) };
+      if (!variants.has(ident)) {
+        order.push(ident);
+        variants.set(ident, [neu]);
+        continue;
+      }
+      const current = variants.get(ident);
+      const same = current.find((v) => definitionOf(v.entry) === definitionOf(neu.entry));
+      if (same !== undefined) {
+        addProv(same.prov, neu.prov);
+        if (member(neu.entry, "final") === true) setOwn(same.entry, "final", true);
+        continue;
+      }
+      const newFinal = member(neu.entry, "final") === true;
+      const dominating = current.find((v) => atLeastAsStrict(key, v.entry, neu.entry) &&
+        !(newFinal && member(v.entry, "final") !== true && atLeastAsStrict(key, neu.entry, v.entry)));
+      if (dominating !== undefined) {
+        if (member(neu.entry, "final") === true) throw finalError(filePath, label, ident, neu.prov.origin, dominating.prov.origin);
+        addProv(dominating.prov, neu.prov);
+        continue;
+      }
+      const keep = [];
+      for (const v of current) {
+        if (atLeastAsStrict(key, neu.entry, v.entry)) {
+          if (member(v.entry, "final") === true) throw finalError(filePath, label, ident, v.prov.origin, neu.prov.origin);
+          addProv(neu.prov, v.prov);
+        } else keep.push(v);
+      }
+      if (member(neu.entry, "final") === true && keep.length > 0) {
+        throw finalError(filePath, label, ident, neu.prov.origin, keep[0].prov.origin);
+      }
+      for (const v of keep) {
+        if (member(v.entry, "final") === true) throw finalError(filePath, label, ident, v.prov.origin, neu.prov.origin);
+      }
+      variants.set(ident, keep.concat([neu]));
+    }
+  }
+  if (!present) return [null, new Map(), new Map()];
+  const merged = [];
+  const prov = new Map();
+  const conflicts = new Map();
+  for (const ident of order) {
+    const vs = variants.get(ident);
+    merged.push(vs[0].entry);
+    prov.set(ident, vs[0].prov);
+    if (vs.length > 1) conflicts.set(ident, vs);
+  }
+  return [merged, prov, conflicts];
+}
+
+// Merge resolved bases in array order. A later base replaces a single-valued member, except
+// that required_standing takes the stricter minimum band and responses.
+function mergeBases(states, filePath) {
+  const profile = {};
+  for (const st of states) {
+    for (const name of Object.keys(st.profile)) {
+      const value = st.profile[name];
+      if (KINDS.some((k) => k[0] === name)) continue;
+      if (name === "critical_extensions") {
+        const have = has(profile, name) ? profile[name] : [];
+        setOwn(profile, name, have.concat(value.filter((c) => !have.includes(c))));
+      } else if (name === "required_standing" && has(profile, name) && isObject(profile[name])) {
+        const bands = has(st.profile, "standing_bands") ? st.profile.standing_bands : member(profile, "standing_bands");
+        setOwn(profile, name, stricterStanding(profile[name], value, bands));
+      } else setOwn(profile, name, cloneJson(value));
+    }
+  }
+  const prov = new Map();
+  const conflicts = new Map();
+  for (const [key, idkey, label] of KINDS) {
+    const [merged, p, c] = mergeEntries(key, idkey, label, states, filePath);
+    if (merged !== null) {
+      setOwn(profile, key, merged);
+      prov.set(key, p);
+      if (c.size > 0) conflicts.set(key, c);
+    }
+  }
+  let bases = [];
+  for (const st of states) bases = unionBy(bases, st.bases);
+  return [makeResolution(profile, prov, bases), conflicts];
+}
+
+// Apply a profile over its merged bases (Section 7.3).
+function applyChild(raw, name, base, conflicts, filePath) {
+  const profile = cloneJson(base.profile);
+  const prov = new Map();
+  for (const [k, m] of base.prov) prov.set(k, new Map([...m].map(([id, p]) => [id, cloneProv(p)])));
+  const bands = has(raw, "standing_bands") ? raw.standing_bands : member(profile, "standing_bands");
+  for (const memberName of Object.keys(raw)) {
+    const value = raw[memberName];
+    if (memberName === "extends") continue;
+    const kind = KINDS.find((k) => k[0] === memberName);
+    if (kind !== undefined) {
+      const [, idkey, label] = kind;
+      const entries = member(profile, memberName);
+      const existing = new Map((entries || []).map((e, i) => [e[idkey], i]));
+      const merged = entries !== undefined ? entries.slice() : [];
+      if (!prov.has(memberName)) prov.set(memberName, new Map());
+      const mprov = prov.get(memberName);
+      for (const entry of value) {
+        const ident = entry[idkey];
+        const newProvenance = newProv(raw, idkey, entry);
+        if (!existing.has(ident)) {
+          existing.set(ident, merged.length);
+          merged.push(cloneJson(entry));
+          mprov.set(ident, newProvenance);
+          continue;
+        }
+        const at = existing.get(ident);
+        const found = conflicts.has(memberName) ? conflicts.get(memberName).get(ident) : undefined;
+        if (found !== undefined) {
+          for (const v of found) {
+            if (member(v.entry, "final") === true) {
+              throw new InvalidProfileError(`${filePath}: ${name} replaces ${label} ${ident}, which base ${v.prov.origin} marks final`);
+            }
+          }
+          for (const v of found) {
+            const weak = weakerMembers(memberName, entry, v.entry);
+            if (weak.length > 0) {
+              throw new InvalidProfileError(`${filePath}: ${name} weakens ${label} ${ident} of base ${v.prov.origin} in ${weak.join(", ")}`);
+            }
+            if (!atLeastAsStrict(memberName, entry, v.entry)) {
+              throw new InvalidProfileError(
+                `${filePath}: ${name} declares ${label} ${ident}, which is not at least as strict as the definition in base ${v.prov.origin}`);
+            }
+          }
+          for (const v of found) addProv(newProvenance, v.prov);
+          conflicts.get(memberName).delete(ident);
+          merged[at] = cloneJson(entry);
+          mprov.set(ident, newProvenance);
+          continue;
+        }
+        const old = merged[at];
+        const oldProv = mprov.get(ident);
+        if (definitionOf(old) === definitionOf(entry)) {
+          let next = entry;
+          if (member(old, "final") === true && member(entry, "final") !== true) {
+            next = cloneJson(entry);
+            setOwn(next, "final", true);
+          }
+          merged[at] = cloneJson(next);
+          const combined = { origin: oldProv.origin, contrib: newProvenance.contrib, covers: newProvenance.covers };
+          addProv(combined, oldProv);
+          mprov.set(ident, combined);
+          continue;
+        }
+        if (member(old, "final") === true) {
+          throw new InvalidProfileError(`${filePath}: ${name} replaces ${label} ${ident}, which base ${oldProv.origin} marks final`);
+        }
+        const weak = weakerMembers(memberName, entry, old);
+        if (weak.length > 0) {
+          throw new InvalidProfileError(`${filePath}: ${name} weakens ${label} ${ident} of base ${oldProv.origin} in ${weak.join(", ")}`);
+        }
+        if (atLeastAsStrict(memberName, entry, old)) addProv(newProvenance, oldProv);
+        merged[at] = cloneJson(entry);
+        mprov.set(ident, newProvenance);
+      }
+      setOwn(profile, memberName, merged);
+    } else if (memberName === "critical_extensions") {
+      const have = has(profile, memberName) ? profile[memberName] : [];
+      setOwn(profile, memberName, have.concat(value.filter((c) => !have.includes(c))));
+    } else if (memberName === "required_standing" && has(profile, memberName) && isObject(profile[memberName])) {
+      const weak = standingWeaker(value, profile[memberName], bands);
+      if (weak.length > 0) throw new InvalidProfileError(`${filePath}: ${name} weakens a base in ${weak.join(", ")}`);
+      setOwn(profile, memberName, cloneJson(value));
+    } else {
+      setOwn(profile, memberName, cloneJson(value));
+    }
+  }
+  for (const [key, , label] of KINDS) {
+    const left = conflicts.get(key);
+    if (left === undefined) continue;
+    for (const [ident, vs] of left) {
+      throw new InvalidProfileError(
+        `${filePath}: bases ${vs.map((v) => v.prov.origin).join(" and ")} define ${label} ${ident} differently, and ${name} must declare it at least as strict as each`);
+    }
+  }
+  return makeResolution(profile, prov, base.bases);
+}
+
+// Refuses a base whose digest differs from the digest the reference pins. A reference with no digest member pins nothing.
+function checkPin(ref, baseName, actual, filePath) {
+  const want = member(ref, "digest");
+  if (want !== undefined && want !== actual) {
+    throw new InvalidProfileError(`${filePath}: extends base digest mismatch: ${baseName} expected ${want} and found ${actual}`);
+  }
+}
+
+function resolveDoc(doc, ancestry, ctx) {
+  const name = docName(doc);
+  const filePath = ctx.path;
+  if (!has(doc, "extends")) {
+    const profile = cloneJson(doc);
+    const prov = new Map();
+    for (const [key, idkey] of KINDS) {
+      if (has(profile, key)) prov.set(key, new Map(profile[key].map((e) => [e[idkey], newProv(doc, idkey, e)])));
+    }
+    return makeResolution(profile, prov, []);
+  }
+  const states = [];
+  for (const ref of refsOf(doc)) {
+    const baseName = `${ref.trp_id}@${ref.version}`;
+    if (ancestry.length - 1 >= MAX_EXTENDS_DEPTH) {
+      throw new InvalidProfileError(`${filePath}: extends chain is deeper than ${MAX_EXTENDS_DEPTH} levels`);
+    }
+    if (ancestry.includes(baseName)) {
+      throw new InvalidProfileError(`${filePath}: extends cycle: ` + ancestry.concat([baseName]).join(" -> "));
+    }
+    if (ctx.cache.has(baseName)) {
+      checkPin(ref, baseName, ctx.pins.get(baseName), filePath);
+      states.push(ctx.cache.get(baseName));
+      continue;
+    }
+    if (ctx.index === null) ctx.index = new BaseIndex(ctx.folders);
+    const [base, versions] = ctx.index.find(ref.trp_id, ref.version);
+    if (base === null) {
+      if (versions.length > 0) {
+        throw new InvalidProfileError(
+          `${filePath}: extends base version mismatch: ${baseName} was requested ` +
+          `and only ${ref.trp_id} versions ${versions.join(", ")} were found`);
+      }
+      throw new InvalidProfileError(`${filePath}: extends base not found: ${baseName}`);
+    }
+    const actual = packDigestPin(base) ?? "no digest, because the base holds a number with no canonical form";
+    ctx.pins.set(baseName, actual);
+    checkPin(ref, baseName, actual, filePath);
+    const problems = checkProfile(base, !has(base, "extends"));
+    if (problems.length > 0) {
+      throw new InvalidProfileError(`${filePath}: invalid base profile ${baseName}: ` + problems.join("; "));
+    }
+    ctx.count += 1;
+    if (ctx.count > MAX_COMPOSED_BASES) {
+      throw new InvalidProfileError(`${filePath}: extends reads more than ${MAX_COMPOSED_BASES} bases`);
+    }
+    const inner = resolveDoc(base, ancestry.concat([baseName]), ctx);
+    const st = makeResolution(inner.profile, inner.prov, unionBy(inner.bases, [baseName]));
+    ctx.cache.set(baseName, st);
+    states.push(st);
+  }
+  const [merged, conflicts] = mergeBases(states, filePath);
+  return applyChild(doc, name, merged, conflicts, filePath);
+}
+
+// The resolved profile, the provenance by list member and identifier, and the bases read.
+function resolveWithProvenance(raw, filePath = "profile", baseDirs = [], profileDir = null) {
+  if (!isObject(raw) || !has(raw, "extends")) {
+    const problems = checkProfile(raw);
+    if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+    const res = resolveDoc(raw, [docName(raw)], { path: filePath });
+    return [res.profile, res.prov, []];
+  }
+  let problems = checkProfile(raw, false);
+  if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+  const folders = baseDirs.slice();
+  if (profileDir !== null) folders.push(profileDir);
+  folders.push(packagedPacksDir());
+  const ctx = { path: filePath, folders, index: null, cache: new Map(), pins: new Map(), count: 0 };
+  const res = resolveDoc(raw, [docName(raw)], ctx);
+  problems = checkProfile(res.profile);
+  if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid resolved profile: ` + problems.join("; "));
+  return [res.profile, res.prov, res.bases];
 }
 
 // The profile that Section 7 inheritance produces from `raw`, with no
@@ -988,55 +1691,76 @@ function resolveProfile(raw, filePath = "profile", baseDirs = [], profileDir = n
     if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
     return raw;
   }
-  let problems = checkProfile(raw, false);
-  if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid profile: ` + problems.join("; "));
+  return resolveWithProvenance(raw, filePath, baseDirs, profileDir)[0];
+}
 
-  const folders = baseDirs.slice();
-  if (profileDir !== null) folders.push(profileDir);
-  folders.push(packagedPacksDir());
-  let index = null;
-
-  const chain = [raw];
-  const names = [`${raw.trp_id}@${raw.version}`];
-  let current = raw;
-  while (has(current, "extends")) {
-    if (chain.length - 1 >= MAX_EXTENDS_DEPTH) {
-      throw new InvalidProfileError(`${filePath}: extends chain is deeper than ${MAX_EXTENDS_DEPTH} levels`);
+function coverRecords(covers) {
+  const out = [];
+  for (const [fw, ver, ident] of covers) {
+    let rec = out.find((r) => r.framework === fw && r.version === ver);
+    if (rec === undefined) {
+      rec = { framework: fw, version: ver, identifiers: [] };
+      out.push(rec);
     }
-    const ref = current.extends;
-    const name = `${ref.trp_id}@${ref.version}`;
-    if (names.includes(name)) {
-      throw new InvalidProfileError(`${filePath}: extends cycle: ` + names.concat([name]).join(" -> "));
-    }
-    if (index === null) index = new BaseIndex(folders);
-    const [base, versions] = index.find(ref.trp_id, ref.version);
-    if (base === null) {
-      if (versions.length > 0) {
-        throw new InvalidProfileError(
-          `${filePath}: extends base version mismatch: ${name} was requested ` +
-          `and only ${ref.trp_id} versions ${versions.join(", ")} were found`);
-      }
-      throw new InvalidProfileError(`${filePath}: extends base not found: ${name}`);
-    }
-    const actual = packDigestPin(base) ?? "no digest, because the base holds a number with no canonical form";
-    const want = member(ref, "digest");
-    if (want !== undefined && want !== actual) {
-      throw new InvalidProfileError(`${filePath}: extends base digest mismatch: ${name} expected ${want} and found ${actual}`);
-    }
-    problems = checkProfile(base, !has(base, "extends"));
-    if (problems.length > 0) {
-      throw new InvalidProfileError(`${filePath}: invalid base profile ${name}: ` + problems.join("; "));
-    }
-    chain.push(base);
-    names.push(name);
-    current = base;
+    rec.identifiers.push(ident);
   }
+  return out;
+}
 
-  let resolved = chain[chain.length - 1];
-  for (let i = chain.length - 2; i >= 0; i--) resolved = mergeProfile(resolved, chain[i]);
-  problems = checkProfile(resolved);
-  if (problems.length > 0) throw new InvalidProfileError(`${filePath}: invalid resolved profile: ` + problems.join("; "));
-  return resolved;
+function splitName(n) {
+  const at = n.lastIndexOf("@");
+  return { trp_id: n.slice(0, at), version: n.slice(at + 1) };
+}
+
+// The resolved profile with the x_composition member (Section 7.4).
+function composeProfile(raw, filePath = "profile", baseDirs = [], profileDir = null) {
+  const [profile, prov, bases] = resolveWithProvenance(raw, filePath, baseDirs, profileDir);
+  const record = {};
+  setOwn(record, "version", 1);
+  setOwn(record, "bases", bases.map(splitName));
+  for (const [key, idkey] of KINDS) {
+    if (!has(profile, key)) continue;
+    const table = {};
+    for (const entry of profile[key]) {
+      const p = prov.get(key).get(entry[idkey]);
+      setOwn(table, entry[idkey], { contributed_by: p.contrib.map(splitName), covers: coverRecords(p.covers) });
+    }
+    setOwn(record, key, table);
+  }
+  const out = cloneJson(profile);
+  if (isObject(raw) && has(raw, "extends") && !has(raw, "x_pack")) delete out.x_pack;
+  setOwn(out, "x_composition", record);
+  return out;
+}
+
+// Clauses covered by at least one requirement, by framework, and the requirements with no clause.
+function coverageTable(composed) {
+  const record = composed.x_composition;
+  const frameworks = [];
+  const uncovered = [];
+  for (const [key, idkey] of KINDS) {
+    for (const entry of member(composed, key) || []) {
+      const ident = entry[idkey];
+      const covers = record[key][ident].covers;
+      if (covers.length === 0) uncovered.push(ident);
+      for (const rec of covers) {
+        let fw = frameworks.find((f) => f.framework === rec.framework && f.version === rec.version);
+        if (fw === undefined) {
+          fw = { framework: rec.framework, version: rec.version, clauses: [] };
+          frameworks.push(fw);
+        }
+        for (const clause of rec.identifiers) {
+          let row = fw.clauses.find((c) => c.clause === clause);
+          if (row === undefined) {
+            row = { clause, requirements: [] };
+            fw.clauses.push(row);
+          }
+          row.requirements.push(ident);
+        }
+      }
+    }
+  }
+  return { frameworks, requirements_without_clause: uncovered };
 }
 
 // The resolved profile document in a file.
@@ -1066,6 +1790,7 @@ function profileFromObject(raw, filePath = "profile", baseDirs = [], profileDir 
     criticalThreshold: s.critical_threshold,
     unit: s.unit || "",
     onMissing: s.on_missing || "incomplete",
+    experimental: s.experimental === true, // Section 17.10: the signal contributes at most the middle band
   }));
 
   const hardRules = (raw.hard_rules || []).map((r) => ({
@@ -1074,6 +1799,7 @@ function profileFromObject(raw, filePath = "profile", baseDirs = [], profileDir 
     condition: r.condition,
     value: r.value !== undefined ? r.value : null,
     action: r.action,
+    sources: (r.sources || []).map((e) => [e.source, e.path]),
   }));
 
   const standingBands = (raw.standing_bands || []).map((b) => ({
@@ -1138,6 +1864,7 @@ function signalSeverity(sig, value) {
 
 // The type the inspected field must have for this rule's condition.
 function expectedType(rule) {
+  if (rule.condition === "not_all_equal") return "string";
   if (rule.condition === "is_true" || rule.condition === "is_false") return "boolean";
   if (rule.condition === "less_than" || rule.condition === "greater_than") return "number";
   return valueType(rule.value);
@@ -1146,6 +1873,7 @@ function expectedType(rule) {
 // Three-valued check: triggered, not_triggered or inconclusive.
 // The reason is "missing" or "type_mismatch" when inconclusive, else null.
 function ruleCheck(rule, signals) {
+  if (rule.condition === "not_all_equal") return boundCheck(rule, signals);
   if (!Object.prototype.hasOwnProperty.call(signals, rule.fieldName)) {
     return { outcome: "inconclusive", reason: "missing" };
   }
@@ -1183,6 +1911,33 @@ function ruleCheck(rule, signals) {
       return { outcome: "inconclusive", reason: "type_mismatch" };
   }
   return { outcome: met ? "triggered" : "not_triggered", reason: null };
+}
+
+// not_all_equal. Each named value is a string and all of them must be equal.
+// The reason is followed by a colon, a space and the labels of the sources it
+// names (Section 3.4).
+function boundCheck(rule, evidence) {
+  const values = [];
+  const missing = [];
+  const mistyped = [];
+  for (const [label, path] of rule.sources) {
+    const [found, value] = evidencePointer(evidence, path);
+    if (!found) missing.push(label);
+    else if (typeof value !== "string") mistyped.push(label);
+    else values.push(value);
+  }
+  if (new Set(values).size > 1) return { outcome: "triggered", reason: null };
+  if (missing.length) return { outcome: "inconclusive", reason: "missing: " + [...new Set(missing)].join(", ") };
+  if (mistyped.length) return { outcome: "inconclusive", reason: "type_mismatch: " + [...new Set(mistyped)].join(", ") };
+  return { outcome: "not_triggered", reason: null };
+}
+
+// What a rule inspects, as the result reports it.
+function ruleTarget(rule) {
+  if (rule.condition === "not_all_equal") {
+    return { sources: rule.sources.map(([source, path]) => ({ source, path })) };
+  }
+  return { field: rule.fieldName };
 }
 
 // True only when the condition is met. Kept for backward compatibility.
@@ -1306,13 +2061,13 @@ function evaluate(profile, signals, driftDetector) {
       triggeredRules.push({
         rule: rule.rule,
         action: rule.action,
-        field: rule.fieldName,
+        ...ruleTarget(rule),
         condition: rule.condition,
       });
     } else if (outcome === "inconclusive") {
       inconclusiveRules.push({
         rule: rule.rule,
-        field: rule.fieldName,
+        ...ruleTarget(rule),
         condition: rule.condition,
         reason: reason,
       });
@@ -1396,12 +2151,19 @@ function evaluate(profile, signals, driftDetector) {
   const banded = signalResults.filter((s) => !informational.has(s.signal));
   const bandedMissing = missingSignals.filter((m) => !informational.has(m.signal));
 
+  // Section 17.10: an experimental signal contributes at most the middle band. Its critical value, and its absence when on_missing
+  // is critical or incomplete, count as a warning and never as a critical or incomplete condition.
+  const experimental = new Set(profile.scoredSignals.filter((s) => s.experimental).map((s) => s.signal));
+  const firm = banded.filter((s) => !experimental.has(s.signal));
+  const firmMissing = bandedMissing.filter((m) => !experimental.has(m.signal));
+
   // A critical condition is a value in the critical range, or an absent or
   // mistyped signal whose on_missing is critical (Section 3.3).
-  const anyCritical = banded.some((s) => s.in_critical) ||
-    bandedMissing.some((m) => m.on_missing === "critical");
-  const anyWarning = banded.some((s) => s.in_warning);
-  const hasIncomplete = bandedMissing.some(
+  const anyCritical = firm.some((s) => s.in_critical) ||
+    firmMissing.some((m) => m.on_missing === "critical");
+  const anyWarning = banded.some((s) => s.in_warning) ||
+    bandedMissing.some((m) => experimental.has(m.signal) && (m.on_missing === "critical" || m.on_missing === "incomplete"));
+  const hasIncomplete = firmMissing.some(
     (m) => m.on_missing === "incomplete"
   ) || inconclusiveRules.length > 0;
 
@@ -1496,6 +2258,19 @@ function generateSample(profile) {
   // A field that is also a scored signal keeps its safe signal value when
   // that value already leaves the rule unmet.
   for (const rule of profile.hardRules) {
+    if (rule.condition === "not_all_equal") {
+      if (ruleCheck(rule, sample).outcome === "not_triggered") continue;
+      let shared = "0".repeat(64);
+      for (const [, path] of rule.sources) {
+        const [found, v] = evidencePointer(sample, path);
+        if (found && typeof v === "string") {
+          shared = v;
+          break;
+        }
+      }
+      for (const [, path] of rule.sources) setPointer(sample, path, shared);
+      continue;
+    }
     if (Object.prototype.hasOwnProperty.call(sample, rule.fieldName) &&
         ruleCheck(rule, sample).outcome === "not_triggered") {
       continue;
@@ -1504,6 +2279,17 @@ function generateSample(profile) {
   }
 
   return sample;
+}
+
+// Set the member a pointer names, making an object of each missing or non-object step.
+function setPointer(evidence, pointer, value) {
+  const tokens = pointer.split("/").slice(1).map((t) => t.replace(/~1/g, "/").replace(/~0/g, "~"));
+  let node = evidence;
+  for (const token of tokens.slice(0, -1)) {
+    if (!(Object.prototype.hasOwnProperty.call(node, token) && isPlainObject(node[token]))) setOwn(node, token, {});
+    node = node[token];
+  }
+  setOwn(node, tokens[tokens.length - 1], value);
 }
 
 // A value of the expected type that does not meet the rule's condition.
@@ -1542,12 +2328,14 @@ function main() {
 
   let generateMode = false;
   let resolveOnly = false;
+  let withComposition = false;
   const baseDirs = [];
   const filePaths = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--generate-sample") generateMode = true;
     else if (a === "--resolve-only") resolveOnly = true;
+    else if (a === "--composition") withComposition = true;
     else if (a === "--base-dir") {
       if (i + 1 >= args.length) {
         console.error("Error: --base-dir needs a folder.");
@@ -1568,7 +2356,11 @@ function main() {
   let profile;
   try {
     if (resolveOnly) {
-      console.log(canonicalJson(loadResolved(filePaths[0], baseDirs)));
+      if (withComposition) {
+        console.log(canonicalJson(composeProfile(loadJson(filePaths[0]), filePaths[0], baseDirs, path.dirname(path.resolve(filePaths[0])))));
+      } else {
+        console.log(canonicalJson(loadResolved(filePaths[0], baseDirs)));
+      }
       return;
     }
     profile = loadProfile(filePaths[0], baseDirs);
@@ -1625,6 +2417,6 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  loadProfile, loadResolved, resolveProfile, profileDigest, packDigest, packDigestPin, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
+  loadProfile, loadResolved, resolveProfile, composeProfile, coverageTable, profileDigest, packDigest, packDigestPin, profileFromObject, checkProfile, evaluate, generateSample, roundHalfEven, canonicalJson,
   parseJson, parseJsonBounded, parseJsonNested, loadJson, hasLoneSurrogate, UnsafeInteger, instant, compareInstants, DuplicateMemberError, UnsupportedProfileError, InvalidProfileError, InvalidEvidenceError, InvalidJsonError,
 };

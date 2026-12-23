@@ -50,7 +50,7 @@ AttributeValue = str | bool | int | float | list[str]
 Attributes = dict[str, AttributeValue]
 
 SCOPE_NAME = "trp-otel-export"
-SCOPE_VERSION = "0.8.0"
+SCOPE_VERSION = "0.9.0"
 DEFAULT_SERVICE_NAME = "trp-evaluator"
 SPAN_KIND_INTERNAL = 1  # opentelemetry.proto.trace.v1.Span.SpanKind
 SEVERITY = {"meets": (9, "INFO"), "does_not_meet": (13, "WARN"), "incomplete": (13, "WARN")}  # SeverityNumber

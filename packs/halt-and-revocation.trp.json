@@ -1,0 +1,233 @@
+{
+  "trp_id": "halt-and-revocation",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Halt And Revocation",
+  "description": "Starter profile for a stop that works across organizations. It requires a verified halt feed, a liveness token younger than a stated limit, no receipt issued after an effective halt notice in scope, and a quiescence certificate when a halt covers a root authorization. The owner profile names its halt authorities and sets any quorum, so no single globally privileged kill switch is assumed.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "halt-and-revocation"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Evidence that a system under a halt authority can still receive a halt, that no halt in scope is in effect, that nothing was recorded after a halt and that delegated work stopped when a halt covered it.",
+    "boundary": "One system or delegation tree, the halt feed its owner profile names and the receipts the system issues.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Whether the halt authorities are the right ones, which the owner of the profile decides",
+      "What a system does inside a lab or a network that no receipt or certificate reaches",
+      "Rollback of effects that happened before a halt",
+      "Business completion of delegated work"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "liveness_token_age_seconds",
+      "weight": 40,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 300,
+      "critical_threshold": 900,
+      "unit": "seconds",
+      "reason": "A liveness token older than the limit shows the system may not have heard a recent halt, so the system fails closed.",
+      "on_missing": "critical",
+      "x_source": "Pack requirement, not a rule of an outside standard. The limit of 900 seconds equals halt.liveness.max_age of this pack and the owner sets both.",
+      "x_evidence": "Seconds between the verification time and the iat of the liveness token that the halt authority signed. The halt-state evidence source reports it."
+    },
+    {
+      "signal": "receipts_after_halt_count",
+      "weight": 60,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": 1,
+      "unit": "count",
+      "reason": "A receipt issued after an effective halt notice in scope shows the system kept acting after the stop.",
+      "x_source": "Pack requirement, not a rule of an outside standard.",
+      "x_evidence": "Count of listed receipts whose signature verifies and that an effective notice in scope refuses. The halt-state evidence source reports it."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "halt_feed_unverified",
+      "field": "halt_feed_verified",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. The feed must be signed by an accepted source, carry a sequence number and an issued-at time, and meet any quorum.",
+      "x_evidence": "Result of the halt-state evidence source for the feed signature, the accepted source, the key pins and the claims."
+    },
+    {
+      "rule": "halt_in_effect",
+      "field": "halt_in_effect",
+      "condition": "is_true",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard.",
+      "x_evidence": "True when a notice that counts, whose effective time has passed, names the profile, a matching subject, a root authorization or all scopes."
+    },
+    {
+      "rule": "quiescence_unverified",
+      "field": "quiescence_verified",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Pack requirement, not a rule of an outside standard. Root-scoped quiescence is described in arXiv 2609.21284. This pack checks a signed list of descendants and their last action times and proves less than that paper's certificate.",
+      "x_evidence": "True when every root authorization notice in effect has a signed certificate that lists every expected descendant and no last action after the halt threshold. Vacuously true when no such notice is in effect."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "Advice for the owner. The halt authority should differ from the operator of the system in organization and in keys, and receipts that report the system's actions should carry mode enforced. The verifier checks that no key counts twice toward a quorum and does not check organization or receipt mode.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://halt.example",
+        "keys": [
+          "REPLACE-HALT-AUTHORITY-THUMBPRINT-000000000"
+        ]
+      },
+      {
+        "issuer": "https://operator.example",
+        "keys": [
+          "REPLACE-OPERATOR-THUMBPRINT-000000000000000"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "operator",
+        "issuers": [
+          "https://operator.example"
+        ]
+      }
+    ],
+    "max_receipt_age": 86400
+  },
+  "evidence_sources": [
+    {
+      "source": "halt_state",
+      "type": "halt-state",
+      "issuer": "https://halt.example",
+      "keys": [
+        "REPLACE-HALT-AUTHORITY-THUMBPRINT-000000000"
+      ],
+      "fields": {
+        "halt_feed_verified": "/halt_feed_verified",
+        "halt_in_effect": "/halt_in_effect",
+        "liveness_token_age_seconds": "/liveness_token_age_seconds",
+        "quiescence_verified": "/quiescence_verified",
+        "receipts_after_halt_count": "/receipts_after_halt_count"
+      }
+    }
+  ],
+  "halt": {
+    "feed": {
+      "issuer": "https://halt.example"
+    },
+    "liveness": {
+      "max_age": 900
+    }
+  },
+  "notes": [
+    "Draft starter pack. It is not legal advice and it certifies nothing.",
+    "No single globally privileged kill switch is assumed. The owner adds authorities and a quorum to halt, and the pack names one placeholder authority. Replace every placeholder issuer and key thumbprint before use.",
+    "A halt feed, a liveness token and a quiescence certificate reach assurance level L1, and this version defines no verifier that raises the level. A signature shows that the signer said it and does not show that the system stopped.",
+    "The member halt is a named profile member (Section 17.5). The reference evaluators accept it and the reference verifiers enforce it. A consumer that does not implement it refuses the profile, so the stop never reads as absent.",
+    "Weights do not move a band in this version (Section 3.8). They scale the reported penalty only, and the hard rules and thresholds carry the requirement."
+  ],
+  "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:halt-and-revocation",
+    "version": "0.1.0",
+    "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "halt",
+      "revocation",
+      "liveness",
+      "quiescence",
+      "delegation"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "crosswalk": [],
+    "review": {
+      "level": "draft"
+    },
+    "retrieved": "2026-12-15",
+    "sources": [
+      {
+        "title": "Authorization Revocation for Long-Running AI Agents: Root-Scoped Quiescence under Delegation and Asynchronous Execution (arXiv 2609.21284v1)",
+        "url": "https://arxiv.org/abs/2609.21284",
+        "retrieved": "2026-12-15",
+        "read": "Read the abstract page and the first 100000 characters of the PDF text, which cover sections 1 to 9.4. The definitions of root epoch, root cut, local fence, manifested sink, leaf certificate, cutset and indeterminate verdict were read. The proofs in Appendix A were not read."
+      },
+      {
+        "title": "Architectural Requirements for Supporting AI Agents on the Internet, draft-daniel-ai-agent-internet-architecture-03",
+        "url": "https://datatracker.ietf.org/doc/draft-daniel-ai-agent-internet-architecture/",
+        "retrieved": "2026-12-15",
+        "read": "Read through a page summary only. The summary reported requirements on revocation and liveness. This pack takes no requirement from the draft, and the summary was not checked against the draft text."
+      },
+      {
+        "title": "Agent Trust Enforcement for Autonomous AI Systems, draft-sharif-agent-trust-enforcement-00",
+        "url": "https://datatracker.ietf.org/doc/draft-sharif-agent-trust-enforcement-00/",
+        "retrieved": "2026-12-15",
+        "read": "Read the first 100000 of 140434 characters, which cover the Kill Switch Feed (signed, append-only, sequence numbers that reject rollback, refusal when the feed is unreachable) and bilateral revocation."
+      },
+      {
+        "title": "AI Governance to Avoid Extinction, Barnett and Scher, Machine Intelligence Research Institute, May 2025",
+        "url": "https://intelligence.org/wp-content/uploads/2025/05/AI-Governance-to-Avoid-Extinction.pdf",
+        "retrieved": "2026-12-15",
+        "read": "Read the first 100000 of 237613 characters. The Off Switch and Halt discussion, the stages of a halt and the open question of what thresholds should trigger it were read."
+      }
+    ],
+    "not_read": [
+      "AI Governance to Avoid Extinction after character 100000",
+      "draft-sharif-agent-trust-enforcement-00 after character 100000",
+      "arXiv 2609.21284 Appendix A and Section 9.5 onward",
+      "draft-aylward-aiga-2-00 text beyond its abstract page, which did not mention halt, revocation or liveness"
+    ],
+    "threshold_basis": "The limits of 300 and 900 seconds are illustrative. The owner sets halt.liveness.max_age and the signal thresholds together.",
+    "not_legal_advice": true
+  }
+}

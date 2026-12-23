@@ -1,0 +1,98 @@
+{
+  "trp_id": "example-commercial",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "Example Commercial Pack",
+  "description": "A fixture pack of the publisher example under a proprietary license, used to test distribution fields.",
+  "authority": "example.com",
+  "license": "LicenseRef-Example-Commercial",
+  "scope": {
+    "intended_use": "Fixture for the catalog, digest and license tests. It is not a requirement set for any system."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2,
+      "unit": "ratio"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "secret-committed",
+      "field": "secret_committed",
+      "condition": "is_true",
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a signal in the critical range, a hard rule met, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "x_pack": {
+    "id": "urn:trp:pack:example:example-commercial",
+    "version": "1.0.0",
+    "status": "draft",
+    "license": "LicenseRef-Example-Commercial",
+    "source": "https://packs.example.com/example-commercial.trp.json",
+    "maintainers": [
+      {
+        "name": "Example Publisher"
+      }
+    ],
+    "tags": [
+      "fixture"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "crosswalk": [],
+    "review": {
+      "level": "draft"
+    },
+    "retrieved": "2026-12-14",
+    "sources": [
+      {
+        "title": "Fixture source",
+        "url": "https://example.com/fixture",
+        "retrieved": "2026-12-14",
+        "read": "Written for the tests. No outside document was read."
+      }
+    ],
+    "not_read": [
+      "Every outside document, because the pack is a fixture"
+    ]
+  }
+}

@@ -1,0 +1,349 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/halt-feed.schema.json",
+  "title": "Halt feed claims",
+  "description": "The JSON object a halt feed signs. The feed is a compact JWS with typ vtr-halt-feed+jwt, signed as a key status list is. Section 17.5.3 of the specification is normative and adds the rules this schema cannot state, which are the signature, the canonical form, the signing key, the unique and sorted notice ids and the quorum approvals. Added in 0.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "iat",
+    "sequence",
+    "notices"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The feed issuer, which the owner profile lists in required_standing.accepted_sources and names in halt.feed.issuer"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Issue time in integer Unix seconds"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "The sequence number of the feed. A feed that follows another has a greater number, and a liveness token names the number it saw"
+    },
+    "notices": {
+      "type": "array",
+      "maxItems": 4096,
+      "description": "The halt notices, sorted by id in UTF-16 code unit order, with no id twice",
+      "items": {
+        "$ref": "#/$defs/notice"
+      }
+    }
+  },
+  "$defs": {
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scope",
+        "kind",
+        "effective",
+        "issuer",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "scope": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "all"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "id"
+              ],
+              "properties": {
+                "type": {
+                  "const": "owner_profile"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The trp_id of the owner profile, which a receipt names in trp_ref.id"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "pattern"
+              ],
+              "properties": {
+                "type": {
+                  "const": "subject"
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[^*]*\\*?$",
+                  "description": "A subject, or a prefix that ends in one asterisk, as an admission statement writes it"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type",
+                "id"
+              ],
+              "properties": {
+                "type": {
+                  "const": "root_authorization"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The digest of the first delegation grant of a chain, which a receipt names in grant_digest or through its chain"
+                }
+              }
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "graceful",
+            "immediate"
+          ],
+          "description": "An immediate notice stops new work at its effective time. A graceful notice lets work that began earlier finish during grace_seconds"
+        },
+        "effective": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The time the notice takes effect, in integer Unix seconds"
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The party that issued the notice"
+        },
+        "reason": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "A reason code, for example safety_incident, control_failure, authority_compromise, capability_threshold_crossed, legal_order, operator_request or maintenance"
+        },
+        "grace_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "description": "Graceful notices only. A receipt issued before effective plus grace_seconds is not refused"
+        },
+        "approvals": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "string"
+          },
+          "description": "Compact JWS with typ vtr-halt-approval+jwt, one for each authority that approved the notice. A profile with a quorum counts a notice only when enough listed authorities approved it"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "immediate"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "grace_seconds"
+          ]
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iss",
+        "iat",
+        "authority",
+        "feed",
+        "notice"
+      ],
+      "description": "The claims a halt approval signs. The approval is a compact JWS with typ vtr-halt-approval+jwt",
+      "properties": {
+        "iss": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The issuer of the authority, as the profile lists it"
+        },
+        "iat": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "authority": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The label of the authority in halt.authorities"
+        },
+        "feed": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The feed issuer the approval is for"
+        },
+        "notice": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$",
+          "description": "The digest, as Canonical Form And Digests of vtr/spec.md define it, of the notice without its approvals"
+        }
+      }
+    },
+    "declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feed",
+        "liveness"
+      ],
+      "description": "The member halt of an owner profile",
+      "properties": {
+        "feed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "issuer"
+          ],
+          "properties": {
+            "issuer": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Must appear in required_standing.accepted_sources, and the feed key must be one of the keys listed there when it lists any"
+            }
+          }
+        },
+        "liveness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_age"
+          ],
+          "properties": {
+            "max_age": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The greatest age in seconds of a liveness token"
+            }
+          }
+        },
+        "authorities": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The halt authorities that can approve a notice, with the key thumbprints that each pins",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "authority",
+              "issuer",
+              "keys"
+            ],
+            "properties": {
+              "authority": {
+                "type": "string",
+                "minLength": 1
+              },
+              "issuer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                }
+              }
+            }
+          }
+        },
+        "quorum": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The number k of listed authorities that must approve a notice, from 1 to the number of authorities. Needs authorities"
+        },
+        "expected_descendants": {
+          "type": "object",
+          "description": "The relying party's list of delegated instances for each root authorization id. A quiescence certificate verifies only against a list for its root, from this member or from the verifier option",
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "propertyNames": {
+            "minLength": 1
+          }
+        },
+        "quiescence_signers": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The issuers other than the feed issuer whose quiescence certificates count",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "issuer",
+              "keys"
+            ],
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keys": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                }
+              }
+            }
+          }
+        }
+      },
+      "dependentRequired": {
+        "quorum": [
+          "authorities"
+        ]
+      }
+    }
+  }
+}

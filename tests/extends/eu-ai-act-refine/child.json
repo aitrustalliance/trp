@@ -5,7 +5,7 @@
   "name": "EU AI Act High-Risk Provider Obligations, Tightened Review Cadence",
   "authority": "aitrustalliance.com",
   "scope": {
-    "intended_use": "A provider's own refinement of the starter template that shortens the risk review interval and adds one rule."
+    "intended_use": "A provider's own refinement of the starter pack that shortens the risk review interval and adds one rule."
   },
   "scored_signals": [
     {

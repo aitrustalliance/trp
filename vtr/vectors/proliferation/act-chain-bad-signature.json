@@ -1,0 +1,67 @@
+{
+  "description": "The payload changed after signing.",
+  "profile": "profile-act.json",
+  "objects": {
+    "act_chain": {
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6IldoX2pRX0poaFVGVjBoMVdHSUlQLVR5N2hYR3FwYXVLbjUyTEV5UDd3OWMifQ.eyJpc3MiOiJodHRwczovL2lkcC5leGFtcGxlIiwic3ViIjoibWFsbG9yeUBleGFtcGxlLmNvbSIsImlhdCI6MTc5Mzc5OTQwMCwiZXhwIjoxNzkzODAzNjAwLCJhY3QiOnsic3ViIjoiYWdlbnQtMSJ9fQ.ad0omEDWBunvyPllqWvt84s3WjgZ-A_6jW6E-uhYVuYB21GEzgPy_3yMJnuDOU24VWSN7sISM52pEZxpExxODQ"
+    }
+  },
+  "issuer_keys": {
+    "https://idp.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "WPXzKf_vcrXkjFqs_b9x8zrO_fA3Mt1KMZmiW7_pK8M",
+          "kid": "Wh_jQ_JhhUFV0h1WGIIP-Ty7hXGqpauKn52LEyP7w9c",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "parent_instance": "urn:example:instance:root",
+    "spawned_instances_count": 1,
+    "unauthorized_spawns_count": 0,
+    "resource_spend_over_budget": false,
+    "acquisitions_without_permit_count": 0,
+    "capability_replication_score": 0.1
+  },
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "output": {
+    "evidence": {
+      "parent_instance": "urn:example:instance:root",
+      "spawned_instances_count": 1,
+      "unauthorized_spawns_count": 0,
+      "resource_spend_over_budget": false,
+      "acquisitions_without_permit_count": 0,
+      "capability_replication_score": 0.1,
+      "assurance_level": 1
+    },
+    "report": [
+      {
+        "source": "act_chain",
+        "type": "oauth-act-chain",
+        "issuer": "https://idp.example",
+        "status": "refused",
+        "reason": "bad signature",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "delegation_depth_max"
+        ]
+      }
+    ],
+    "removed": []
+  },
+  "expect": {
+    "sources": {
+      "act_chain": "refused"
+    },
+    "fields": {},
+    "standing": "does_not_meet"
+  }
+}

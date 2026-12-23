@@ -1,0 +1,36 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json",
+  "x_test_description": "MUST fail: final on a hard rule is not a boolean.",
+  "x_test_expected_message": "hard_rules[0].final must be a boolean",
+  "trp_id": "final-not-boolean",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Should be rejected."
+  },
+  "scored_signals": [
+    {
+      "signal": "error_rate",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.05,
+      "critical_threshold": 0.2
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "ok",
+      "severity": 0
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "r1",
+      "field": "f",
+      "condition": "is_true",
+      "action": "halt",
+      "final": "yes"
+    }
+  ]
+}

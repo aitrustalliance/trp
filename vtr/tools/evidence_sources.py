@@ -9,7 +9,7 @@ copies the values its field selectors reach into the evidence. A source that is 
 its fields, so the profile's on_missing and the inconclusive rule of TRP Sections 3.3 and 3.4 govern. A value the
 evidence provider wrote for a mapped field is removed, so a provider can never stand in for a refused source.
 
-    python vtr/tools/evidence_sources.py PROFILE --keys ISSUERS --source LABEL=FILE ... [--evidence E] [--subject S]
+    python vtr/tools/evidence_sources.py PROFILE --keys ISSUERS --source LABEL=FILE ... [--evidence E] [--subject S] [--nonce N]
            [--now T] [--anchors A]
 
 prints {"evidence": ..., "report": ..., "removed": [...]} in RFC 8785 canonical form. evidence_sources.js does the
@@ -23,8 +23,17 @@ Formats, each read on 2026-12-13.
                           envelope
   vaara-receipt           decision receipt of draft-sirkkavaara-vaara-receipt-15, Sections 3 to 4
   acta-receipt            envelope shape of draft-farley-acta-signed-receipts-04, Sections 2 and 5
+  model-signing           OpenSSF Model Signing bundle (model-signing 1.1.1, predicate https://model_signing/signature/v1.0), a
+                          Sigstore bundle of media type application/vnd.dev.sigstore.bundle.v0.3+json that carries a DSSE
+                          envelope signed with a public key. Certificate based and keyless bundles are refused.
+  model-inspection        a signed inspection result for a model, predicate https://aitrustalliance.com/predicates/model-inspection/v1 in a
+                          DSSE envelope (Section 17.9 of the specification), whose fields are experimental (Section 17.10)
+  lineage-record          signed model lineage records, predicate https://aitrustalliance.com/predicates/lineage/v1 in a DSSE
+                          envelope, chained from a declared root model digest to the loaded weights digest (Section 17.2 of the specification)
   gaip-act-receipt        act entry of draft-gaip-act-receipt-00, Sections 3 and 5, with its hash chain records up to a
                           chain head the relying party knows from the service's daily anchors
+  halt-state              halt feed, liveness token and quiescence certificates of Section 17.5 of the specification, read as the halt
+                          state of the profile's halt declaration (vtr/tools/sources/halt.py)
 """
 from __future__ import annotations
 
@@ -40,9 +49,23 @@ from typing import Any
 
 if (__package__ or "").split(".")[0] == "trust_requirements_profile":  # installed
     from . import vtr
+    from .sources import lineage as _lineage
+    from .sources import selfmod as _selfmod
+    from .sources import action_log as _action_log
+    from .sources import proliferation
+    from .sources import halt as halt_source
+    from .sources import attested_compute as _ac
+    from .sources import model_inspection as _mi
 else:  # run from the source tree
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import vtr  # noqa: E402
+    from sources import lineage as _lineage  # noqa: E402
+    from sources import selfmod as _selfmod  # noqa: E402
+    from sources import action_log as _action_log  # noqa: E402
+    from sources import proliferation  # noqa: E402
+    from sources import halt as halt_source  # noqa: E402
+    from sources import attested_compute as _ac  # noqa: E402
+    from sources import model_inspection as _mi  # noqa: E402
 
 trp = vtr.trp
 VTRError = vtr.VTRError
@@ -55,6 +78,8 @@ VAARA_DECISION = ("version", "alg", "backLink", "decisionDerived", "issuerAssert
 VAARA_MEMBERS = set(VAARA_DECISION) | {"signature", "timestampAnchors"}
 VAARA_ISSUER = ("iss", "sub", "iat", "nonce", "alg", "secretVersion")
 ACTA_CARRIED_KEYS = ("public_key", "verification_key", "verification_jwk")
+MODEL_SIGNING_TYPE = "https://model_signing/signature/v1.0"
+BUNDLE_MEDIA = "application/vnd.dev.sigstore.bundle"
 GAIP_SCHEMA = "gaip.act.v1"
 GAIP_PURPOSE = "gaip.act.entry_sha256.v1"
 GAIP_UNDIGESTED = ("receipt_id", "observation_id", "entry_sha256", "signature", "signature_status", "cosigner",
@@ -196,16 +221,17 @@ def _keys_for(jwks: Any, accepted: list[str], kid: str | None = None) -> list[di
         if not keys:
             raise SourceError("no key in the key set has this kid")
     out = []
+    bad = False
     for k in keys:
         try:
             if vtr.thumbprint(k) in accepted:
                 out.append(k)
         except KeyError:
             continue
-        except VTRError as err:
-            raise SourceError(str(err)) from None
+        except VTRError:
+            bad = True
     if not out:
-        raise SourceError("the signing key is not listed for this source")
+        raise SourceError(vtr.NOT_CANONICAL if bad else "the signing key is not listed for this source")
     return out
 
 
@@ -243,6 +269,23 @@ def _b64(text: Any) -> bytes:
         raise SourceError("a DSSE value is not base64")
     body = text.rstrip("=").replace("-", "+").replace("_", "/")
     return base64.b64decode(body + "=" * (-len(body) % 4))
+
+
+def _b64_strict(text: Any) -> bytes:
+    """One of the two canonical forms: unpadded base64url, or standard base64 with exact padding. A value that mixes the two
+    alphabets, carries wrong or extra padding or sets bits past the end of the data is refused. The new source types read DSSE
+    values with this function."""
+    if not isinstance(text, str):
+        raise SourceError("a DSSE value is not canonical base64")
+    if re.fullmatch(r"[A-Za-z0-9_-]*", text) and len(text) % 4 != 1:
+        raw = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+        if base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=") == text:
+            return raw
+    elif re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", text) and len(text) % 4 == 0:
+        raw = base64.b64decode(text)
+        if base64.b64encode(raw).decode("ascii") == text:
+            return raw
+    raise SourceError("a DSSE value is not canonical base64")
 
 
 def _seconds(text: Any) -> int | None:
@@ -432,6 +475,69 @@ def in_toto_svr(data: Any, entry: dict, issuer_keys: dict, now: int, subject: st
     return st, vtr.digest(env)
 
 
+def model_signing(data: Any, entry: dict, issuer_keys: dict, now: int, subject: str | None):
+    """An OpenSSF Model Signing bundle signed with a public key. The signed content names no issuer and no time, so
+    the entry's pinned key thumbprints identify the signer and max_age refuses the object."""
+    bundle = _obj(data, "a Sigstore bundle")
+    media = bundle.get("mediaType")
+    if not isinstance(media, str) or not media.startswith(BUNDLE_MEDIA):
+        raise SourceError("the object is not a Sigstore bundle")
+    material = _obj(bundle.get("verificationMaterial"), "verificationMaterial")
+    if "certificate" in material or "x509CertificateChain" in material:
+        raise SourceError("certificate and keyless bundles need identity and trust root checks this importer does not make")
+    if "publicKey" not in material:
+        raise SourceError("the bundle names no public key")
+    env = _obj(bundle.get("dsseEnvelope"), "the DSSE envelope")
+    if not isinstance(env.get("payload"), str) or not isinstance(env.get("signatures"), list) or not env["signatures"]:
+        raise SourceError("a DSSE envelope needs payload, payloadType and signatures")
+    if env.get("payloadType") != "application/vnd.in-toto+json":
+        raise SourceError("the payloadType is not an in-toto JSON statement")
+    body = _b64(env["payload"])
+    ptype = env["payloadType"].encode("utf-8")
+    pae = b"DSSEv1 " + str(len(ptype)).encode() + b" " + ptype + b" " + str(len(body)).encode() + b" " + body
+    keys = _keys_for(issuer_keys.get(entry["issuer"]), entry["keys"])
+    sigs = []
+    for s in env["signatures"]:
+        if not isinstance(s, dict):
+            raise SourceError("a DSSE signature must be a JSON object")
+        sigs.append(_b64(s.get("sig")))
+    if not any(_check_sig(k, a, pae, sig, der_allowed=True) for sig in sigs for k in keys for a in ("ES256", "Ed25519")):
+        raise SourceError("bad signature")
+    try:
+        st = trp.parse_json_bounded(body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        raise SourceError("the statement is not strict JSON") from None
+    st = _obj(st, "the statement")
+    if st.get("_type") != STATEMENT_TYPE or st.get("predicateType") != MODEL_SIGNING_TYPE:
+        raise SourceError("the statement is not an in-toto Statement v1 with the model signing v1.0 predicate")
+    subjects = st.get("subject")
+    if not isinstance(subjects, list) or len(subjects) != 1 or not isinstance(subjects[0], dict) \
+            or not isinstance(subjects[0].get("name"), str) or not isinstance(subjects[0].get("digest"), dict) \
+            or set(subjects[0]["digest"]) != {"sha256"} or not _sha256_text(subjects[0]["digest"]["sha256"]):
+        raise SourceError("the statement needs one subject with a name and a sha256 digest")
+    pred = _obj(st.get("predicate"), "the predicate")
+    resources = pred.get("resources")
+    if not isinstance(resources, list) or not resources or not isinstance(pred.get("serialization"), dict):
+        raise SourceError("the predicate needs resources and serialization")
+    names, root = set(), hashlib.sha256()
+    for r in resources:
+        if not isinstance(r, dict) or not isinstance(r.get("name"), str) or r["name"] in names or r.get("algorithm") != "sha256" \
+                or not _sha256_text(r.get("digest")):
+            raise SourceError("a resource needs a unique name, the algorithm sha256 and a sha256 digest")
+        names.add(r["name"])
+        root.update(bytes.fromhex(r["digest"]))
+    if root.hexdigest() != subjects[0]["digest"]["sha256"]:
+        raise SourceError("the subject digest does not match the resource digests")
+    _fresh(None, entry, now)
+    if subject is not None and subject not in (subjects[0]["name"], "sha256:" + subjects[0]["digest"]["sha256"]):
+        raise SourceError("the object is about another subject")
+    return st, vtr.digest(env)
+
+
+def _sha256_text(v: Any) -> bool:
+    return isinstance(v, str) and SHA256_HEX.fullmatch(v) is not None
+
+
 def vaara_receipt(data: Any, entry: dict, issuer_keys: dict, now: int, subject: str | None):
     r = _obj(data, "a Vaara receipt")
     if "outcomeDerived" in r or "receiptAsserted" in r:
@@ -591,8 +697,40 @@ def gaip_act_receipt(data: Any, entry: dict, issuer_keys: dict, now: int, subjec
     return body, vtr.digest(bundle)
 
 
-FORMATS = {"scitt-signed-statement": scitt_signed_statement, "in-toto-svr": in_toto_svr,
+def lineage_record(data: Any, entry: dict, issuer_keys: dict, now: int, subject: str | None, evidence: dict):
+    """Section 17.2 of the specification. The module in sources/lineage.py reads the loaded weights digest from the evidence."""
+    return _lineage.lineage_record(data, entry, issuer_keys, now, subject, evidence, sys.modules[__name__])
+
+
+def model_inspection(data: Any, entry: dict, issuer_keys: dict, now: int, subject: str | None, context: dict):
+    """Section 17.9 of the specification. The module in sources/model_inspection.py reads the signed weights digests and the TEE levels from the context."""
+    return _mi.model_inspection(data, entry, issuer_keys, now, subject, context, sys.modules[__name__])
+
+
+FORMATS = {"lineage-record": lineage_record, "scitt-signed-statement": scitt_signed_statement, "in-toto-svr": in_toto_svr, "model-signing": model_signing,
            "vaara-receipt": vaara_receipt, "acta-receipt": acta_receipt, "gaip-act-receipt": gaip_act_receipt}
+FORMATS.update(_selfmod.formats(sys.modules[__name__]))  # selfmod-chain and control-evaluation
+FORMATS["model-inspection"] = model_inspection
+FORMATS.update(_action_log.formats(sys.modules[__name__]))  # action-log
+
+
+def spawn_graph(*args):  # the proliferation module, vtr/tools/sources/proliferation.py
+    return proliferation.spawn_graph(sys.modules[__name__], *args)
+
+
+def oauth_act_chain(*args):
+    return proliferation.oauth_act_chain(sys.modules[__name__], *args)
+
+
+FORMATS.update({"spawn-graph": spawn_graph, "oauth-act-chain": oauth_act_chain})  # proliferation
+
+
+def halt_state(data: Any, entry: dict, issuer_keys: dict, now: int, subject: str | None, profile: dict):
+    return halt_source.halt_state(data, entry, issuer_keys, now, subject, profile, SourceError, _fresh)
+
+
+FORMATS["halt-state"] = halt_state
+_ac.register(FORMATS, sys.modules[__name__])  # gpu-attestation and tee-attestation, Section 17.6 of the specification
 
 
 # ---------------------------------------------------------------- selectors and the evidence
@@ -621,12 +759,23 @@ def _scalar(v: Any) -> bool:
     return isinstance(v, float) and math.isfinite(v)
 
 
+RESERVED_PREFIXES = ("model_inspection_", "lineage_derivation_", "lineage_chain_")
+RESERVED_NAMES = frozenset(_ac.DERIVED) | {"loaded_weights_digest_signed", "lineage_parent_digest_match", "run_manifest_signed", _lineage.SIGNED_FIELD}
+
+
+def reserved(name: str) -> bool:
+    """Whether a source owns the evidence field, so that only a source sets it (Section 3.9). The verifier removes a provider's value."""
+    return name in RESERVED_NAMES or name.startswith(RESERVED_PREFIXES)
+
+
 def evidence_from_sources(profile: dict, objects: dict, issuer_keys: dict, evidence: dict | None = None,
-                          now: int | None = None, subject: str | None = None, anchors: dict | None = None) -> dict:
+                          now: int | None = None, subject: str | None = None, anchors: dict | None = None,
+                          nonce: str | None = None) -> dict:
     """The evidence after every evidence source of the profile is checked, with a report for each source.
 
     objects maps a source label to its foreign object, CBOR bytes for scitt-signed-statement and a parsed JSON value
-    for the other types. issuer_keys maps each issuer to the key set the relying party keeps for it, and anchors maps an
+    for the other types. subject is what the evidence is about and nonce is the value the relying party issued for this
+    evaluation, which gpu-attestation, tee-attestation and model-inspection read. issuer_keys maps each issuer to the key set the relying party keeps for it, and anchors maps an
     act log service to the chain head digests it knows from that service's daily anchors. Raises VTRError
     when the inputs other than the foreign objects are malformed.
     """
@@ -647,9 +796,21 @@ def evidence_from_sources(profile: dict, objects: dict, issuer_keys: dict, evide
     if unknown:
         raise VTRError(f"the profile names no evidence source {unknown[0]}")
     mapped = {name for s in sources for name in s["fields"]}
-    out = {k: v for k, v in (evidence or {}).items() if k not in mapped}
-    removed = sorted((k for k in (evidence or {}) if k in mapped), key=vtr._utf16)
+    gone = lambda k: k in mapped or reserved(k)  # noqa: E731 - Section 17.1.4 and Section 3.9 remove a provider's derived fields always
+    out = {k: v for k, v in (evidence or {}).items() if not gone(k)}
+    removed = sorted((k for k in (evidence or {}) if gone(k)), key=vtr._utf16)
     report, used = [], []
+    derived = _ac.prepare(sources, objects, issuer_keys, now, nonce)
+    signed_weights = []  # the weights digests that a model-signing source of this profile verifies, which a lineage chain may end at
+    for e in sources:
+        if e["type"] == "model-signing" and e["source"] in objects:
+            try:
+                signed_weights.append(model_signing(objects[e["source"]], e, issuer_keys, now, subject)[0]["subject"][0]["digest"]["sha256"])
+            except Exception:  # noqa: BLE001 - a source that does not verify signs nothing, and its own pass reports why
+                pass
+    lineage_evidence = {**(evidence or {}), _lineage.SIGNED_FIELD: sorted(set(signed_weights))}  # replaces any value the provider sent
+    inspection_context = _mi.prepare(sources, objects, issuer_keys, now, nonce, derived, signed_weights,
+                                     FORMATS["tee-attestation"], _ac.role_conflict(sources, issuer_keys), (evidence or {}).get(_lineage.LOADED_FIELD))
     for entry in sources:
         names = sorted(entry["fields"], key=vtr._utf16)
         item = {"source": entry["source"], "type": entry["type"], "issuer": entry["issuer"], "status": "absent",
@@ -657,14 +818,19 @@ def evidence_from_sources(profile: dict, objects: dict, issuer_keys: dict, evide
         report.append(item)
         if entry["source"] not in objects:
             continue
+        if entry["type"] in _ac.TYPES and _ac.role_conflict(sources, issuer_keys):
+            item.update(status="refused", reason=_ac.ROLE_CONFLICT)
+            continue
         try:
             fmt = FORMATS[entry["type"]]
-            args = (objects[entry["source"]], entry, issuer_keys, now, subject)
-            view, d = fmt(*args, anchors or {}) if fmt is gaip_act_receipt else fmt(*args)
+            args = (objects[entry["source"]], entry, issuer_keys, now, nonce if entry["type"] in _ac.TYPES else subject)
+            extra = {gaip_act_receipt: anchors or {}, lineage_record: lineage_evidence, halt_state: profile, model_inspection: inspection_context}
+            view, d = fmt(*args, extra[fmt]) if fmt in extra else fmt(*args)
+            view = _ac.attach(view, entry, derived)
         except SourceError as err:
             item.update(status="refused", reason=str(err))
             continue
-        except (VTRError, KeyError, TypeError, AttributeError, IndexError):
+        except Exception:  # noqa: BLE001 - any parser exception, such as ValueError or RecursionError, refuses the source with a reason
             item.update(status="refused", reason="the object is malformed")
             continue
         item.update(status="accepted", reason=None, digest=d)
@@ -683,6 +849,7 @@ def evidence_from_sources(profile: dict, objects: dict, issuer_keys: dict, evide
                 unset.append(name)
         item.update(fields=got, unset=unset)
         used.append({"source": entry["source"], "type": entry["type"], "issuer": entry["issuer"], "digest": d})
+    out.setdefault("assurance_level", derived["assurance_level"] if derived is not None else 1)  # Section 17.1.4, level 1 in every other case
     if used:
         out["x_evidence_sources"] = used
     return {"evidence": out, "report": report, "removed": removed}
@@ -691,7 +858,7 @@ def evidence_from_sources(profile: dict, objects: dict, issuer_keys: dict, evide
 def read_object(path: str | Path, kind: str) -> Any:
     """A foreign object from a file, bytes for scitt-signed-statement and strict JSON for the other types."""
     data = Path(path).read_bytes()
-    if kind == "scitt-signed-statement":
+    if kind in ("scitt-signed-statement", *_ac.TYPES):
         return data
     return trp.parse_json_bounded(data.decode("utf-8"))
 
@@ -703,6 +870,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", action="append", default=[], metavar="LABEL=FILE")
     ap.add_argument("--evidence")
     ap.add_argument("--subject")
+    ap.add_argument("--nonce", help="the nonce the relying party issued for this evaluation, read by the attestation and inspection sources")
     ap.add_argument("--now", type=int)
     ap.add_argument("--anchors", help="JSON object mapping each act log service to its anchored chain head digests")
     ap.add_argument("--base-dir", dest="base_dirs", action="append", default=[], metavar="DIR")
@@ -718,7 +886,7 @@ def main(argv: list[str] | None = None) -> int:
             objects[label] = read_object(path, kinds[label])
         result = evidence_from_sources(profile, objects, trp.load_json(a.keys),
                                        trp.load_json(a.evidence) if a.evidence else None, a.now, a.subject,
-                                       trp.load_json(a.anchors) if a.anchors else None)
+                                       trp.load_json(a.anchors) if a.anchors else None, a.nonce)
     except (OSError, ValueError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 2

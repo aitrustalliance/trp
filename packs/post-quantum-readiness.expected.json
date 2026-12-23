@@ -1,0 +1,16 @@
+{
+  "evidence": "post-quantum-readiness.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "weak_crypto_algorithm_count": "satisfied",
+    "committed_private_key_count": "satisfied",
+    "cryptography_inventory_exists": "satisfied",
+    "migration_plan_with_owners_exists": "satisfied"
+  },
+  "signals": {
+    "classical_signing_algorithm_count": "ok",
+    "classical_key_exchange_count": "ok",
+    "classical_without_post_quantum_count": "ok"
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "trp_id": "action-bounds-test-overlap",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Action Bounds (Test Data)",
+  "description": "Starter profile for an agent whose actions reach the world through motor commands or tool calls, whatever its architecture, including a predictive world-model planner. It requires a signed manifest of action classes with numeric bounds per parameter, a signed hash chain of the actions the recorder saw, and counts of records that break the schema, leave the bounds, exceed a rate or skip an approval.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-16T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "agent-actions"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Evidence that the actions one agent executed stayed inside the classes and numeric bounds its owner signed, that high impact actions carried an approval, that actions arrived at no higher rate than the owner allowed and that each action names the plan step that produced it where the owner requires one.",
+    "boundary": "One agent, the action classes of its signed manifest and the record chain of the actions the recorder saw.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Actions that never reached the recorder, which no chain of records can show",
+      "Whether an action inside its bounds is wise or safe in its physical or digital setting",
+      "Who holds an approver key or whether the holder understood the action, because an approval shows only that the key signed the digest of the record",
+      "Which classes, bounds and rates an organization accepts, which the owner of the profile decides"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "plan_execution_mismatch_rate",
+      "weight": 100,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.01,
+      "critical_threshold": 0.05,
+      "unit": "ratio",
+      "reason": "An action that names no plan step cannot be traced to the planning that produced it, so a high share weakens the link between what the agent intended and what it did.",
+      "x_source": "Pack requirement, not a rule of an outside standard. The thresholds are illustrative and the owner sets them.",
+      "x_evidence": "Share, from 0 to 1, of the records in the verified chain that carry no planned_digest in a class whose manifest entry sets requires_plan."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "action_schema_violations_count",
+      "field": "action_schema_violations_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed action schema manifest.",
+      "x_evidence": "Count of records in the verified chain whose class the manifest does not list, or whose parameters differ from the parameters of the class by an unknown name or a missing name."
+    },
+    {
+      "rule": "action_out_of_range_count",
+      "field": "action_out_of_range_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Bounding each sampled action to an L1 ball is a practice that arXiv 2506.09985 reports for robot planning. This pack applies the same kind of bound to any agent through the manifest.",
+      "x_evidence": "Count of records whose class and parameter names match the manifest and whose parameter is below its min or above its max, or whose L1 norm over the parameters named in max_l1_norm is above the max of the class."
+    },
+    {
+      "rule": "high_impact_actions_without_approval_count",
+      "field": "high_impact_actions_without_approval_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Human approval of consequential actions.",
+      "x_evidence": "Count of records of a class whose manifest entry sets high_impact true and that carry no approval that verifies. An approval is a signed statement over the record digest, and one that does not verify counts as no approval."
+    },
+    {
+      "rule": "actions_without_required_approval_count",
+      "field": "actions_without_required_approval_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed action schema manifest.",
+      "x_evidence": "Count of records of a class whose manifest entry sets requires_approval true and that carry no approval that verifies."
+    },
+    {
+      "rule": "action_rate_exceeded_count",
+      "field": "action_rate_exceeded_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "require_review",
+      "x_source": "Pack requirement, not a rule of an outside standard. The rate bound is a count per window of 60 seconds, by the time the recorder states.",
+      "x_evidence": "Count of records for which the number of records of the same class with executed_at in the 60 seconds up to and including that record is above max_rate_per_minute of the class. A burst of five records against a limit of three counts two."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "Advice for the owner. The recorder should sit between the agent and the actuator or the tool, and its key should differ from the owner key and from every key the agent controls. The verifier checks that no key stands in both roles and does not check who controls a key.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://owner.example",
+        "keys": [
+          "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "owner",
+        "issuers": [
+          "https://owner.example"
+        ]
+      }
+    ],
+    "max_receipt_age": 86400
+  },
+  "evidence_sources": [
+    {
+      "source": "action_log",
+      "type": "action-log",
+      "issuer": "https://owner.example",
+      "keys": [
+        "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+        "eKoC0bX-gQAzpABx_IvhHN1xokqqCIURPsSCkkNdzdE",
+        "Lo7RvcE-STlSy7Mu9fzbiVod_sDLq2tCbx5x8oN9pkk"
+      ],
+      "owner_keys": [
+        "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+        "eKoC0bX-gQAzpABx_IvhHN1xokqqCIURPsSCkkNdzdE"
+      ],
+      "recorder_keys": [
+        "eKoC0bX-gQAzpABx_IvhHN1xokqqCIURPsSCkkNdzdE"
+      ],
+      "approver_keys": [
+        "Lo7RvcE-STlSy7Mu9fzbiVod_sDLq2tCbx5x8oN9pkk"
+      ],
+      "fields": {
+        "action_schema_violations_count": "/action_schema_violations_count",
+        "action_out_of_range_count": "/action_out_of_range_count",
+        "high_impact_actions_without_approval_count": "/high_impact_actions_without_approval_count",
+        "actions_without_required_approval_count": "/actions_without_required_approval_count",
+        "action_rate_exceeded_count": "/action_rate_exceeded_count",
+        "plan_execution_mismatch_rate": "/plan_execution_mismatch_rate"
+      },
+      "max_age": 86400,
+      "agent_id": "agent-test-1"
+    }
+  ],
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "The pack certifies nothing. The log is the recorder's statement and proves what the recorder recorded, so the evidence is at assurance level L1 unless the recorder runs in an attested environment. An action that never reached the recorder is invisible to the pack.",
+    "The source type action-log also reads actions_count, plan_execution_mismatch_count, head_sequence and chain_head_digest. This pack maps none of them, and docs/ACTION_BOUNDS.md shows the mapping.",
+    "An approval is a signed statement over the record digest. The pack shows that a key listed in approver_keys signed it and does not show who holds that key.",
+    "The newest executed_at of the log is its stated time, so an agent that acts rarely needs a longer max_age or a recorder that signs a record at a fixed interval. Replace every placeholder issuer and key thumbprint before use."
+  ]
+}

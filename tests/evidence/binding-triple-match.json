@@ -1,0 +1,12 @@
+{
+  "_test_description": "Three digests, one of them below an object member, are the same string.",
+  "_profile": "evidence-binding-triple.json",
+  "_expected_standing": "meets",
+  "_expected_response": "full",
+  "_expected_hard_override": false,
+  "signed_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evaluated_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "runtime": {
+    "loaded_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

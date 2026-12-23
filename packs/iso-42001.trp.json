@@ -6,7 +6,7 @@
   "description": "Starter profile for an organization that operates an AI system under an AI management system modeled on ISO/IEC 42001:2023, using the clause structure of clauses 4 through 10.",
   "authority": "aitrustalliance.com",
   "author": {
-    "name": "AI Trust Alliance starter templates",
+    "name": "AI Trust Alliance starter packs",
     "role": "Draft starter pack"
   },
   "created_at": "2026-12-13T00:00:00Z",
@@ -267,7 +267,167 @@
     "A conformity claim to ISO/IEC 42001 needs the licensed text and an assessment by a qualified party."
   ],
   "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:iso-42001",
+    "version": "0.1.0",
     "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "iso",
+      "management-system",
+      "standard",
+      "governance"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "crosswalk": [
+      {
+        "framework": "ISO/IEC 42001",
+        "version": "2023",
+        "mappings": [
+          {
+            "requirement": "clause_4_2_interested_party_needs_documented",
+            "identifiers": [
+              "Clause 4.2"
+            ]
+          },
+          {
+            "requirement": "clause_4_3_management_system_scope_determined",
+            "identifiers": [
+              "Clause 4.3"
+            ]
+          },
+          {
+            "requirement": "clause_5_2_ai_policy_established",
+            "identifiers": [
+              "Clause 5.2"
+            ]
+          },
+          {
+            "requirement": "clause_5_3_roles_responsibilities_authorities_assigned",
+            "identifiers": [
+              "Clause 5.3"
+            ]
+          },
+          {
+            "requirement": "clause_6_1_2_ai_risk_assessment_process_defined",
+            "identifiers": [
+              "Clause 6.1.2"
+            ]
+          },
+          {
+            "requirement": "clause_6_1_3_ai_risk_treatment_process_defined",
+            "identifiers": [
+              "Clause 6.1.3"
+            ]
+          },
+          {
+            "requirement": "clause_6_1_4_impact_assessment_process_defined",
+            "identifiers": [
+              "Clause 6.1.4"
+            ]
+          },
+          {
+            "requirement": "clause_6_2_ai_objectives_established",
+            "identifiers": [
+              "Clause 6.2"
+            ]
+          },
+          {
+            "requirement": "clause_6_3_changes_planned",
+            "identifiers": [
+              "Clause 6.3"
+            ]
+          },
+          {
+            "requirement": "clause_7_2_competence_determined",
+            "identifiers": [
+              "Clause 7.2"
+            ]
+          },
+          {
+            "requirement": "clause_7_5_3_documented_information_controlled",
+            "identifiers": [
+              "Clause 7.5.3"
+            ]
+          },
+          {
+            "requirement": "clause_8_3_risk_treatment_implemented",
+            "identifiers": [
+              "Clause 8.3"
+            ]
+          },
+          {
+            "requirement": "clause_8_4_impact_assessment_performed",
+            "identifiers": [
+              "Clause 8.4"
+            ]
+          },
+          {
+            "requirement": "clause_9_2_internal_audit_programme_operating",
+            "identifiers": [
+              "Clause 9.2.2"
+            ]
+          },
+          {
+            "requirement": "clause_9_3_management_review_conducted",
+            "identifiers": [
+              "Clause 9.3"
+            ]
+          },
+          {
+            "requirement": "clause_10_2_corrective_action_process_defined",
+            "identifiers": [
+              "Clause 10.2"
+            ]
+          },
+          {
+            "requirement": "clause_8_2_days_since_ai_risk_assessment",
+            "identifiers": [
+              "Clause 8.2"
+            ]
+          },
+          {
+            "requirement": "clause_9_2_days_since_internal_audit",
+            "identifiers": [
+              "Clause 9.2"
+            ]
+          },
+          {
+            "requirement": "clause_9_3_days_since_management_review",
+            "identifiers": [
+              "Clause 9.3"
+            ]
+          },
+          {
+            "requirement": "clause_10_2_overdue_corrective_actions_ratio",
+            "identifiers": [
+              "Clause 10.2"
+            ]
+          },
+          {
+            "requirement": "clause_6_2_objectives_on_track_ratio",
+            "identifiers": [
+              "Clause 6.2"
+            ]
+          },
+          {
+            "requirement": "clause_8_4_impact_assessment_coverage_ratio",
+            "identifiers": [
+              "Clause 8.4"
+            ]
+          }
+        ]
+      }
+    ],
+    "review": {
+      "level": "draft"
+    },
     "retrieved": "2026-12-13",
     "sources": [
       {
@@ -289,7 +449,7 @@
       "Annex B implementation guidance",
       "Annexes C and D"
     ],
-    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this pack. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
     "not_legal_advice": true
   }
 }

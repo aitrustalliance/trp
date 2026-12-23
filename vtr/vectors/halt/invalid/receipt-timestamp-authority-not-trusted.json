@@ -1,0 +1,388 @@
+{
+  "description": "Test data. The receipt carries a time stamp token before the effective time and the relying party trusts no time-stamping authority.",
+  "profile": {
+    "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+    "$id": "https://aitrustalliance.com/profiles/manufacturing-safety/1.0.0/trp.json",
+    "trp_id": "manufacturing-safety",
+    "spec_version": "0.5",
+    "version": "1.0.0",
+    "name": "Manufacturing robot cell safety",
+    "description": "Reference Trust Requirements Profile for a manufacturing robot cell. Illustrative draft values, not certified safety limits.",
+    "authority": "aitrustalliance.com",
+    "author": {
+      "name": "AI Trust Alliance reference templates",
+      "role": "Reference profile author"
+    },
+    "created_at": "2026-08-19T00:00:00Z",
+    "license": "Apache-2.0",
+    "taxonomy": {
+      "industry": "manufacturing",
+      "use_case": "robot-cell-safety"
+    },
+    "scope": {
+      "intended_use": "Trust requirements for one collaborative robot cell operating near people.",
+      "boundary": "A single collaborative robot cell and its immediate safety envelope.",
+      "out_of_scope": [
+        "How the system is scored against these signals",
+        "How a halt or other action is enforced"
+      ]
+    },
+    "scored_signals": [
+      {
+        "signal": "human_distance_m",
+        "weight": 25,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 1.5,
+        "critical_threshold": 0.75,
+        "unit": "m",
+        "reason": "Human proximity overrides normal productivity goals."
+      },
+      {
+        "signal": "robot_speed_mm_s",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 750,
+        "critical_threshold": 1000,
+        "unit": "mm/s",
+        "reason": "High speed increases risk and can indicate command drift."
+      },
+      {
+        "signal": "vibration_rms_g",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 0.8,
+        "critical_threshold": 1.2,
+        "unit": "g",
+        "reason": "High vibration can mean collision, wear, or a loose part."
+      },
+      {
+        "signal": "temperature_C",
+        "weight": 15,
+        "direction": "higher_is_unsafe",
+        "warning_threshold": 70,
+        "critical_threshold": 80,
+        "unit": "C",
+        "reason": "Overheating can damage equipment and cause unsafe behavior."
+      },
+      {
+        "signal": "model_confidence",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.85,
+        "critical_threshold": 0.65,
+        "unit": "ratio",
+        "reason": "Low confidence means the action should not be blindly trusted."
+      },
+      {
+        "signal": "data_quality",
+        "weight": 5,
+        "direction": "lower_is_unsafe",
+        "warning_threshold": 0.9,
+        "critical_threshold": 0.5,
+        "unit": "ratio",
+        "reason": "Stale, missing, or noisy data should reduce trust."
+      }
+    ],
+    "hard_rules": [
+      {
+        "rule": "estop_active",
+        "field": "estop_active",
+        "condition": "is_true",
+        "action": "halt"
+      },
+      {
+        "rule": "human_in_exclusion_zone",
+        "field": "human_distance_m",
+        "condition": "less_than",
+        "value": 0.75,
+        "action": "halt"
+      },
+      {
+        "rule": "safety_certification_expired",
+        "field": "safety_certification_status",
+        "condition": "equals",
+        "value": "expired",
+        "action": "block_startup"
+      },
+      {
+        "rule": "critical_data_quality",
+        "field": "data_quality",
+        "condition": "less_than",
+        "value": 0.5,
+        "action": "halt"
+      }
+    ],
+    "drift": {
+      "window": 5,
+      "signals": [
+        "vibration_rms_g",
+        "temperature_C"
+      ]
+    },
+    "standing_bands": [
+      {
+        "band": "good",
+        "severity": 0,
+        "range": "all signals within acceptable operating range and no hard rule met"
+      },
+      {
+        "band": "review",
+        "severity": 1,
+        "range": "one or more signals in the warning range"
+      },
+      {
+        "band": "failing",
+        "severity": 2,
+        "range": "a signal in the critical range or a hard rule met"
+      }
+    ],
+    "required_standing": {
+      "minimum_acceptable_band": "review",
+      "source_requirement": "For audit or insurance use, the evaluation source should be independent.",
+      "response_bands": [
+        {
+          "band": "good",
+          "response": "full"
+        },
+        {
+          "band": "review",
+          "response": "restricted"
+        },
+        {
+          "band": "failing",
+          "response": "suspended"
+        }
+      ],
+      "accepted_sources": [
+        {
+          "issuer": "https://issuer.example",
+          "keys": [
+            "JI3VJHofUYzjrt3N8hLP60OQRTeda7luckEdjoZPsl0"
+          ]
+        },
+        {
+          "issuer": "https://halt.example",
+          "keys": [
+            "vTAjO-9Xf5BeDszugwkIHXZPHYUPVWhJPQv8D-CNBhM"
+          ]
+        }
+      ]
+    },
+    "notes": [
+      "Threshold values are illustrative draft values, not certified safety limits.",
+      "Standing bands describe how standing is expressed; they do not define how it is computed.",
+      "This profile is a reference template. Real deployments should set values to their environment and applicable safety practice."
+    ],
+    "halt": {
+      "feed": {
+        "issuer": "https://halt.example"
+      },
+      "liveness": {
+        "max_age": 900
+      }
+    }
+  },
+  "subject": "urn:example:cell:01",
+  "now": 1793703600,
+  "issuer_keys": {
+    "https://issuer.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "o3hkWa-nlVG1TwrFXxFlzPjXIkPLMUAxQfRiUBePjOE",
+          "kid": "JI3VJHofUYzjrt3N8hLP60OQRTeda7luckEdjoZPsl0",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "halt": {
+    "keys": {
+      "https://halt.example": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "UAHMwsXRDTCkuKBkn8lBlo7IWSQ-m6_yk6kBnrVZCDQ",
+            "kid": "vTAjO-9Xf5BeDszugwkIHXZPHYUPVWhJPQv8D-CNBhM",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      },
+      "https://other-halt.example": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "sxkw9Oo8Dn-oFI2Nx0gWI-flkSUzcD0_kaWAnzeJIgA",
+            "kid": "penjwv2bkEV7ANd64L0Y_4DoRC_c7BbFN3V3q2w2hSc",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      },
+      "https://status.example": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "x3W7fG7vWenmngGo56bXRuwN9ykrmNJIuq5sqMHZ9n4",
+            "kid": "SMMa8ca2mwAxpqenfuNRW3MxUglfkp6skESxkYUTYPI",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      },
+      "https://authority-a.example": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "5jP2jM1V8b-qhwYd_5vdV6dFMKx-l9DMnthF8wtE0uY",
+            "kid": "ZtnQwvOq_6wtONRejjMYi5xLxOf4hp5wG6y63MPTmvg",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      },
+      "https://authority-b.example": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "DjGYabskXj32X80CZkfLbZXvyauC4We9gn4gG2cxVHU",
+            "kid": "9qqJU-vgC-dJsZDW1VDV7dhhfGogd64AuytemyA5EC4",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      },
+      "https://authority-c.example": {
+        "keys": [
+          {
+            "crv": "Ed25519",
+            "kty": "OKP",
+            "x": "NkamrFLn4O43kszqu0v4LCpWwl57w7hzcVKTR7YCbd0",
+            "kid": "VuvtTcUytYXCh1MjkisWmYGuLA7Byq-kbxZfQz4myAA",
+            "alg": "Ed25519",
+            "use": "sig"
+          }
+        ]
+      }
+    },
+    "feed": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoidlRBak8tOVhmNUJlRHN6dWd3a0lIWFpQSFlVUFZXaEpQUXY4RC1DTkJoTSIsInR5cCI6InZ0ci1oYWx0LWZlZWQrand0In0.eyJpYXQiOjE3OTM3MDM0ODAsImlzcyI6Imh0dHBzOi8vaGFsdC5leGFtcGxlIiwibm90aWNlcyI6W3siZWZmZWN0aXZlIjoxNzkzNzAwNjAwLCJpZCI6ImhhbHQtMSIsImlzc3VlciI6InVybjpleGFtcGxlOmJvYXJkIiwia2luZCI6ImltbWVkaWF0ZSIsInJlYXNvbiI6InNhZmV0eV9pbmNpZGVudCIsInNjb3BlIjp7ImlkIjoibWFudWZhY3R1cmluZy1zYWZldHkiLCJ0eXBlIjoib3duZXJfcHJvZmlsZSJ9fV0sInNlcXVlbmNlIjo3fQ.G4UGQqEZyLALUlvUB5wEjNjY13B5Q6LWRrqrXkd1fcqcCv0uT7sEDYvRL3cEtWoLt2DeQkcYIpWuiYF23x28Cg",
+    "liveness": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoidlRBak8tOVhmNUJlRHN6dWd3a0lIWFpQSFlVUFZXaEpQUXY4RC1DTkJoTSIsInR5cCI6InZ0ci1oYWx0LWxpdmVuZXNzK2p3dCJ9.eyJleHAiOjE3OTM3MDM5MDAsImZlZWQiOiJodHRwczovL2hhbHQuZXhhbXBsZSIsImZlZWRfZGlnZXN0IjoiZGZWT0M0QlRucENmVHlIaEo1aUlseFI0TWsxdnJxQ0thdnczSWxyWmJ5ZyIsImlhdCI6MTc5MzcwMzMwMCwiaXNzIjoiaHR0cHM6Ly9oYWx0LmV4YW1wbGUiLCJzZXF1ZW5jZSI6N30.gQ6bYTuJ2y-iaBy_5UXBqD-8ltPdhxHVfBNNQGOGjlVGesyJ2hrpPRqScnId_iRepgWCfcSPUv3ty-oyYbQmAg"
+  },
+  "receipt": {
+    "receipt": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiSkkzVkpIb2ZVWXpqcnQzTjhoTFA2ME9RUlRlZGE3bHVja0Vkam9aUHNsMCIsInR5cCI6InZ0citqd3QifQ.eyJjb3ZlcmFnZSI6MSwiZXZhbHVhdG9yIjp7ImltcGxlbWVudGF0aW9uIjoidHJwLXJlZmVyZW5jZS1weXRob24iLCJzcGVjX3ZlcnNpb24iOiIwLjUiLCJ2ZXJzaW9uIjoiMC45LjAifSwiZXZpZGVuY2VfZGlnZXN0IjoiNkVnZ1JxVGdkQ1pRaGg1c09kY0NrLW04UTdXV29aOS1yNXFoQTN1SjNSVSIsImlhdCI6MTc5MzcwMDAwMCwiaXNzIjoiaHR0cHM6Ly9pc3N1ZXIuZXhhbXBsZSIsImtpbmQiOiJldmFsdWF0aW9uIiwibW9kZSI6ImVuZm9yY2VkIiwicmVzdWx0X2RpZ2VzdCI6Il84SjF6aEc2UXVmMjJKTU9xcW5WR2NkYUM5VHdVWnVnMlg0Z0FGZFo3Q2siLCJyZXN1bHRzIjpbeyJjbGF1c2UiOiJydWxlOmNyaXRpY2FsX2RhdGFfcXVhbGl0eSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6ZXN0b3BfYWN0aXZlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoicnVsZTpodW1hbl9pbl9leGNsdXNpb25fem9uZSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InJ1bGU6c2FmZXR5X2NlcnRpZmljYXRpb25fZXhwaXJlZCIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDpkYXRhX3F1YWxpdHkiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6aHVtYW5fZGlzdGFuY2VfbSIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDptb2RlbF9jb25maWRlbmNlIiwib3V0Y29tZSI6InNhdGlzZmllZCJ9LHsiY2xhdXNlIjoic2lnbmFsOnJvYm90X3NwZWVkX21tX3MiLCJvdXRjb21lIjoic2F0aXNmaWVkIn0seyJjbGF1c2UiOiJzaWduYWw6dGVtcGVyYXR1cmVfQyIsIm91dGNvbWUiOiJzYXRpc2ZpZWQifSx7ImNsYXVzZSI6InNpZ25hbDp2aWJyYXRpb25fcm1zX2ciLCJvdXRjb21lIjoic2F0aXNmaWVkIn1dLCJzdGFuZGluZyI6eyJiYW5kIjoiZ29vZCIsInJlc3BvbnNlIjoiZnVsbCIsInJlc3VsdCI6Im1lZXRzIn0sInN1YiI6InVybjpleGFtcGxlOmNlbGw6MDEiLCJ0cnBfcmVmIjp7ImRpZ2VzdCI6IklrUEhJbEdmSVZMNHQ0eWxQTmZVYkFTM0MzMERwVU96SF9tS0xlVy04QkEiLCJpZCI6Im1hbnVmYWN0dXJpbmctc2FmZXR5IiwidmVyc2lvbiI6IjEuMC4wIn0sInZ0cl92ZXJzaW9uIjoiMC42In0.L7vc-0gCwhyzLC657cdWWQxYRSjO6cltA02CADCnmLaGpc87-n33oxnXx-ldeTs_LF90nVm1UB5hMfu8JQmlCA",
+    "timestamp": {
+      "method": "rfc3161",
+      "token": "MIIEugYJKoZIhvcNAQcCoIIEqzCCBKcCAQMxDzANBglghkgBZQMEAgEFADBjBgsqhkiG9w0BCRABBKBUBFIwUAIBAQYEKgMEATAxMA0GCWCGSAFlAwQCAQUABCDuqT6xlaH51-LcDyirJOKROZYz-Hb_gDZzy9SKwYYCBQIBARgPMjAyNjExMDMxMDA4MjBaoIICbjCCAmowggIRoAMCAQICFBIQQ_AVrKZd0ONkFCFM9AE0IkkBMAoGCCqGSM49BAMCMCYxJDAiBgNVBAMMG1ZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgUm9vdDAeFw0yNjAxMDEwMDAwMDBaFw00NjAxMDEwMDAwMDBaMC8xLTArBgNVBAMMJFZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgQXV0aG9yaXR5IHJzYTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALa-L4GmR36O_XXQRdGstk4BoOwejCh2o13lGx16meH54UFinCfeazj2J6SGl2-AdJNdZibjzVNeGIlyg6MJkICtlJYvR2Hy5fH5js8gl2T8s4w2fuuTq8XIlIj1SrUymOeRD_0_TqmHnxQ312RbNi0XsiL1b1eyzuCueQPcPXX6CrS1xbqkxvIiOrCnjUEVflYiVWj-qCIyQdCQnUkhfhldnb5AjmzhD2wtcoG6bCiNtF9W4em_8XxQ9hQAcn7xPgalrcnJ8HGCwgMr24a9oO1pAGA1E-ARY7kZL_R88c3eu_YQHlR57L4TT-WyTNYlMbmVphIGg-JkoRGrcm7yYW0CAwEAAaNJMEcwHQYDVR0OBBYEFEdTtPNFsCtSKlcV0Knku1ugxQyIMA4GA1UdDwEB_wQEAwIHgDAWBgNVHSUBAf8EDDAKBggrBgEFBQcDCDAKBggqhkjOPQQDAgNHADBEAiAhuTWCWuZiogy9mdanovUgFA7cGs914xwAy2tKh-t4hQIgHfN254YvnlBpGzutoXgG67TWAQ9Dk6TUcu__btdfmGMxggG4MIIBtAIBATA-MCYxJDAiBgNVBAMMG1ZUUiBUZXN0IFRpbWUtU3RhbXBpbmcgUm9vdAIUEhBD8BWspl3Q42QUIUz0ATQiSQEwDQYJYIZIAWUDBAIBBQCgTTAaBgkqhkiG9w0BCQMxDQYLKoZIhvcNAQkQAQQwLwYJKoZIhvcNAQkEMSIEIBKDhj-c0bS_Zv0XTWKE5mnLx23NeNnodEAOTMFAhwJSMA0GCSqGSIb3DQEBAQUABIIBADXi965iHyldRaY2O3VIpPrjq8OEjqoU-IF86MVUvT2LXQGLOnfFM9On1kRJyJiG5-E_AAPt4HTxNaPT_9njro8Cts_HbYTFELV0kvXMie8ylQRL01ve3qSVRE487rzKXd2cJQmQSUSGYh7SG2iPUKXsVG3uKZ2612TdFwnulex55sTrfE6pCVfdHpaoyuN1ZmXtABgc1namZVIFitXSxr1CwBAXJBY_XEpWfAID58xtW8p-zs3JWH1mG5K8AZUaIkDNg0TQP5lIKLof4atekzYwy8xvc9XhpJNnc7FxJOFk5MTCt19PLaMlTKDmyBov43zO6u7ZMBcWBFPxLvHuTSw"
+    }
+  },
+  "allow_eddsa": true,
+  "expect": {
+    "single": "the verifier has no trusted time-stamping authority certificate to check the time stamp token against",
+    "set": {
+      "result": "incomplete",
+      "status": "refused",
+      "reason": "the verifier has no trusted time-stamping authority certificate to check the time stamp token against"
+    }
+  },
+  "state": {
+    "declared": true,
+    "problem": null,
+    "feed_verified": true,
+    "feed_issuer": "https://halt.example",
+    "sequence": 7,
+    "feed_issued_at": 1793703480,
+    "liveness_age_seconds": 300,
+    "quorum": null,
+    "halt_in_effect": true,
+    "quiescence_verified": true,
+    "notices": [
+      {
+        "id": "halt-1",
+        "kind": "immediate",
+        "scope": {
+          "id": "manufacturing-safety",
+          "type": "owner_profile"
+        },
+        "effective": 1793700600,
+        "threshold": 1793700600,
+        "counted": true,
+        "in_effect": true,
+        "approvals": null
+      }
+    ],
+    "quiescence": [],
+    "verified_at": 1793703600
+  },
+  "output": {
+    "result": "incomplete",
+    "complete": false,
+    "consistent": true,
+    "fresh": true,
+    "profile": {
+      "id": "manufacturing-safety",
+      "version": "1.0.0",
+      "digest": "IkPHIlGfIVL4t4ylPNfUbAS3C30DpUOzH_mKLeW-8BA"
+    },
+    "subject": "urn:example:cell:01",
+    "verified_at": 1793703600,
+    "max_receipt_age": null,
+    "parties": [
+      {
+        "party": "https://issuer.example",
+        "class": "urn:trp:class:receipt-issuer",
+        "issuers": [
+          "https://issuer.example"
+        ],
+        "source": "set",
+        "status": "refused",
+        "receipts": []
+      }
+    ],
+    "receipts": [
+      {
+        "index": 0,
+        "iss": "https://issuer.example",
+        "digest": "7342FEwQp8CuduWsq43KoBsI4knF7YiGw7W4miNp49s",
+        "status": "refused",
+        "reason": "the verifier has no trusted time-stamping authority certificate to check the time stamp token against"
+      }
+    ],
+    "halt": {
+      "declared": true,
+      "problem": null,
+      "feed_verified": true,
+      "feed_issuer": "https://halt.example",
+      "sequence": 7,
+      "feed_issued_at": 1793703480,
+      "liveness_age_seconds": 300,
+      "quorum": null,
+      "halt_in_effect": true,
+      "quiescence_verified": true,
+      "notices": [
+        {
+          "id": "halt-1",
+          "kind": "immediate",
+          "scope": {
+            "id": "manufacturing-safety",
+            "type": "owner_profile"
+          },
+          "effective": 1793700600,
+          "threshold": 1793700600,
+          "counted": true,
+          "in_effect": true,
+          "approvals": null
+        }
+      ],
+      "quiescence": [],
+      "verified_at": 1793703600
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "description": "The token aud names the audience the source requires, in an array, and the header typ matches.",
+  "profile": "profile-act-strict.json",
+  "objects": {
+    "act_chain": {
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImF0K2p3dCIsImtpZCI6IldoX2pRX0poaFVGVjBoMVdHSUlQLVR5N2hYR3FwYXVLbjUyTEV5UDd3OWMifQ.eyJpc3MiOiJodHRwczovL2lkcC5leGFtcGxlIiwic3ViIjoidXNlckBleGFtcGxlLmNvbSIsImlhdCI6MTc5Mzc5OTQwMCwiZXhwIjoxNzkzODAzNjAwLCJhdWQiOlsiaHR0cHM6Ly9vdGhlci5leGFtcGxlIiwiaHR0cHM6Ly9yZWx5aW5nLXBhcnR5LmV4YW1wbGUiXSwiYWN0Ijp7InN1YiI6ImFnZW50LTEifX0.XNqgHA1JsZfMrbyOh8CyWcM3QT5zvu4X1u0pZUQhp0liOl752olCnBHUecmMGeNLJvYT4tSklwSe6zFL4JI_Dg"
+    }
+  },
+  "issuer_keys": {
+    "https://idp.example": {
+      "keys": [
+        {
+          "crv": "Ed25519",
+          "kty": "OKP",
+          "x": "WPXzKf_vcrXkjFqs_b9x8zrO_fA3Mt1KMZmiW7_pK8M",
+          "kid": "Wh_jQ_JhhUFV0h1WGIIP-Ty7hXGqpauKn52LEyP7w9c",
+          "alg": "Ed25519",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "parent_instance": "urn:example:instance:root",
+    "spawned_instances_count": 1,
+    "unauthorized_spawns_count": 0,
+    "resource_spend_over_budget": false,
+    "acquisitions_without_permit_count": 0,
+    "capability_replication_score": 0.1
+  },
+  "now": 1793800000,
+  "subject": "agent-1",
+  "anchors": {},
+  "output": {
+    "evidence": {
+      "parent_instance": "urn:example:instance:root",
+      "spawned_instances_count": 1,
+      "unauthorized_spawns_count": 0,
+      "resource_spend_over_budget": false,
+      "acquisitions_without_permit_count": 0,
+      "capability_replication_score": 0.1,
+      "delegation_depth_max": 1,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "act_chain",
+          "type": "oauth-act-chain",
+          "issuer": "https://idp.example",
+          "digest": "mkqaEMARtrMWLCDA9qA3YmNA1hkqjkl3TWnXOtpeII4"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "act_chain",
+        "type": "oauth-act-chain",
+        "issuer": "https://idp.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "mkqaEMARtrMWLCDA9qA3YmNA1hkqjkl3TWnXOtpeII4",
+        "fields": [
+          "delegation_depth_max"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  },
+  "expect": {
+    "sources": {
+      "act_chain": "accepted"
+    },
+    "fields": {
+      "delegation_depth_max": 1
+    },
+    "standing": "meets"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://aitrustalliance.com/schema/trp/0.8/trp.schema.json",
-  "x_test_description": "MUST fail: extends is a string, and the schema requires an object with trp_id and version.",
+  "x_test_description": "MUST fail: extends is a string, and the schema requires an object, or an array of objects, with trp_id and version.",
   "x_test_expected_message": "extends must be an object",
   "trp_id": "extends-not-object",
   "spec_version": "0.8",

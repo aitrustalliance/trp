@@ -38,8 +38,8 @@ reasonable time to notify affected parties.
 
 | Version | Supported |
 |---------|-----------|
-| 0.8.x   | Yes       |
-| < 0.8   | No        |
+| 0.9.x   | Yes       |
+| < 0.9   | No        |
 
 Until 1.0, the next draft revision addresses all reported issues. The support
 window from 1.0 onward is set out in

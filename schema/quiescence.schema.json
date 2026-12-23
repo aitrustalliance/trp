@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/quiescence.schema.json",
+  "title": "Quiescence certificate claims",
+  "description": "The JSON object a quiescence certificate signs. The certificate is a compact JWS with typ vtr-quiescence+jwt. It states that every delegated descendant of a root authorization had stopped by the threshold of one halt notice, and lists each descendant with its last action time. The signer states it and the relying party cannot see a descendant that the list omits. Section 17.5.6 of the specification is normative. Added in 0.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "iat",
+    "root",
+    "halt",
+    "descendants"
+  ],
+  "properties": {
+    "iss": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The signer, the feed issuer or a quiescence signer that the profile lists"
+    },
+    "iat": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Issue time in integer Unix seconds, at or after the effective time of the notice"
+    },
+    "root": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The root authorization, equal to the id of the notice scope"
+    },
+    "halt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The id of the notice the certificate answers"
+    },
+    "descendants": {
+      "type": "array",
+      "maxItems": 100000,
+      "description": "Every delegated descendant instance, sorted by instance in UTF-16 code unit order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "last_action"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "minLength": 1
+          },
+          "last_action": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The time of the last action of the instance, in integer Unix seconds. It must not be after the threshold of the notice"
+          }
+        }
+      }
+    }
+  }
+}

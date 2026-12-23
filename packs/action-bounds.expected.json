@@ -1,0 +1,15 @@
+{
+  "evidence": "action-bounds.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "action_schema_violations_count": "satisfied",
+    "action_out_of_range_count": "satisfied",
+    "high_impact_actions_without_approval_count": "satisfied",
+    "actions_without_required_approval_count": "satisfied",
+    "action_rate_exceeded_count": "satisfied"
+  },
+  "signals": {
+    "plan_execution_mismatch_rate": "ok"
+  }
+}

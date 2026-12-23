@@ -61,7 +61,7 @@ The harness prints one line for each section with its passes, failures and skips
 Core Evaluator     pass
 Full Evaluator     incomplete
 
-TRP 0.8 evaluator: 136 of 189, 53 skipped
+TRP 0.9 evaluator: 136 of 189, 53 skipped
 ```
 
 A skip is a case your command declined with exit code 3, and a skip never counts as a pass. The status `incomplete` means no case failed and some were skipped. The option `--require-full` makes the harness exit with code 1 on any skip, which suits a continuous integration (CI) job in your own repository.

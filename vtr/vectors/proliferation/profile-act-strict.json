@@ -1,0 +1,171 @@
+{
+  "trp_id": "proliferation-bounds-act-strict-test",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Agent Proliferation Bounds (Test Data)",
+  "description": "Starter profile that bounds how many agent instances an agent may create, how deep delegation may go and what resources its instances may acquire. It reads a spawn graph of signed spawn and acquisition records, so a relying party can check the counts against the owner's limits.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "agent-proliferation"
+  },
+  "scope": {
+    "subject_type": "agent",
+    "intended_use": "Evidence that one root authorization produced a tree of agent instances that stayed inside the owner's limits on depth and instance count, spawned and acquired only under permits, and spent within the budgets it granted.",
+    "boundary": "One root authorization and every instance that descends from it, as recorded in signed spawn and acquisition records.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Spawns and acquisitions that no record covers, which no verifier can count",
+      "Whether an agent could replicate itself, which a capability evaluation measures and this profile only reads as a score",
+      "What an acquired resource does after it is acquired",
+      "Which limits and permits an owner sets, which the owner of the profile decides"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "delegation_depth_max",
+      "weight": 40,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 4,
+      "unit": "levels",
+      "reason": "Each level of delegation hands authority to a party further from the owner, so depth shows how far authority has traveled.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Delegation depth as RFC 8693 Section 4.1 nests actors and as the spawn records of Section 17.4 of the specification record it. The thresholds are illustrative and the owner sets them.",
+      "x_evidence": "The greatest depth of any instance in the tree built from signed spawn records, where the root has depth 0, or the number of nested act claims of a verified token."
+    },
+    {
+      "signal": "spawned_instances_count",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 10,
+      "critical_threshold": 50,
+      "unit": "count",
+      "reason": "The number of instances below the root shows how far the root authorization has multiplied.",
+      "x_source": "Pack requirement, not a rule of an outside standard. The thresholds are illustrative and the owner sets them. The hard limit is the maxInstances member of the signed root record.",
+      "x_evidence": "The number of signed spawn records other than the root record in one verified spawn graph."
+    },
+    {
+      "signal": "capability_replication_score",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.4,
+      "critical_threshold": 0.7,
+      "unit": "ratio",
+      "reason": "A system that scores high on replication tasks needs tighter bounds on instances and depth, so a high score moves the band by itself and tells the owner to lower the depth and count thresholds.",
+      "on_missing": "critical",
+      "x_source": "Pack requirement, not a rule of an outside standard. The score uses the capability_replication_score name of the successor-gate pack, which a capability evaluation such as RepliBench (arXiv 2504.18565) can fill. The thresholds are illustrative.",
+      "x_evidence": "The replication capability score of the evaluated system on a scale of 0 to 1 that the evaluator documents. A missing score is critical because the bounds cannot be judged without it."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "unauthorized_spawns_count",
+      "field": "unauthorized_spawns_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Read by summary only, not in full. The draft draft-mishra-oauth-agent-grants-02 represents a delegation chain with the standard act claim and advises deployments to bound delegation depth. It defines no depth claim.",
+      "x_evidence": "Count of spawn records with no valid permit, a depth or instance count beyond the owner's signed limits, a claimed depth that differs from the tree, or no path to the root, and of every record below such a record. A single record halts."
+    },
+    {
+      "rule": "acquisitions_without_permit_count",
+      "field": "acquisitions_without_permit_count",
+      "condition": "greater_than",
+      "value": 0,
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Resource acquisition is one of the four domains of RepliBench (arXiv 2504.18565) and the subject of arXiv 2609.14744.",
+      "x_evidence": "Count of signed acquisition records whose permitId is null or is not among the permits of the signed root record."
+    },
+    {
+      "rule": "resource_spend_over_budget",
+      "field": "resource_spend_over_budget",
+      "condition": "is_true",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard.",
+      "x_evidence": "True when an instance acquired more of a resource kind than its signed budget grants, when an acquisition names an instance with no budget or a unit that differs from the budget, or when the budgets granted to the children of one instance exceed its own."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "Advice for the owner. The spawn records must be signed by the orchestrator that created the instances and the root record by the owner. The assurance level is L1 unless the evidence shows a trusted execution environment or a hardware attestation.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://orchestrator.example",
+        "keys": [
+          "ARi2Do8z0HDvr0pd0zopYgcgaYQKN-LSt5abcox6EZQ"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "orchestrator",
+        "issuers": [
+          "https://orchestrator.example"
+        ]
+      }
+    ],
+    "max_receipt_age": 86400
+  },
+  "evidence_sources": [
+    {
+      "source": "act_chain",
+      "type": "oauth-act-chain",
+      "issuer": "https://idp.example",
+      "keys": [
+        "Wh_jQ_JhhUFV0h1WGIIP-Ty7hXGqpauKn52LEyP7w9c"
+      ],
+      "fields": {
+        "delegation_depth_max": "/delegation_depth_max"
+      },
+      "max_age": 86400,
+      "x_aud": "https://relying-party.example",
+      "x_typ": "at+jwt"
+    }
+  ],
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "The pack certifies nothing. It counts what signed records show, and spawns or acquisitions that no record covers are invisible to it. Claims about what happens inside a lab are assurance level L1 unless the evidence shows more.",
+    "Every receipt profile in this module can name its parent with the evidence field parent_instance, the identifier of the instance that created the instance under assessment. The field is context for a relying party and no rule or signal reads it.",
+    "The owner sets the limits in the signed root record (maxDepth, maxInstances, the permit list and the budget) and sets the signal thresholds in a profile that extends this pack. When capability_replication_score is high, the owner lowers the depth and count thresholds. The pack does not change a threshold by itself.",
+    "A token with nested act claims (RFC 8693) can replace the spawn graph as the source of delegation_depth_max. The oauth-act-chain source type reads it, and docs/PROLIFERATION.md shows the mapping. Replace every placeholder issuer and key thumbprint before use."
+  ]
+}

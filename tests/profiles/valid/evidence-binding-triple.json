@@ -1,0 +1,57 @@
+{
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "evidence-binding-triple",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "One binding rule over three evidence values, one of them below an object member."
+  },
+  "hard_rules": [
+    {
+      "rule": "digest-binding",
+      "condition": "not_all_equal",
+      "sources": [
+        {
+          "source": "publisher",
+          "path": "/signed_digest"
+        },
+        {
+          "source": "evaluator",
+          "path": "/evaluated_digest"
+        },
+        {
+          "source": "runtime",
+          "path": "/runtime/loaded_digest"
+        }
+      ],
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "meets",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "notes": [
+    "Section 3.4, condition not_all_equal with three sources and a path through an object member."
+  ]
+}

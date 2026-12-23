@@ -1,0 +1,10 @@
+{
+  "_test_description": "Two present digests differ while the third is absent. The violation is known, so the rule is met and not inconclusive.",
+  "_profile": "evidence-binding-triple.json",
+  "_expected_standing": "does_not_meet",
+  "_expected_response": "suspended",
+  "_expected_hard_override": true,
+  "_expected_governing_action": "halt",
+  "signed_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evaluated_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

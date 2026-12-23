@@ -190,7 +190,7 @@ Run `python3 conformance/run.py --list` for the current number of cases in each 
 
 ## Reporting
 
-The harness prints one badge line for each role, for example `TRP 0.8 evaluator: 189 of 189`. When cases are skipped the line adds the count, as in `TRP 0.8 evaluator: 136 of 189, 53 skipped`. Decision mode adds `decisions only`. The option `--json FILE` writes the same figures, the status of each level and the first failures of each section as JSON.
+The harness prints one badge line for each role, for example `TRP 0.9 evaluator: 189 of 189`. When cases are skipped the line adds the count, as in `TRP 0.9 evaluator: 136 of 189, 53 skipped`. Decision mode adds `decisions only`. The option `--json FILE` writes the same figures, the status of each level and the first failures of each section as JSON.
 
 ## Limits Of A Pass
 

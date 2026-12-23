@@ -1,0 +1,4 @@
+{
+  "description": "A child that raises the threshold of a rule weakens it. The message names the rule, the base and the member.",
+  "error": "cmp-weak-child@1.0.0 weakens hard rule error-rate of base cmp-weak-base@1.0.0 in value"
+}

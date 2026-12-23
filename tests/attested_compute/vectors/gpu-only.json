@@ -1,0 +1,49 @@
+{
+  "description": "Test data, self-generated, no hardware. A GPU token with no CPU token. The level stays 1 because no TEE evidence backs the claim.",
+  "objects": {
+    "gpu_attestation": {
+      "kind": "json",
+      "value": [
+        [
+          "JWT",
+          "eyJhbGciOiJFUzM4NCIsImtpZCI6InZvcWxLMzZPbS1pQmV0WXN1Z050YTRGNDFyUDdQcjFPV3RsODNPU21HLW8iLCJ0eXAiOiJKV1QifQ.eyJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJpYXQiOjE3OTcyOTk5NDAsImlzcyI6Imh0dHBzOi8vbnJhcy5hdHRlc3RhdGlvbi5udmlkaWEuY29tIiwianRpIjoidGVzdC1vdmVyYWxsIiwibmJmIjoxNzk3Mjk5ODIwLCJzdWIiOiJOVklESUEtUExBVEZPUk0tQVRURVNUQVRJT04iLCJzdWJtb2RzIjp7IkdQVS0wIjpbIkRJR0VTVCIsWyJTSEEtMjU2IiwiNWQ1MWQ2YTM2NGQzNmQ5ZWIxNjg3MWE2MTBlODMwOTU0MTE0NWFhZjA4MWYxOTg2NjEyYzEwYmU4MDcxOGRiMCJdXSwiR1BVLTEiOlsiRElHRVNUIixbIlNIQS0yNTYiLCIzMzAxNDk0MWRmMGUyZGQwMzBiYTZkZDcyMzA1NTU3OGExZDZkYjJmMjFiNTRjYTlkMjA2NDk1ZWNkNGM5N2FlIl1dfSwieC1udmlkaWEtb3ZlcmFsbC1hdHQtcmVzdWx0Ijp0cnVlLCJ4LW52aWRpYS12ZXIiOiIzLjAifQ.goodWc6qcfqt8dhjYKhdo53Oz0biV30sqro9t4MgD2WpeV5D6TD0N3k5YSCcsdHhP46QlqMp4zWqOHslj3LDVyAAlHfT3w_eBE2ZeoCtLBWesnz3RJpMSIz7GOG1UCx6"
+        ],
+        {
+          "GPU-0": "eyJhbGciOiJFUzM4NCIsImtpZCI6InZvcWxLMzZPbS1pQmV0WXN1Z050YTRGNDFyUDdQcjFPV3RsODNPU21HLW8iLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQiLCJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJod21vZGVsIjoiR0gxMDAgQTAxIEdTUCBCUk9NIiwiaWF0IjoxNzk3Mjk5OTQwLCJpc3MiOiJodHRwczovL25yYXMuYXR0ZXN0YXRpb24ubnZpZGlhLmNvbSIsImp0aSI6InRlc3QtR1BVLTAiLCJtZWFzcmVzIjoic3VjY2VzcyIsIm5iZiI6MTc5NzI5OTgyMCwib2VtaWQiOiI1NzAzIiwic2VjYm9vdCI6dHJ1ZSwidWVpZCI6IjQ5MDQ1NzQwNTk5OTA0Njg1NDk3MzY3MTU3NTYzMDg1MzYyMTU0Nzc5NDU5MTA2NCIsIngtbnZpZGlhLWdwdS1hcmNoLWNoZWNrIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LW5vbmNlLW1hdGNoIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LXBhcnNlZCI6dHJ1ZSwieC1udmlkaWEtZ3B1LWF0dGVzdGF0aW9uLXJlcG9ydC1zaWduYXR1cmUtdmVyaWZpZWQiOnRydWUsIngtdGVzdC1jYy1tb2RlLW9uIjp0cnVlfQ.piQKdIie163fGyn0F1XyewnfI98iXGHcemwr-0oPNnsNbNdRvoMhIwaLeRbf4pgbb6C2Q763fa1AV2BUGKJYNmFvln-dOZudMVCsFOavvrWzkmekqB1j9UynxP8h7yVE",
+          "GPU-1": "eyJhbGciOiJFUzM4NCIsImtpZCI6InZvcWxLMzZPbS1pQmV0WXN1Z050YTRGNDFyUDdQcjFPV3RsODNPU21HLW8iLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQiLCJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJod21vZGVsIjoiR0gxMDAgQTAxIEdTUCBCUk9NIiwiaWF0IjoxNzk3Mjk5OTQwLCJpc3MiOiJodHRwczovL25yYXMuYXR0ZXN0YXRpb24ubnZpZGlhLmNvbSIsImp0aSI6InRlc3QtR1BVLTEiLCJtZWFzcmVzIjoic3VjY2VzcyIsIm5iZiI6MTc5NzI5OTgyMCwib2VtaWQiOiI1NzAzIiwic2VjYm9vdCI6dHJ1ZSwidWVpZCI6IjQ5MDQ1NzQwNTk5OTA0Njg1NDk3MzY3MTU3NTYzMDg1MzYyMTU0Nzc5NDU5MTA2NCIsIngtbnZpZGlhLWdwdS1hcmNoLWNoZWNrIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LW5vbmNlLW1hdGNoIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LXBhcnNlZCI6dHJ1ZSwieC1udmlkaWEtZ3B1LWF0dGVzdGF0aW9uLXJlcG9ydC1zaWduYXR1cmUtdmVyaWZpZWQiOnRydWUsIngtdGVzdC1jYy1tb2RlLW9uIjp0cnVlfQ.SCe_hB6KXUy6YWHSPv3kmI0yRQFkrF_PxJ2W1qQNuP6R3Zbn1om2RRZc0jQ14WlboaLNw-7zwNcTH-RYLHtv_jIqr366r3gLbLkl8w-7x3v0QG8oRk10OhU_ZQOYLGdZ"
+        }
+      ]
+    }
+  },
+  "nonce": "41b0d015a5ab61fcd6821247c67c76e9f4cbd3bf595d813cf99cdda7ad97b89c",
+  "now": 1797300000,
+  "expect": {
+    "evidence": {
+      "confidential_compute_mode_on": true,
+      "gpu_attestation_verified": true,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "gpu_attestation",
+          "type": "gpu-attestation",
+          "issuer": "https://nras.attestation.nvidia.com",
+          "digest": "036P1WR7kTRfeJs0a3ESf5r_WI4WyqsdLw-ZknKQqwY"
+        }
+      ]
+    },
+    "removed": [],
+    "standing": "does_not_meet",
+    "report": [
+      {
+        "source": "gpu_attestation",
+        "status": "accepted",
+        "reason": null
+      },
+      {
+        "source": "cpu_tee_attestation",
+        "status": "absent",
+        "reason": "no object was supplied for this source"
+      }
+    ]
+  }
+}

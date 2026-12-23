@@ -1,0 +1,34 @@
+{
+  "x_test_description": "MUST be refused by both evaluators though the schema accepts it: a hard rule that reads a reserved experimental name the provider supplies directly.",
+  "x_test_expected_message": "hard_rules[0]: a hard rule cannot read an experimental field",
+  "$schema": "https://aitrustalliance.com/schema/trp/0.5/trp.schema.json",
+  "trp_id": "experimental-hard-rule-reserved-name",
+  "spec_version": "0.9.0",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Minimal profile for conformance testing of the experimental evidence rule."
+  },
+  "standing_bands": [
+    {
+      "band": "acceptable",
+      "severity": 0
+    },
+    {
+      "band": "unacceptable",
+      "severity": 5
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "acceptable"
+  },
+  "hard_rules": [
+    {
+      "rule": "derivation",
+      "field": "lineage_derivation_scores",
+      "condition": "less_than",
+      "value": 0.5,
+      "action": "halt"
+    }
+  ]
+}

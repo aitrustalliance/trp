@@ -1,0 +1,9 @@
+{
+  "_test_description": "Both digests are the same string, so the binding rule is not met.",
+  "_profile": "evidence-binding-pair.json",
+  "_expected_standing": "meets",
+  "_expected_response": "full",
+  "_expected_hard_override": false,
+  "signed_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "evaluated_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

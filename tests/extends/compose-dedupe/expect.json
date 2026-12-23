@@ -1,0 +1,11 @@
+{
+  "description": "Identical definitions from two bases count once. The first base supplies the entry and the order.",
+  "signal_order": [
+    "latency_ms"
+  ],
+  "rule_order": [
+    "pii-leak",
+    "a-only",
+    "b-only"
+  ]
+}

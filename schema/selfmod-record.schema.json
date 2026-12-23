@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/trp/0.9/selfmod-record.schema.json",
+  "title": "Self-Modification Record Predicate, Version 1",
+  "description": "The predicate of an in-toto Statement v1 of predicate type https://aitrustalliance.com/predicates/self-modification/v1, signed in a DSSE envelope. The statement has one subject whose name equals surface.id and whose sha256 digest equals after_digest. Each record carries the digest of the signed payload of the record before it, and the first record carries the digest of the signed payload of the manifest. A digest is 'sha256:' and 64 lowercase hexadecimal characters over the exact payload bytes. A creation uses the digest of the empty string as before_digest and a deletion uses it as after_digest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "surface",
+    "before_digest",
+    "after_digest",
+    "diff_digest",
+    "previous_record_digest",
+    "actor_id",
+    "time"
+  ],
+  "properties": {
+    "surface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "path",
+            "prompt",
+            "tool",
+            "config_key"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A relative file path, a prompt identifier, a tool identifier or a configuration key."
+        }
+      }
+    },
+    "before_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "after_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "diff_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "The digest of the diff between the two states, in the diff format the recorder documents."
+    },
+    "previous_record_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The identifier of the party or process that made the change."
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "alg": "Ed25519",
+  "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIEUVv4P7dGt1z/40+cn3p9xAWI8YvkZCjf0115v1lFta\n-----END PRIVATE KEY-----\n"
+}

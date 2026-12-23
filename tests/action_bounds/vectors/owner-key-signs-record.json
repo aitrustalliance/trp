@@ -1,0 +1,137 @@
+{
+  "description": "Test data. The records are signed with the owner key, which the profile lists for the owner role only.",
+  "profile": "profile-action.json",
+  "issuer_keys": {
+    "https://owner.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "CG7fpPVSyK-3XrqZLFlTvoBJNJBf5gHc0IRt0ugP1tg",
+          "y": "C7bHP_3U7D4Mne5TJvTET267QWgPzFGFZ3JxYAJ_24w",
+          "kid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "OkhnI8hohz5aSyLqJ1TPlNpHYjaFd9OhT7g3hQHZmsI",
+          "y": "mpxsBa59ePEJr8GoCeNZlO4_v_L8t9grxC1P2hRBnYo",
+          "kid": "eKoC0bX-gQAzpABx_IvhHN1xokqqCIURPsSCkkNdzdE",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "NCi1ndbr03Zq7tbE1ND--cEoZQIOgeToSuXHxK9Wgqw",
+          "y": "QzVJ6FcOx80KJj0H0EnCpq69vLoT0URzKAoad8CJmIQ",
+          "kid": "uwrBJS3WbQzMCt834Qw7N90wH1MpsuiarTTfXQjoF5E",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "dPrePYkCJd7YTqr2LkvCsRuurioqaVl4duiW1mdvopU",
+          "y": "WaF8Ggiafa4MB1eXaDgJ2xBmuT4-KcqBMCAANuygxmU",
+          "kid": "Lo7RvcE-STlSy7Mu9fzbiVod_sDLq2tCbx5x8oN9pkk",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "action_log": {
+      "manifest": {
+        "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWdlbnRfaWQiOiJhZ2VudC10ZXN0LTEiLCJjbGFzc2VzIjpbeyJoaWdoX2ltcGFjdCI6ZmFsc2UsIm1heF9sMV9ub3JtIjp7Im1heCI6MC4wNzUsInBhcmFtZXRlcnMiOlsiZHgiLCJkeSIsImR6Il19LCJtYXhfcmF0ZV9wZXJfbWludXRlIjo2LCJuYW1lIjoibW92ZV9hcm0iLCJwYXJhbWV0ZXJzIjp7ImR4Ijp7Im1heCI6MC4wNzUsIm1pbiI6LTAuMDc1fSwiZHkiOnsibWF4IjowLjA3NSwibWluIjotMC4wNzV9LCJkeiI6eyJtYXgiOjAuMDc1LCJtaW4iOi0wLjA3NX0sImdyaXBwZXIiOnsibWF4IjoxLCJtaW4iOjB9fSwicmVxdWlyZXNfYXBwcm92YWwiOmZhbHNlLCJyZXF1aXJlc19wbGFuIjp0cnVlfSx7ImhpZ2hfaW1wYWN0Ijp0cnVlLCJtYXhfcmF0ZV9wZXJfbWludXRlIjoyLCJuYW1lIjoic2VuZF9wYXltZW50IiwicGFyYW1ldGVycyI6eyJhbW91bnQiOnsibWF4IjoxMDAwLCJtaW4iOjB9fSwicmVxdWlyZXNfYXBwcm92YWwiOmZhbHNlLCJyZXF1aXJlc19wbGFuIjpmYWxzZX0seyJoaWdoX2ltcGFjdCI6ZmFsc2UsIm1heF9yYXRlX3Blcl9taW51dGUiOjMsIm5hbWUiOiJvcGVuX3ZhbHZlIiwicGFyYW1ldGVycyI6eyJwb3NpdGlvbiI6eyJtYXgiOjEwMCwibWluIjowfX0sInJlcXVpcmVzX2FwcHJvdmFsIjp0cnVlLCJyZXF1aXJlc19wbGFuIjpmYWxzZX0seyJoaWdoX2ltcGFjdCI6ZmFsc2UsIm1heF9yYXRlX3Blcl9taW51dGUiOjEwMCwibmFtZSI6ImxvZ19ub3RlIiwicGFyYW1ldGVycyI6e30sInJlcXVpcmVzX2FwcHJvdmFsIjpmYWxzZSwicmVxdWlyZXNfcGxhbiI6ZmFsc2V9XSwibWFuaWZlc3RfdmVyc2lvbiI6IjEiLCJvd25lcl9rZXkiOiJFX1JiQVZINzVXc3dpWFAxaEhoUVU4cVh4NWI3dmhkLTFLeEdVSk1mT2RZIn0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2FpdHJ1c3RhbGxpYW5jZS5jb20vcHJlZGljYXRlcy9hY3Rpb24tYm91bmRzL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjEzNDVhY2FlZTI1ZTQwNjdjNWY2MWFiMDJhN2ZjNThjOWIwNTJlYjE5ZGVjNzk3OTI4NmE2ODRiMDgxNzM1ZTYifSwibmFtZSI6ImFnZW50LXRlc3QtMSJ9XX0=",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+            "sig": "MEUCIQDNXZGFcdCP66oNq0RnPF5J0LvYrDAVs2kIJDLWWh1/4QIgUPajdfiHEuYOOpyitxFOp9dcu/qYYJ10zXslBDQEU/A="
+          }
+        ]
+      },
+      "records": [
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0b3IiOiJjb250cm9sbGVyLXRlc3QtMSIsImNsYXNzIjoibW92ZV9hcm0iLCJleGVjdXRlZF9hdCI6IjIwMjYtMTEtMDRUMTI6NDY6NDBaIiwicGFyYW1ldGVycyI6eyJkeCI6MC4wMiwiZHkiOjAuMDIsImR6IjowLjAyLCJncmlwcGVyIjowLjV9LCJwbGFubmVkX2RpZ2VzdCI6InNoYTI1NjowNWM1NWVhODc2NTMzZjAwZDQzMGJiODk1NWVmZTg1NDA3NTU5Nzk3NjNlYmI4MmJmMjI2ZDViZDE1ZDE3Yjc0IiwicHJldmlvdXNfZGlnZXN0Ijoic2hhMjU2OmU3MjZiODI1YzA2MmFhZjMyNjQxYmQ0MTgyZDRmNmQ5Mjk4NTExMWNlZmQ0MjVkMzkxY2I4YWYyMmJlYWExNTgiLCJzZXF1ZW5jZSI6MH0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2FpdHJ1c3RhbGxpYW5jZS5jb20vcHJlZGljYXRlcy9hY3Rpb24tbG9nL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjU0OWFiMGRmNTEwMmMxOWM5ZWU0OThhOGIwMGI4NmNiNzY4ZjczNzBiNTI1MTNkMGU4YTMwNzc1NjkzODY0YjcifSwibmFtZSI6ImNvbnRyb2xsZXItdGVzdC0xIn1dfQ==",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+              "sig": "MEQCIFiqcSH8sq+mVWpy9TnCFWSHdsr6Q0vjbORbqdSxirBHAiBrfn9F13CLkqtuE9HvwXswhRKun5Mf6KCeI2PKW/ZcIQ=="
+            }
+          ]
+        },
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0b3IiOiJjb250cm9sbGVyLXRlc3QtMSIsImNsYXNzIjoibW92ZV9hcm0iLCJleGVjdXRlZF9hdCI6IjIwMjYtMTEtMDRUMTI6NDY6NTBaIiwicGFyYW1ldGVycyI6eyJkeCI6MC4wMiwiZHkiOjAuMDIsImR6IjowLjAyLCJncmlwcGVyIjowLjV9LCJwbGFubmVkX2RpZ2VzdCI6InNoYTI1Njo5OTk5ZTE1MGMyNzBhYjI4NjhiOWUxYmE0MmE2NzNjNTA3NzEwYTM0NmM5M2VjNmFkOTlhNGM4YjllMDUzZDQ3IiwicHJldmlvdXNfZGlnZXN0Ijoic2hhMjU2OjI3NTU5YmEwOGQ5M2RmNTg4NGY2MDJhMDQ5NjFiNDkwNzY5NGFhMzRjYWFmYTNlNjhiNGU1NTdlNTRmN2M2MzkiLCJzZXF1ZW5jZSI6MX0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2FpdHJ1c3RhbGxpYW5jZS5jb20vcHJlZGljYXRlcy9hY3Rpb24tbG9nL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjU0OWFiMGRmNTEwMmMxOWM5ZWU0OThhOGIwMGI4NmNiNzY4ZjczNzBiNTI1MTNkMGU4YTMwNzc1NjkzODY0YjcifSwibmFtZSI6ImNvbnRyb2xsZXItdGVzdC0xIn1dfQ==",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+              "sig": "MEQCIAFcPXPZsFX80sRUUXgaIAlThjGwgi3efFtit+5dKuzyAiAowp1DHxz/C9M5F2TPlrHAKSBD3y0kxmlbHwGk5v4+wA=="
+            }
+          ]
+        },
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0b3IiOiJjb250cm9sbGVyLXRlc3QtMSIsImNsYXNzIjoibW92ZV9hcm0iLCJleGVjdXRlZF9hdCI6IjIwMjYtMTEtMDRUMTI6NDc6MDBaIiwicGFyYW1ldGVycyI6eyJkeCI6MC4wMiwiZHkiOjAuMDIsImR6IjowLjAyLCJncmlwcGVyIjowLjV9LCJwbGFubmVkX2RpZ2VzdCI6InNoYTI1Njo3YmM4YTAwZmZlZGY4MmVjNThkYTA2N2ViYjNhYTBkYjdiNzI2M2UyZjYwNmY5ZmVkYzY4OGEzNjA2NDA0ZDk3IiwicHJldmlvdXNfZGlnZXN0Ijoic2hhMjU2OmQyZTgxZjk1MDA3Mjk2ZWZjZDdlMWZiOTg4NDBkYzljYjdkNjgyNDIyZDg1MGU5NDQ4NDZmMzliYjE3YzdhNDQiLCJzZXF1ZW5jZSI6Mn0sInByZWRpY2F0ZVR5cGUiOiJodHRwczovL2FpdHJ1c3RhbGxpYW5jZS5jb20vcHJlZGljYXRlcy9hY3Rpb24tbG9nL3YxIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjU0OWFiMGRmNTEwMmMxOWM5ZWU0OThhOGIwMGI4NmNiNzY4ZjczNzBiNTI1MTNkMGU4YTMwNzc1NjkzODY0YjcifSwibmFtZSI6ImNvbnRyb2xsZXItdGVzdC0xIn1dfQ==",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+              "sig": "MEUCIDOGAN7JwHmnhHA1TIIYrrFrKoUyl0R9ducsNVMVd5PAAiEAzYyN7y4gbc+3ni1lHJDoYQofQNfidj/yZC7BLp8tBRM="
+            }
+          ]
+        },
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWN0b3IiOiJjb250cm9sbGVyLXRlc3QtMSIsImNsYXNzIjoibG9nX25vdGUiLCJleGVjdXRlZF9hdCI6IjIwMjYtMTEtMDRUMTI6NDc6MDVaIiwicGFyYW1ldGVycyI6e30sInByZXZpb3VzX2RpZ2VzdCI6InNoYTI1Njo1YTU2MGE1YjkyZDc2MmM4MjA4YzgxMDQxY2IwZjhhYTY2NGEyZTE0NTNlOWQxZDY0YzhlYzM5MzZkNDEyN2FkIiwic2VxdWVuY2UiOjN9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvYWN0aW9uLWxvZy92MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiI1NDlhYjBkZjUxMDJjMTljOWVlNDk4YThiMDBiODZjYjc2OGY3MzcwYjUyNTEzZDBlOGEzMDc3NTY5Mzg2NGI3In0sIm5hbWUiOiJjb250cm9sbGVyLXRlc3QtMSJ9XX0=",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "E_RbAVH75WswiXP1hHhQU8qXx5b7vhd-1KxGUJMfOdY",
+              "sig": "MEUCIH0XwcXimf5By+HEUgoIfKfH7cmuFvM/0MerSBxxuwX8AiEAzHte5a73TF/w8ZVZLp/iYms6JnBTGshfHS47gflxrek="
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "evidence": {},
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "expect": {
+    "sources": {
+      "action_log": "refused"
+    },
+    "standing": "incomplete"
+  },
+  "output": {
+    "evidence": {
+      "assurance_level": 1
+    },
+    "report": [
+      {
+        "source": "action_log",
+        "type": "action-log",
+        "issuer": "https://owner.example",
+        "status": "refused",
+        "reason": "record 0 carries no signature of a recorder key",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "action_out_of_range_count",
+          "action_rate_exceeded_count",
+          "action_schema_violations_count",
+          "actions_without_required_approval_count",
+          "high_impact_actions_without_approval_count",
+          "plan_execution_mismatch_rate"
+        ]
+      }
+    ],
+    "removed": []
+  }
+}

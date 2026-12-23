@@ -1,0 +1,24 @@
+[
+  {
+    "name": "example-commercial",
+    "title": "Example Commercial Pack",
+    "description": "A fixture pack of the publisher example under a proprietary license, used to test distribution fields.",
+    "file": "example-commercial.trp.json",
+    "status": "draft",
+    "id": "urn:trp:pack:example:example-commercial",
+    "version": "1.0.0",
+    "level": "draft",
+    "license": "LicenseRef-Example-Commercial",
+    "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "tags": [
+      "fixture"
+    ],
+    "sectors": [
+      "cross-industry"
+    ],
+    "frameworks": [],
+    "requirements": 2,
+    "reviews": 0,
+    "source": "https://packs.example.com/example-commercial.trp.json"
+  }
+]

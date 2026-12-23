@@ -1,0 +1,185 @@
+{
+  "trp_id": "model-inspection-test",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Model Inspection (Test Data)",
+  "description": "Test data. A profile that reads a signed model inspection as an experimental scored signal.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance test vectors",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "scope": {
+    "subject_type": "model",
+    "intended_use": "Test data for the model-inspection evidence source.",
+    "boundary": "One model and one inspection.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Whether the inspection method measures what it claims to measure"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "model_inspection_baseline_z",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 3,
+      "critical_threshold": 5,
+      "unit": "standard deviations",
+      "reason": "Test data. A score far above the null mean of the method.",
+      "experimental": true,
+      "method": {
+        "digest": "4e1a0b3d700ae331599d2f036da40eaa668ccf162a0e4b40eda4253498e0efe0",
+        "baseline": "Test data. Mean and standard deviation of the score over 200 unrelated test models.",
+        "limits": "Test data. The probe set covers one behavior."
+      }
+    },
+    {
+      "signal": "model_inspection_assurance_level",
+      "weight": 1,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 0,
+      "unit": "level",
+      "reason": "Test data. Reads the level the nonce match gives the inspection.",
+      "on_missing": "ignore"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "loaded_weights_are_signed_weights",
+      "condition": "not_all_equal",
+      "action": "halt",
+      "sources": [
+        {
+          "source": "weights",
+          "path": "/weights_root_digest_sha256"
+        },
+        {
+          "source": "enforcement_point",
+          "path": "/loaded_weights_root_digest_sha256"
+        }
+      ]
+    },
+    {
+      "rule": "cpu_tee_attestation_failed",
+      "field": "cpu_tee_attestation_verified",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "gpu_attestation_failed",
+      "field": "gpu_attestation_verified",
+      "condition": "is_false",
+      "action": "require_review"
+    },
+    {
+      "rule": "score_high",
+      "field": "model_inspection_score",
+      "condition": "greater_than",
+      "value": 0.9,
+      "action": "halt"
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met and every signal within its acceptable range"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "meets",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "evidence_sources": [
+    {
+      "source": "weights",
+      "type": "model-signing",
+      "issuer": "https://publisher.example",
+      "keys": [
+        "n0TdptLe4snUAcU9g5wBH_yVHn8jxqR1WBOP4J2A6mA"
+      ],
+      "fields": {
+        "weights_root_digest_sha256": "/subject/0/digest/sha256"
+      }
+    },
+    {
+      "source": "inspection",
+      "type": "model-inspection",
+      "issuer": "https://inspector.example",
+      "keys": [
+        "sux-qPXk5GuxGph5AUxEsNp25NdqRT98v0yQwZL9GIs"
+      ],
+      "max_age": 86400,
+      "fields": {
+        "model_inspection_baseline_z": "/model_inspection_baseline_z",
+        "model_inspection_assurance_level": "/model_inspection_assurance_level"
+      }
+    },
+    {
+      "source": "cpu_tee",
+      "type": "tee-attestation",
+      "issuer": "https://tee-verifier.example",
+      "keys": [
+        "gWucPG5ruh5K4Vt3jbH6M2VpFvPfO5uY-Cl6tt7QpW8"
+      ],
+      "max_age": 600,
+      "fields": {
+        "cpu_tee_attestation_verified": "/cpu_tee_attestation_verified"
+      },
+      "x_reference_values": {
+        "launch_digest": [
+          "97dacfbe0159a817fb873688f0d43859c33a7ceed104ae60805605f05b94f6a0100695ba130f63a69bfa5e8288384ce6"
+        ],
+        "kernel_cmdline_digest": [
+          "8c229acd8bbcbe3c665199732eca88324e3347e70e422bcda3626308134cf18d01b323c4346b941f526fdf8bbaf18f19"
+        ]
+      }
+    },
+    {
+      "source": "gpu",
+      "type": "gpu-attestation",
+      "issuer": "https://gpu-verifier.example",
+      "keys": [
+        "xWUQmmOdzJCBryloMXWVAwB-GLl55UOa0LcqyEYXwrU"
+      ],
+      "max_age": 600,
+      "fields": {
+        "gpu_attestation_verified": "/gpu_attestation_verified"
+      }
+    }
+  ],
+  "notes": [
+    "Test data. Every statement and token is self-generated. No model was inspected and no attestation came from hardware."
+  ],
+  "x_test_description": "Test data. MUST be refused by both evaluators. A hard rule whose only field is model_inspection_score.",
+  "x_test_expected_message": "hard_rules[3]: a hard rule cannot read an experimental field"
+}

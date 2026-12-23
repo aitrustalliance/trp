@@ -10,7 +10,7 @@ This file records every scanner entry that the 0.8.0 changelog carried before th
 
 ## Scanner Entries Moved From The 0.8.0 Added Section
 
-- The `trp scan` command reads a repository on disk with no network access, writes a starter profile from the template `agent-repo-starter` and the evidence it computed, and runs the reference evaluator. The command is part of `tools/trp_cli.py` and its checks were in `tests/cli_check.py`.
+- The `trp scan` command reads a repository on disk with no network access, writes a starter profile from the pack `agent-repo-starter` and the evidence it computed, and runs the reference evaluator. The command is part of `tools/trp_cli.py` and its checks were in `tests/cli_check.py`.
 - Scan depth adds a tool definition lockfile named `trp.lock` with a canonical SHA-256 digest of every tool name, description and input schema. `trp scan --live` writes it through the official Model Context Protocol (MCP) Python software development kit in a sandbox with no network on Linux, and later scans compare against it.
 - Scan depth also adds nine tool description rules, two cross-server flow rules, three launch rules and one folder grant rule. It adds a Static Analysis Results Interchange Format (SARIF) 2.1.0 file with `--sarif`, a shareable SVG result card with `--card`, the options `--fix`, `--fix --apply`, `--no-write` and `--fail-on`, a pre-commit hook in `.pre-commit-hooks.yaml` and a GitHub Actions workflow that uploads SARIF and updates the badge. The Organization for the Advancement of Structured Information Standards (OASIS) SARIF schema sat in `fixtures/sarif`.
 - The cryptography inventory in `tools/scan/crypto.py` has eight rules that read source, configuration and key files. The rule `TS-CRY-001` lists classical signing algorithms at low severity, and `TS-CRY-002` to `TS-CRY-005` report the unsigned token algorithm, short literal HMAC secrets, RSA keys under 2048 bits and MD5 or SHA-1 signatures. The rule `TS-CRY-006` reports explicit Transport Layer Security (TLS) group lists with no ML-KEM hybrid group, `TS-CRY-007` reports PEM private keys and JSON Web Keys with a private member at high severity, and `TS-CRY-008` records references to ML-DSA, ML-KEM, SLH-DSA and hybrid groups.
@@ -33,8 +33,8 @@ This file records every scanner entry that the 0.8.0 changelog carried before th
 - The cryptography rules read the first 4000 characters of each line, which ended a scan time of over 10 minutes on a repository with recorded responses that have lines of a megabyte.
 - `trp scan` stopped failing with an `IndexError` on a server whose package argument is an empty string and treats it as naming no package.
 
-## Template Decisions
+## Pack Decisions
 
-- The template `agent-repo-starter` read scan signals only and moved to the tooling line.
-- The template `post-quantum-readiness` stays in the standard. Its two requirements about the cryptography inventory and the migration plan come from the owner, and a team can compute its five counts with any inventory method. Its scan wording was removed, and the rule identifiers of the scanner no longer appear in it.
-- The default template of `trp init` is now `nist-ai-rmf`, because `agent-repo-starter` moved.
+- The pack `agent-repo-starter` read scan signals only and moved to the tooling line.
+- The pack `post-quantum-readiness` stays in the standard. Its two requirements about the cryptography inventory and the migration plan come from the owner, and a team can compute its five counts with any inventory method. Its scan wording was removed, and the rule identifiers of the scanner no longer appear in it.
+- The default pack of `trp init` is now `nist-ai-rmf`, because `agent-repo-starter` moved.

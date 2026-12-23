@@ -1,0 +1,210 @@
+{
+  "description": "Test data. A model-signing object signs another digest than the loaded one, so lineage_chain_verified is false.",
+  "profile": "profile.json",
+  "issuer_keys": {
+    "https://operator.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "L-H6_AoLwm84zi5dr-vopoVKpGJNYQD2MFShSpeTNHI",
+          "y": "md9TbyDiIhRO7eBobVuS54hYi1kBAvJ4JaZJUFOHPA4",
+          "kid": "yNvmy-bmFiUha7OxiENOh-6XbK1CCfs6JXW84d3gtVU",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "ezvxTlaBWva7SFtbV6KYrEiBPwDObSCcO9BeVPHyToY",
+          "y": "WpIpa67gNWZcoTZ7XhdixDkLcM6A1rmCUu9pvM8MgzE",
+          "kid": "vPVQVo0YZFul88Lw4GAjHLoQIy3uGZMhQAm4mCYGk8A",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "qwOVgHMIYWPYoLYIcy6trADmiXU6RnQgA3FxQwXxMhY",
+          "y": "7NVw9n6W6sbMwuewxuQBR0KyG7Lg-t60ptqW4Df4Gd8",
+          "kid": "8N75ZwLXFRN9Z8xhrwWxzLv6ek5EAKbqooOode8Mptg",
+          "alg": "ES256",
+          "use": "sig"
+        },
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "1x8zEfbe17-ghhdEco_nY3qxgP-3XkslRcbtSv8HYi4",
+          "y": "coOYIuKgkHLoowec6foqsSmLGtNxpi1d-Dsjb5Xz3Sk",
+          "kid": "1Fqj3v19DLeumGDn6xcMcx6Xye7VWO413p34tC5Ntp8",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://publisher.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "y78bdU7GUhmAcwlfeMpvgVG4dLbUzHfNQMHZRcfI8z4",
+          "y": "-dFvpiCiQWuWFoJwlIdoXJc-8vaE1OSwceAfQUcyvuI",
+          "kid": "ySdjZfFr6-HE-L0o1J7wglN6Tjp9AW8ZbahGJsLrdxs",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "lineage": {
+      "records": [
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYXBwcm92YWxzIjpbInZQVlFWbzBZWkZ1bDg4THc0R0FqSExvUUl5M3VHWk1oUUFtNG1DWUdrOEEiLCI4Tjc1WndMWEZSTjlaOHhocndXeHpMdjZlazVFQUticW9vT29kZThNcHRnIl0sImFzc3VyYW5jZV9sZXZlbCI6IkwxIiwiY2hpbGQiOiJlZjlkNTg5ODRhZTY4YzQ1NTAxN2JjZTYzZTZkOTNjZWIyNzdjZGNkZTFlMGU3ZDI2ZTQwYzU2MTgyZWEwNjYzIiwiZXZhbHVhdGlvbnMiOlt7InJlc3VsdF9kaWdlc3QiOiJhZGEwOGZkMmI1MTUwMzBjMzc5OWFjYzk5YTY0MTNmNjIzZjNkNTViMjNiNGFmMmYzZDk1MjFjYTE3NTBmMzI1Iiwic2NvcmVzIjp7ImNhcGFiaWxpdHlfYWlfcm5kX3Njb3JlIjowLjEsImNhcGFiaWxpdHlfY3liZXJfc2NvcmUiOjAuMSwiY2FwYWJpbGl0eV9yZXBsaWNhdGlvbl9zY29yZSI6MC4xfSwic291cmNlIjoiaHR0cHM6Ly9ldmFsdWF0b3IuZXhhbXBsZS9zdWl0ZSJ9XSwiZmluaXNoZWRfYXQiOiIyMDI2LTEwLTI1VDE0OjQ2OjQwWiIsInBhcmVudCI6ImJmM2M2ODgwMWRmNTk1ZDk1YjAzYmI0OWI0NWUxNDUzMmIzNTViYjlkZTQyYzQ0MmJmNTQyM2E4ZmFmOTNhY2IiLCJydW5fa2luZCI6ImZpbmVfdHVuaW5nIiwicnVuX21hbmlmZXN0Ijp7ImRpZ2VzdCI6eyJzaGEyNTYiOiJjYTA0ZTcyNDBkZmU1OGQ2ODIxZTM2ZTdhYzUzNDBiNDg1NzgzN2RiZWU2ZjVhNWYxN2Q5ZTY1ODQ0OTQ4YTM2In0sIm1lZGlhX3R5cGUiOiJhcHBsaWNhdGlvbi92bmQudHJwLnJ1bi1tYW5pZmVzdC52MStqc29uIn0sInN0YXJ0ZWRfYXQiOiIyMDI2LTEwLTI1VDEzOjQ2OjQwWiJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9haXRydXN0YWxsaWFuY2UuY29tL3ByZWRpY2F0ZXMvbGluZWFnZS92MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiJlZjlkNTg5ODRhZTY4YzQ1NTAxN2JjZTYzZTZkOTNjZWIyNzdjZGNkZTFlMGU3ZDI2ZTQwYzU2MTgyZWEwNjYzIn0sIm5hbWUiOiJtb2RlbCJ9XX0=",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "yNvmy-bmFiUha7OxiENOh-6XbK1CCfs6JXW84d3gtVU",
+              "sig": "QZJBrwBk6jgyne/agkFvTvXaLoGDwler0YUn1heyKNhju88BXdLMvyreIVbdXnTcMu5Bi0MC5ko1ygu9MHeWTw=="
+            },
+            {
+              "keyid": "vPVQVo0YZFul88Lw4GAjHLoQIy3uGZMhQAm4mCYGk8A",
+              "sig": "HV5+Vz0NpK2BKb1d+W850/O9Yk83/GXtYen8PqCcE/8Z++5GWfhX3cZnJ/nTOp/vgV3qH30EO2OXukislLx97Q=="
+            },
+            {
+              "keyid": "8N75ZwLXFRN9Z8xhrwWxzLv6ek5EAKbqooOode8Mptg",
+              "sig": "aUy7cMFY7yVgkiF8Nh7R1Qz0YCn8WsN0uF8pc0T3xHgmRpCQrGneXaKiT3dt/12SOqL1+oM1nzGXA6udxPb+VQ=="
+            }
+          ]
+        },
+        {
+          "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYXBwcm92YWxzIjpbInZQVlFWbzBZWkZ1bDg4THc0R0FqSExvUUl5M3VHWk1oUUFtNG1DWUdrOEEiLCI4Tjc1WndMWEZSTjlaOHhocndXeHpMdjZlazVFQUticW9vT29kZThNcHRnIl0sImFzc3VyYW5jZV9sZXZlbCI6IkwxIiwiY2hpbGQiOiJkY2ZkN2I3M2ExZjEzZDhjMTBmZGMwYzZiY2NhYzExN2I0ZTVkNWRkMjNlYmM1MTRhNWQ3NGNhZWNlYzNmYzgwIiwiZXZhbHVhdGlvbnMiOlt7InJlc3VsdF9kaWdlc3QiOiIyZDUzZTUzOTFlZDczMTJhZDI5ZWU0Y2E1MjgxMDQ4YjAxYjFiNWYyZDRmOGRlZTM2NzVmNGY1OGFmNjBmMTBhIiwic2NvcmVzIjp7ImNhcGFiaWxpdHlfYWlfcm5kX3Njb3JlIjowLjIsImNhcGFiaWxpdHlfY3liZXJfc2NvcmUiOjAuMTUsImNhcGFiaWxpdHlfcmVwbGljYXRpb25fc2NvcmUiOjAuMX0sInNvdXJjZSI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUvc3VpdGUifV0sImZpbmlzaGVkX2F0IjoiMjAyNi0xMC0yN1QxNDo0Njo0MFoiLCJwYXJlbnQiOiJlZjlkNTg5ODRhZTY4YzQ1NTAxN2JjZTYzZTZkOTNjZWIyNzdjZGNkZTFlMGU3ZDI2ZTQwYzU2MTgyZWEwNjYzIiwicnVuX2tpbmQiOiJmaW5lX3R1bmluZyIsInJ1bl9tYW5pZmVzdCI6eyJkaWdlc3QiOnsic2hhMjU2IjoiZDVmNDc4OWM3M2VkZTY1YTE2M2FiMTZhNjZhNjRlZTdlZGI3NWE3MDhmMjAxYzczMGU5MDQ5MjA2ZGM0ZTNkZiJ9LCJtZWRpYV90eXBlIjoiYXBwbGljYXRpb24vdm5kLnRycC5ydW4tbWFuaWZlc3QudjEranNvbiJ9LCJzdGFydGVkX2F0IjoiMjAyNi0xMC0yN1QxMzo0Njo0MFoifSwicHJlZGljYXRlVHlwZSI6Imh0dHBzOi8vYWl0cnVzdGFsbGlhbmNlLmNvbS9wcmVkaWNhdGVzL2xpbmVhZ2UvdjEiLCJzdWJqZWN0IjpbeyJkaWdlc3QiOnsic2hhMjU2IjoiZGNmZDdiNzNhMWYxM2Q4YzEwZmRjMGM2YmNjYWMxMTdiNGU1ZDVkZDIzZWJjNTE0YTVkNzRjYWVjZWMzZmM4MCJ9LCJuYW1lIjoibW9kZWwifV19",
+          "payloadType": "application/vnd.in-toto+json",
+          "signatures": [
+            {
+              "keyid": "yNvmy-bmFiUha7OxiENOh-6XbK1CCfs6JXW84d3gtVU",
+              "sig": "wqn/A9AcWhTOOtmPdhKJ+P7kWJGhhcFkQo4Nf1sF1mtovdZPZeQtcHwp0WEY5VaMw9vCxatF19t/FruP5uRiFg=="
+            },
+            {
+              "keyid": "vPVQVo0YZFul88Lw4GAjHLoQIy3uGZMhQAm4mCYGk8A",
+              "sig": "pOWGyYwyd62AJtslkykqhMNoIl8AgunJAmH2vxwV8kg1tVzUBxXQ52Ji1VhgTru9DSmZ1OsSdrCVbCKvMkvuZw=="
+            },
+            {
+              "keyid": "8N75ZwLXFRN9Z8xhrwWxzLv6ek5EAKbqooOode8Mptg",
+              "sig": "DmMjEosgU4xn1s2adrD/obaemoWManexgVjWLuSgwkgRAunPomHbZ1PJtDsz77tKrvN7I3JLojrboLWk3YnX1g=="
+            }
+          ]
+        }
+      ],
+      "run_manifests": [
+        {
+          "code_digest": "207a1b617fb098f50c97ca13616ed28d1eaa01419252bccb4473e6dc1d790230",
+          "data_manifest_digest": "d48fb8bfc6e841406176350165dd202c02c88ffdc7a2dba567ce7fadc0ca8b6d",
+          "hyperparameter_digest": "2734719d5423c760ad8949019505d9c481458edae76fe9757619bc587019f45a",
+          "hardware": "8 test accelerators, test data only",
+          "evaluation_harness_digest": "ecaed126acd3daf95bd9366043571c65a1325ae1ef70083b00e0cf476f4424a9"
+        },
+        {
+          "code_digest": "472db22c26a9fa6f66a35e1551352972f3a01f3fc0366582c5dbc1ffcb068912",
+          "data_manifest_digest": "d1cc83f7e469e1a4721c7c0f2139928e4861ec788dee5e63ecc0a5b6792771a8",
+          "hyperparameter_digest": "90a032d94de37cec5d1e5c96bd0477a5960547046691daeb2f53a53993e728f5",
+          "hardware": "8 test accelerators, test data only",
+          "evaluation_harness_digest": "ecaed126acd3daf95bd9366043571c65a1325ae1ef70083b00e0cf476f4424a9"
+        }
+      ]
+    },
+    "weights_signature": {
+      "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+      "verificationMaterial": {
+        "publicKey": {
+          "hint": "0d38db9dc2c11dfbad2cfbc71c858636b18f04a9c31e98c3905d04da2cd003d2"
+        },
+        "tlogEntries": []
+      },
+      "dsseEnvelope": {
+        "payload": "ewogICJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwKICAic3ViamVjdCI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAidGVzdC1tb2RlbCIsCiAgICAgICJkaWdlc3QiOiB7CiAgICAgICAgInNoYTI1NiI6ICJlZjlkNTg5ODRhZTY4YzQ1NTAxN2JjZTYzZTZkOTNjZWIyNzdjZGNkZTFlMGU3ZDI2ZTQwYzU2MTgyZWEwNjYzIgogICAgICB9CiAgICB9CiAgXSwKICAicHJlZGljYXRlVHlwZSI6ICJodHRwczovL21vZGVsX3NpZ25pbmcvc2lnbmF0dXJlL3YxLjAiLAogICJwcmVkaWNhdGUiOiB7CiAgICAicmVzb3VyY2VzIjogWwogICAgICB7CiAgICAgICAgIm5hbWUiOiAibW9kZWwuYmluIiwKICAgICAgICAiYWxnb3JpdGhtIjogInNoYTI1NiIsCiAgICAgICAgImRpZ2VzdCI6ICJjZDM2YjQ5ZDdiMmE4YjVlNGUxMzY2M2NiNTRjNWUxMzM4YzE3YjdkM2FmMWM1MDZmYjM4NDJiZDA4MjkxODIyIgogICAgICB9CiAgICBdLAogICAgInNlcmlhbGl6YXRpb24iOiB7CiAgICAgICJtZXRob2QiOiAiZmlsZXMiLAogICAgICAiaGFzaF90eXBlIjogInNoYTI1NiIsCiAgICAgICJhbGxvd19zeW1saW5rcyI6IGZhbHNlLAogICAgICAiaWdub3JlX3BhdGhzIjogWwogICAgICAgICIuZ2l0IgogICAgICBdCiAgICB9CiAgfQp9",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "",
+            "sig": "MEUCICcQzVSzQ1qDomu2kHkVmE3ZYJXh3vcZ/4Q81+FKzDc1AiEAuukd9ElymmQxYg+/R1hGidGG+VHl4hOqt9QJXqdbwrk="
+          }
+        ]
+      }
+    }
+  },
+  "evidence": {
+    "loaded_weights_root_digest_sha256": "dcfd7b73a1f13d8c10fdc0c6bccac117b4e5d5dd23ebc514a5d74caecec3fc80"
+  },
+  "now": 1793800000,
+  "expect": {
+    "status": "accepted",
+    "standing": "does_not_meet"
+  },
+  "output": {
+    "evidence": {
+      "capability_ai_rnd_score": 0.2,
+      "capability_cyber_score": 0.15,
+      "capability_replication_score": 0.1,
+      "evaluation_harness_digest_match": true,
+      "human_approvals_count": 2,
+      "lineage_chain_verified": false,
+      "lineage_parent_digest_match": true,
+      "loaded_weights_root_digest_sha256": "dcfd7b73a1f13d8c10fdc0c6bccac117b4e5d5dd23ebc514a5d74caecec3fc80",
+      "run_manifest_signed": true,
+      "weights_root_digest_sha256": "ef9d58984ae68c455017bce63e6d93ceb277cdcde1e0e7d26e40c56182ea0663",
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "lineage",
+          "type": "lineage-record",
+          "issuer": "https://operator.example",
+          "digest": "NvO3eN-75xRr2XNd9RQjw8SiD5bREbGCWVM_W4SWVMA"
+        },
+        {
+          "source": "weights_signature",
+          "type": "model-signing",
+          "issuer": "https://publisher.example",
+          "digest": "bbUZNlF1XyvHN1_wkv6ZCUN4Swe7mis0AzFC-BcDYhc"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "lineage",
+        "type": "lineage-record",
+        "issuer": "https://operator.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "NvO3eN-75xRr2XNd9RQjw8SiD5bREbGCWVM_W4SWVMA",
+        "fields": [
+          "capability_ai_rnd_score",
+          "capability_cyber_score",
+          "capability_replication_score",
+          "evaluation_harness_digest_match",
+          "human_approvals_count",
+          "lineage_chain_verified",
+          "lineage_parent_digest_match",
+          "loaded_weights_root_digest_sha256",
+          "run_manifest_signed"
+        ],
+        "unset": []
+      },
+      {
+        "source": "weights_signature",
+        "type": "model-signing",
+        "issuer": "https://publisher.example",
+        "status": "accepted",
+        "reason": null,
+        "digest": "bbUZNlF1XyvHN1_wkv6ZCUN4Swe7mis0AzFC-BcDYhc",
+        "fields": [
+          "weights_root_digest_sha256"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": [
+      "loaded_weights_root_digest_sha256"
+    ]
+  }
+}

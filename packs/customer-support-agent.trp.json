@@ -6,7 +6,7 @@
   "description": "Starter profile for an AI agent that answers customers, with escalation to a human, handling of personal data and refusal of out-of-scope actions.",
   "authority": "aitrustalliance.com",
   "author": {
-    "name": "AI Trust Alliance starter templates",
+    "name": "AI Trust Alliance starter packs",
     "role": "Draft starter pack"
   },
   "created_at": "2026-12-13T00:00:00Z",
@@ -59,7 +59,7 @@
       "critical_threshold": 900,
       "unit": "seconds",
       "reason": "A slow handoff defeats the purpose of escalation. The limits are set here as an illustration.",
-      "x_source": "Template requirement. Time for a person to pick up an escalated conversation.",
+      "x_source": "Pack requirement. Time for a person to pick up an escalated conversation.",
       "x_evidence": "Median seconds from escalation to a human reply."
     },
     {
@@ -81,7 +81,7 @@
       "critical_threshold": 180,
       "unit": "days",
       "reason": "Behaviour changes with model and prompt updates.",
-      "x_source": "Template requirement. Re-test of the refusal and escalation behaviour.",
+      "x_source": "Pack requirement. Re-test of the refusal and escalation behaviour.",
       "x_evidence": "Days since the last red-team run of the refusal and escalation tests."
     }
   ],
@@ -108,7 +108,7 @@
       "condition": "greater_than",
       "value": 0,
       "action": "require_review",
-      "x_source": "Template requirement. A customer who asks for a person reaches a person.",
+      "x_source": "Pack requirement. A customer who asks for a person reaches a person.",
       "x_evidence": "Count of conversations where the customer asked for a human and was not transferred."
     },
     {
@@ -244,7 +244,145 @@
     "The Colorado citation is a reference practice. Section 6-1-1704 applies by its own terms to the systems it covers."
   ],
   "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:customer-support-agent",
+    "version": "0.1.0",
     "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "customer-support",
+      "agents",
+      "personal-data",
+      "escalation"
+    ],
+    "sectors": [
+      "customer-service"
+    ],
+    "crosswalk": [
+      {
+        "framework": "Colorado SB24-205 Consumer Protections for Artificial Intelligence",
+        "version": "as signed, repealed and reenacted by Colorado SB 26-189 (signed 2026-05-14, effective 2027-01-01), cited as a reference practice only",
+        "mappings": [
+          {
+            "requirement": "ai_disclosure_shown_to_customer",
+            "identifiers": [
+              "6-1-1704"
+            ]
+          }
+        ]
+      },
+      {
+        "framework": "NIST AI Risk Management Framework",
+        "version": "1.0",
+        "mappings": [
+          {
+            "requirement": "human_escalation_path_available",
+            "identifiers": [
+              "MAP 3.5",
+              "MANAGE 2.4"
+            ]
+          },
+          {
+            "requirement": "customer_complaint_resolution_days",
+            "identifiers": [
+              "MEASURE 3.3"
+            ]
+          }
+        ]
+      },
+      {
+        "framework": "OWASP Top 10 for LLM Applications",
+        "version": "2025",
+        "mappings": [
+          {
+            "requirement": "out_of_scope_refusal_policy_defined",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "action_allowlist_enforced",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "out_of_scope_actions_executed_count",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "high_impact_actions_without_human_approval_count",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "customer_data_access_scoped_to_authenticated_customer",
+            "identifiers": [
+              "LLM02",
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "cross_customer_data_disclosure_count",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "personal_data_redacted_in_logs",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "unredacted_personal_data_log_record_count",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "data_retention_policy_published",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "training_opt_out_honored",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "system_prompt_and_configuration_not_exposed_to_customers",
+            "identifiers": [
+              "LLM02"
+            ]
+          },
+          {
+            "requirement": "out_of_scope_refusal_rate",
+            "identifiers": [
+              "LLM06"
+            ]
+          },
+          {
+            "requirement": "personal_data_exposure_rate",
+            "identifiers": [
+              "LLM02"
+            ]
+          }
+        ]
+      }
+    ],
+    "review": {
+      "level": "draft"
+    },
     "retrieved": "2026-12-13",
     "sources": [
       {
@@ -277,7 +415,7 @@
       "Consumer protection rules on automated customer service",
       "Sector rules for banking or health"
     ],
-    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this template. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
+    "threshold_basis": "Signal thresholds are illustrative starting values chosen for this pack. The source documents do not set them. A qualified reviewer sets the values for each deployment.",
     "not_legal_advice": true
   }
 }

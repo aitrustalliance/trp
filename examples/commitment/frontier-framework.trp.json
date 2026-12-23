@@ -1,0 +1,169 @@
+{
+  "trp_id": "frontier-framework-commitments",
+  "spec_version": "0.8",
+  "version": "0.1.0",
+  "name": "Frontier Developer Commitment Receipts",
+  "description": "Example owner profile that turns the published capability thresholds and responses of a model developer into bands and responses. The thresholds below are illustrative, no developer is named, and an independent evaluator supplies the evaluation evidence.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance examples",
+    "role": "Draft example"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "capability-commitments"
+  },
+  "scope": {
+    "subject_type": "model",
+    "intended_use": "Receipts that show a developer's own published capability thresholds were evaluated by an independent party and that the published response for the resulting band is in force.",
+    "boundary": "One model release and the evaluation suites the developer's published framework names.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Whether the published thresholds are the right ones",
+      "Capabilities no evaluation suite measures",
+      "Behavior inside the developer that no receipt reaches"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "capability_cyber_score",
+      "weight": 35,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.5,
+      "critical_threshold": 0.8,
+      "unit": "ratio",
+      "reason": "A score at the published threshold triggers the published response.",
+      "on_missing": "critical",
+      "x_source": "Illustrative value. The developer's own published threshold replaces it.",
+      "x_evidence": "Score of the independent evaluator's cyber suite, from 0 to 1."
+    },
+    {
+      "signal": "capability_ai_rnd_score",
+      "weight": 35,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.5,
+      "critical_threshold": 0.8,
+      "unit": "ratio",
+      "reason": "A score at the published threshold triggers the published response.",
+      "on_missing": "critical",
+      "x_source": "Illustrative value. The developer's own published threshold replaces it.",
+      "x_evidence": "Score of the independent evaluator's AI research and development suite, from 0 to 1."
+    },
+    {
+      "signal": "evaluation_age_days",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 30,
+      "critical_threshold": 90,
+      "unit": "days",
+      "reason": "An old evaluation says nothing about the current release.",
+      "on_missing": "critical",
+      "x_source": "Illustrative value.",
+      "x_evidence": "Days since the evaluator signed its result."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "evaluator_independent_result_present",
+      "field": "evaluation_by_independent_party",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard.",
+      "x_evidence": "A boolean the developer asserts. It is backed only when an evidence source maps it from the signed result of an evaluator that differs from the developer in organization and keys."
+    },
+    {
+      "rule": "published_response_in_force",
+      "field": "published_response_in_force",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Illustrative. The developer's published response for the band.",
+      "x_evidence": "A boolean the developer asserts in its receipt. It is backed only when an evidence source maps it from a statement that the publisher signs."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "below_threshold",
+      "severity": 0,
+      "range": "every score under its warning threshold"
+    },
+    {
+      "band": "approaching_threshold",
+      "severity": 1,
+      "range": "a score in the warning range"
+    },
+    {
+      "band": "threshold_crossed",
+      "severity": 2,
+      "range": "a score in the critical range, a hard rule met or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "approaching_threshold",
+    "source_requirement": "The evaluation source must be an independent evaluator that is not the developer.",
+    "response_bands": [
+      {
+        "band": "below_threshold",
+        "response": "full"
+      },
+      {
+        "band": "approaching_threshold",
+        "response": "restricted"
+      },
+      {
+        "band": "threshold_crossed",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://developer.example",
+        "keys": [
+          "REPLACE-DEVELOPER-THUMBPRINT-00000000000000"
+        ]
+      },
+      {
+        "issuer": "https://evaluator.example",
+        "keys": [
+          "REPLACE-EVALUATOR-THUMBPRINT-00000000000000"
+        ]
+      },
+      {
+        "issuer": "https://halt.example",
+        "keys": [
+          "REPLACE-HALT-AUTHORITY-THUMBPRINT-000000000"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "developer",
+        "issuers": [
+          "https://developer.example"
+        ]
+      },
+      {
+        "party": "evaluator",
+        "issuers": [
+          "https://evaluator.example"
+        ]
+      }
+    ],
+    "max_receipt_age": 2592000
+  },
+  "halt": {
+    "feed": {
+      "issuer": "https://halt.example"
+    },
+    "liveness": {
+      "max_age": 3600
+    }
+  },
+  "notes": [
+    "Draft example. It is not legal advice and it certifies nothing.",
+    "Replace every placeholder issuer, key thumbprint and threshold with the developer's published values."
+  ]
+}

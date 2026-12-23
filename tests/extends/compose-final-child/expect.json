@@ -1,0 +1,4 @@
+{
+  "description": "A child may not replace an entry its base marks final, even with a definition that cannot be compared.",
+  "error": "cmp-final-child@1.0.0 replaces hard rule pii-leak, which base cmp-final-base@1.0.0 marks final"
+}

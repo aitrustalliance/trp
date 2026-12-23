@@ -1,0 +1,30 @@
+{
+  "trp_id": "pin-array-mismatch",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for the digest pin on an extends reference."
+  },
+  "scored_signals": [
+    {
+      "signal": "gamma",
+      "weight": 1,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 1,
+      "critical_threshold": 2
+    }
+  ],
+  "extends": [
+    {
+      "trp_id": "ext-base",
+      "version": "1.0.0",
+      "digest": "sha256:4f02b81c78f3e3527d4af1349ad90a30858410bebe6c585eb8bf83a2b12d8dfa"
+    },
+    {
+      "trp_id": "ext-base-two",
+      "version": "1.0.0",
+      "digest": "sha256:4f02b81c78f3e3527d4af1349ad90a30858410bebe6c585eb8bf83a2b12d8dfa"
+    }
+  ]
+}

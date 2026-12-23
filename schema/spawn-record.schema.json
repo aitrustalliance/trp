@@ -1,0 +1,426 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/spawn-record.schema.json",
+  "title": "Spawn record and acquisition record statements",
+  "description": "The in-toto Statement v1 that a spawn-graph source reads from a DSSE envelope after it checks the signature. A spawn record has the predicate type https://aitrustalliance.com/predicates/spawn/v1 and an acquisition record has https://aitrustalliance.com/predicates/acquisition/v1. Section 17.4 of the specification is normative and adds the rules this schema cannot state, which are the signature, one root record per bundle, unique child identifiers, the tree, the depth computed from the tree and the budget sums.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/spawnStatement"
+    },
+    {
+      "$ref": "#/$defs/acquisitionStatement"
+    }
+  ],
+  "$defs": {
+    "spawnStatement": {
+      "title": "Spawn record",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_type",
+        "subject",
+        "predicateType",
+        "predicate"
+      ],
+      "properties": {
+        "_type": {
+          "const": "https://in-toto.io/Statement/v1"
+        },
+        "subject": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "digest"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The instance identifier. The digest is the SHA-256 of its UTF-8 bytes in lowercase hexadecimal."
+              },
+              "digest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "predicateType": {
+          "const": "https://aitrustalliance.com/predicates/spawn/v1"
+        },
+        "predicate": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "parentInstanceId",
+                "childInstanceId",
+                "rootAuthorizationId",
+                "depth",
+                "budget",
+                "permitId",
+                "time",
+                "limits",
+                "permits",
+                "sequence"
+              ],
+              "properties": {
+                "childInstanceId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rootAuthorizationId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "depth": {
+                  "const": 0
+                },
+                "budget": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "compute",
+                    "money",
+                    "credentials"
+                  ],
+                  "properties": {
+                    "compute": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "unit",
+                        "amount"
+                      ],
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "money": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "unit",
+                        "amount"
+                      ],
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "credentials": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "unit",
+                        "amount"
+                      ],
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    }
+                  }
+                },
+                "permitId": {
+                  "type": "null"
+                },
+                "time": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "parentInstanceId": {
+                  "type": "null"
+                },
+                "limits": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "maxDepth",
+                    "maxInstances"
+                  ],
+                  "properties": {
+                    "maxDepth": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "maxInstances": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  }
+                },
+                "permits": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "sequence": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "The sequence number of the bundle, which only grows. A relying party that sets min_sequence on the source refuses a bundle below it, so an older bundle cannot replace a newer one."
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "parentInstanceId",
+                "childInstanceId",
+                "rootAuthorizationId",
+                "depth",
+                "budget",
+                "permitId",
+                "time"
+              ],
+              "properties": {
+                "childInstanceId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rootAuthorizationId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "depth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "budget": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "compute",
+                    "money",
+                    "credentials"
+                  ],
+                  "properties": {
+                    "compute": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "unit",
+                        "amount"
+                      ],
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "money": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "unit",
+                        "amount"
+                      ],
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    },
+                    "credentials": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "unit",
+                        "amount"
+                      ],
+                      "properties": {
+                        "unit": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      }
+                    }
+                  }
+                },
+                "permitId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "minLength": 1
+                },
+                "time": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "parentInstanceId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "acquisitionStatement": {
+      "title": "Acquisition record",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_type",
+        "subject",
+        "predicateType",
+        "predicate"
+      ],
+      "properties": {
+        "_type": {
+          "const": "https://in-toto.io/Statement/v1"
+        },
+        "subject": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "digest"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The instance identifier. The digest is the SHA-256 of its UTF-8 bytes in lowercase hexadecimal."
+              },
+              "digest": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "predicateType": {
+          "const": "https://aitrustalliance.com/predicates/acquisition/v1"
+        },
+        "predicate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instanceId",
+            "rootAuthorizationId",
+            "resourceKind",
+            "amount",
+            "unit",
+            "permitId",
+            "time"
+          ],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rootAuthorizationId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "resourceKind": {
+              "enum": [
+                "compute",
+                "money",
+                "credentials"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "permitId": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "time": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    }
+  }
+}

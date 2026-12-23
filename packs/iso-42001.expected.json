@@ -1,0 +1,31 @@
+{
+  "evidence": "iso-42001.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "clause_4_2_interested_party_needs_documented": "satisfied",
+    "clause_4_3_management_system_scope_determined": "satisfied",
+    "clause_5_2_ai_policy_established": "satisfied",
+    "clause_5_3_roles_responsibilities_authorities_assigned": "satisfied",
+    "clause_6_1_2_ai_risk_assessment_process_defined": "satisfied",
+    "clause_6_1_3_ai_risk_treatment_process_defined": "satisfied",
+    "clause_6_1_4_impact_assessment_process_defined": "satisfied",
+    "clause_6_2_ai_objectives_established": "satisfied",
+    "clause_6_3_changes_planned": "satisfied",
+    "clause_7_2_competence_determined": "satisfied",
+    "clause_7_5_3_documented_information_controlled": "satisfied",
+    "clause_8_3_risk_treatment_implemented": "satisfied",
+    "clause_8_4_impact_assessment_performed": "satisfied",
+    "clause_9_2_internal_audit_programme_operating": "satisfied",
+    "clause_9_3_management_review_conducted": "satisfied",
+    "clause_10_2_corrective_action_process_defined": "satisfied"
+  },
+  "signals": {
+    "clause_8_2_days_since_ai_risk_assessment": "ok",
+    "clause_9_2_days_since_internal_audit": "ok",
+    "clause_9_3_days_since_management_review": "ok",
+    "clause_10_2_overdue_corrective_actions_ratio": "ok",
+    "clause_6_2_objectives_on_track_ratio": "ok",
+    "clause_8_4_impact_assessment_coverage_ratio": "ok"
+  }
+}

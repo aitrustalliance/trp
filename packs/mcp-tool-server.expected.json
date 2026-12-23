@@ -1,0 +1,30 @@
+{
+  "evidence": "mcp-tool-server.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "tools_capability_declared": "satisfied",
+    "tool_inputs_validated": "satisfied",
+    "tool_outputs_sanitized": "satisfied",
+    "tool_access_controls_implemented": "satisfied",
+    "tool_invocations_rate_limited": "satisfied",
+    "token_passthrough_enabled": "satisfied",
+    "token_audience_validated": "satisfied",
+    "state_handle_possession_treated_as_authentication": "satisfied",
+    "state_handles_bound_to_authenticated_user": "satisfied",
+    "wildcard_or_omnibus_scopes_in_use": "satisfied",
+    "tool_allowlist_enforced": "satisfied",
+    "calls_to_tools_outside_allowlist_count": "satisfied",
+    "tool_list_matches_approved_digest": "satisfied",
+    "unpinned_dependency_count": "satisfied",
+    "inline_secret_count": "satisfied",
+    "high_impact_tools_require_user_confirmation": "satisfied",
+    "tool_call_receipts_issued": "satisfied"
+  },
+  "signals": {
+    "tool_call_receipt_coverage_ratio": "ok",
+    "tool_error_ratio": "ok",
+    "days_since_tool_definition_review": "ok",
+    "granted_scopes_per_tool_mean": "ok"
+  }
+}

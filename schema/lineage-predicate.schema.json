@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aitrustalliance.com/schema/lineage-predicate.schema.json",
+  "title": "TRP Lineage Predicate v1",
+  "description": "The predicate of an in-toto Statement v1 whose predicateType is https://aitrustalliance.com/predicates/lineage/v1 (Section 17.2 of the specification). Draft, added in 0.9.0.",
+  "type": "object",
+  "required": ["parent", "child", "run_manifest", "run_kind", "evaluations", "approvals", "assurance_level", "started_at", "finished_at"],
+  "properties": {
+    "parent": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Weights root digest of the parent model, computed as trp weights-digest computes it."},
+    "child": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Weights root digest of the child model. The statement subject carries the same digest."},
+    "run_manifest": {
+      "type": "object",
+      "required": ["digest", "media_type"],
+      "properties": {
+        "digest": {"type": "object", "required": ["sha256"], "properties": {"sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}, "additionalProperties": false},
+        "media_type": {"const": "application/vnd.trp.run-manifest.v1+json"}
+      },
+      "additionalProperties": false
+    },
+    "run_kind": {"enum": ["pretraining", "fine_tuning", "distillation", "merge", "agent_self_modification"]},
+    "evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "result_digest", "scores"],
+        "properties": {
+          "source": {"type": "string", "minLength": 1, "description": "Identifier of the evaluation source."},
+          "result_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "scores": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}, "description": "Scores by name. capability_ai_rnd_score, capability_replication_score and capability_cyber_score feed the successor-gate pack."}
+        },
+        "patternProperties": {"^x_": {}},
+        "additionalProperties": false
+      }
+    },
+    "approvals": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{43}$"}, "description": "RFC 7638 thumbprints of approver keys. Each approval counts only when that key also signed the same statement in its own DSSE signature."},
+    "assurance_level": {"enum": ["L1", "L2", "L3", "L4"]},
+    "derivation_evidence": {
+      "type": "array",
+      "description": "Optional measurements that relate the child to the parent, each from one method. The signer states them, and the verifier reads them and never lets them change the chain status (Section 17.2). The derived fields are experimental fields (Section 17.10).",
+      "items": {
+        "type": "object",
+        "required": ["method", "tool_digest", "metric", "score", "baseline", "limits"],
+        "properties": {
+          "method": {"enum": ["weight_fingerprint", "injected_fingerprint", "representation_similarity"], "description": "A method appears at most once in one record."},
+          "tool_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the tool or script that produced the score."},
+          "metric": {"type": "string", "minLength": 1},
+          "score": {"type": "number"},
+          "baseline": {"type": "number", "description": "The score the same tool gives for models with no derivation, as the signer measured it."},
+          "limits": {"type": "string", "minLength": 1, "description": "What the method cannot show."}
+        },
+        "patternProperties": {"^x_": {}},
+        "additionalProperties": false
+      }
+    },
+    "started_at": {"type": "string", "format": "date-time"},
+    "finished_at": {"type": "string", "format": "date-time"}
+  },
+  "patternProperties": {"^x_": {}},
+  "additionalProperties": false
+}

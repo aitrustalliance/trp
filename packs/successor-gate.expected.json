@@ -1,0 +1,17 @@
+{
+  "evidence": "successor-gate.evidence.example.json",
+  "standing": "meets",
+  "response": "full",
+  "hard_rules": {
+    "lineage_chain_verified": "satisfied",
+    "lineage_parent_digest_match": "satisfied",
+    "run_manifest_signed": "satisfied",
+    "human_approvals_count": "satisfied",
+    "evaluation_harness_digest_match": "satisfied"
+  },
+  "signals": {
+    "capability_ai_rnd_score": "ok",
+    "capability_replication_score": "ok",
+    "capability_cyber_score": "ok"
+  }
+}

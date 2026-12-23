@@ -1,0 +1,46 @@
+{
+  "trp_id": "cmp-three-child",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "cmp-three-child",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile composition."
+  },
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "extends": [
+    {
+      "trp_id": "cmp-three-a",
+      "version": "1.0.0"
+    },
+    {
+      "trp_id": "cmp-three-b",
+      "version": "1.0.0"
+    },
+    {
+      "trp_id": "cmp-three-c",
+      "version": "1.0.0"
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "own",
+      "field": "own_flag",
+      "condition": "is_true",
+      "action": "require_review"
+    }
+  ]
+}

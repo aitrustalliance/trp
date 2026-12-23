@@ -174,7 +174,7 @@ def emit_checks():
         check("--jwks with no window writes the key set as before", plain == vtr.Key.load(new).jwks())
         profile, evidence = ROOT / "examples/manufacturing-safety/trp.json", ROOT / "vtr/vectors/evidence/healthy.json"
         kid = vtr.Key.load(old).jwk()["kid"]
-        status = run(emit + ["--key-status", "--key", str(new), "--iss", "https://e.example", "--revoke", f"{kid},1790000100,superseded", "--iat", "1790000200"])
+        status = run(emit + ["--key-status", "--key", str(new), "--iss", "https://e.example", f"--revoke={kid},1790000100,superseded", "--iat", "1790000200"])
         check("--key-status prints a signed list", status.returncode == 0 and status.stdout.count(".") == 2, status.stderr)
         (tmp / "jwks.json").write_text(json.dumps(jwks))
         (tmp / "status.jwt").write_text(status.stdout)

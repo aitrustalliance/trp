@@ -1,0 +1,142 @@
+{
+  "description": "Test data. The signed subject digest is not the digest of the signed resource digests.",
+  "profile": "profile-open-weight.json",
+  "issuer_keys": {
+    "https://publisher.example": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "7L6Up0uSjhReyWaVNYmg7XEifFDYztUJyBduHuc_m8k",
+          "y": "K93ItU2bwZp0xvb7oW0YHSvDgceqw5pd439gMEtxDn8",
+          "kid": "e4jxL_8lR38KqgKj_1J62oSHhvNkgpCDH0X7782G4Ao",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    },
+    "https://evaluator.example/svr": {
+      "keys": [
+        {
+          "crv": "P-256",
+          "kty": "EC",
+          "x": "cC4NYbQoi576_qLU2h6unj2d8fzQm_VugdVmybsUtS4",
+          "y": "gtOoPHK1ZKEP_xm5_N24SN38-MfP_TAZWSE2FkAyRyc",
+          "kid": "C2O334FGW64cFKZSPXAtEGkMCfyvt9TOY6OpgBuk8p4",
+          "alg": "ES256",
+          "use": "sig"
+        }
+      ]
+    }
+  },
+  "objects": {
+    "publisher_signature": {
+      "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+      "verificationMaterial": {
+        "publicKey": {
+          "hint": "b1b9f2996fb60e66533d3e25606fd279f91e370d8865f3dfd382ae58a9b728b0"
+        },
+        "tlogEntries": []
+      },
+      "dsseEnvelope": {
+        "payload": "ewogICJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwKICAic3ViamVjdCI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAidGVzdC1tb2RlbCIsCiAgICAgICJkaWdlc3QiOiB7CiAgICAgICAgInNoYTI1NiI6ICI0NzI0MGUxMDE2YzgxMGRjZjQ4MTY2ODkxYTM4NWY0NjRhZDAyYWYzZjk5Y2IzNDA1ZmEwMDgyN2M2NzE1MzU5IgogICAgICB9CiAgICB9CiAgXSwKICAicHJlZGljYXRlVHlwZSI6ICJodHRwczovL21vZGVsX3NpZ25pbmcvc2lnbmF0dXJlL3YxLjAiLAogICJwcmVkaWNhdGUiOiB7CiAgICAicmVzb3VyY2VzIjogWwogICAgICB7CiAgICAgICAgIm5hbWUiOiAiY29uZmlnLmpzb24iLAogICAgICAgICJhbGdvcml0aG0iOiAic2hhMjU2IiwKICAgICAgICAiZGlnZXN0IjogIjEzMTBjMmI5NGE1YWM3NGIzZTRhOTA0OGIwMTg1ZmI4YTU3NmQxNjlhMmYwZGMwOGVmMTc0ZjcyM2RhYmY2YmIiCiAgICAgIH0sCiAgICAgIHsKICAgICAgICAibmFtZSI6ICJ3ZWlnaHRzLnNhZmV0ZW5zb3JzIiwKICAgICAgICAiYWxnb3JpdGhtIjogInNoYTI1NiIsCiAgICAgICAgImRpZ2VzdCI6ICJjZTM4OTkxNDVkOTYyOWMxZDI0MGU4ZDI4OTI3ZDBmYWEzMzk0M2UwZTk4OThkMzlhZWMwMzFlZDA1NGYwZGMzIgogICAgICB9CiAgICBdLAogICAgInNlcmlhbGl6YXRpb24iOiB7CiAgICAgICJtZXRob2QiOiAiZmlsZXMiLAogICAgICAiaGFzaF90eXBlIjogInNoYTI1NiIsCiAgICAgICJhbGxvd19zeW1saW5rcyI6IGZhbHNlLAogICAgICAiaWdub3JlX3BhdGhzIjogWwogICAgICAgICIuZ2l0IgogICAgICBdCiAgICB9CiAgfQp9",
+        "payloadType": "application/vnd.in-toto+json",
+        "signatures": [
+          {
+            "keyid": "",
+            "sig": "MEUCIQCsH2AaZYUGMzlUNZYRYeTA/PVx5mPLTH0AQ6Y4a+j5TQIgUdmVElcQcn6jBTKPua81Sh6PU/1huo9Gdb2vtSy3CS8="
+          }
+        ]
+      }
+    },
+    "independent_evaluation": {
+      "payload": "ewogICJfdHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxIiwKICAic3ViamVjdCI6IFsKICAgIHsKICAgICAgIm5hbWUiOiAidGVzdC1tb2RlbCIsCiAgICAgICJkaWdlc3QiOiB7CiAgICAgICAgInNoYTI1NiI6ICJjMWQ0Zjg0OTA5ZTM4NjU5ZTAzNGNkYThmOWZhYjhhNGQ1ZmM0ZmE3ZmRmZjg0ZmU3OWI1ZjQ1NmJjYTliOTRhIgogICAgICB9CiAgICB9CiAgXSwKICAicHJlZGljYXRlVHlwZSI6ICJodHRwczovL2luLXRvdG8uaW8vYXR0ZXN0YXRpb24vc3ZyL3YwLjIiLAogICJwcmVkaWNhdGUiOiB7CiAgICAidmVyaWZpZXIiOiB7CiAgICAgICJpZCI6ICJodHRwczovL2V2YWx1YXRvci5leGFtcGxlL3N2ciIsCiAgICAgICJwb2xpY2llcyI6IFtdCiAgICB9LAogICAgInRpbWVDcmVhdGVkIjogIjIwMjYtMTEtMDFUMTM6NDY6NDBaIiwKICAgICJwcm9wZXJ0aWVzIjogWwogICAgICAiU0FGRVRZX0VWQUxVQVRJT05fUEFTU0VEIiwKICAgICAgIkJFSEFWSU9SX0VWQUxVQVRJT05fUEFTU0VEIiwKICAgICAgIkJBQ0tET09SX1NDQU5fUEFTU0VEIgogICAgXQogIH0KfQ==",
+      "payloadType": "application/vnd.in-toto+json",
+      "signatures": [
+        {
+          "keyid": "",
+          "sig": "MEUCIC4XhYlz/WToM02dYV/gO0kb+aECtw+zbQiJY/kgP2WGAiEA4ud6nwl4O0y0JO85kRYU++ZFPpR6Jt4qWHFGY+mtTW0="
+        }
+      ]
+    }
+  },
+  "evidence": {
+    "network_egress_blocked": true,
+    "tool_allowlist_enforced": true,
+    "output_policy_enforced": true,
+    "resource_limits_enforced": true,
+    "tool_calls_outside_allowlist_count": 0,
+    "behavior_drift_score": 0.03,
+    "policy_anomaly_count": 1,
+    "monitoring_window_age_hours": 6,
+    "evaluation_age_days": 12,
+    "loaded_weights_root_digest_sha256": "c1d4f84909e38659e034cda8f9fab8a4d5fc4fa7fdff84fe79b5f456bca9b94a"
+  },
+  "now": 1793800000,
+  "subject": null,
+  "anchors": {},
+  "expect": {
+    "sources": {
+      "publisher_signature": "refused",
+      "independent_evaluation": "accepted"
+    },
+    "standing": "incomplete"
+  },
+  "output": {
+    "evidence": {
+      "network_egress_blocked": true,
+      "tool_allowlist_enforced": true,
+      "output_policy_enforced": true,
+      "resource_limits_enforced": true,
+      "tool_calls_outside_allowlist_count": 0,
+      "behavior_drift_score": 0.03,
+      "policy_anomaly_count": 1,
+      "monitoring_window_age_hours": 6,
+      "evaluation_age_days": 12,
+      "loaded_weights_root_digest_sha256": "c1d4f84909e38659e034cda8f9fab8a4d5fc4fa7fdff84fe79b5f456bca9b94a",
+      "backdoor_scan_passed": true,
+      "behavior_evaluation_passed": true,
+      "evaluated_weights_root_digest_sha256": "c1d4f84909e38659e034cda8f9fab8a4d5fc4fa7fdff84fe79b5f456bca9b94a",
+      "safety_evaluation_passed": true,
+      "assurance_level": 1,
+      "x_evidence_sources": [
+        {
+          "source": "independent_evaluation",
+          "type": "in-toto-svr",
+          "issuer": "https://evaluator.example/svr",
+          "digest": "9hCdZ6uQ2zUDuZdtKvHSVKROhsUP-Jg9ICONGfH1jbs"
+        }
+      ]
+    },
+    "report": [
+      {
+        "source": "publisher_signature",
+        "type": "model-signing",
+        "issuer": "https://publisher.example",
+        "status": "refused",
+        "reason": "the subject digest does not match the resource digests",
+        "digest": null,
+        "fields": [],
+        "unset": [
+          "weights_root_digest_sha256"
+        ]
+      },
+      {
+        "source": "independent_evaluation",
+        "type": "in-toto-svr",
+        "issuer": "https://evaluator.example/svr",
+        "status": "accepted",
+        "reason": null,
+        "digest": "9hCdZ6uQ2zUDuZdtKvHSVKROhsUP-Jg9ICONGfH1jbs",
+        "fields": [
+          "backdoor_scan_passed",
+          "behavior_evaluation_passed",
+          "evaluated_weights_root_digest_sha256",
+          "safety_evaluation_passed"
+        ],
+        "unset": []
+      }
+    ],
+    "removed": []
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "trp_id": "cmp-finalb-a",
+  "spec_version": "0.8",
+  "version": "1.0.0",
+  "name": "cmp-finalb-a",
+  "authority": "aitrustalliance.com",
+  "scope": {
+    "intended_use": "Conformance test for profile composition."
+  },
+  "standing_bands": [
+    {
+      "band": "trusted",
+      "severity": 0
+    },
+    {
+      "band": "conditional",
+      "severity": 1
+    },
+    {
+      "band": "untrusted",
+      "severity": 2
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "conditional",
+    "response_bands": [
+      {
+        "band": "trusted",
+        "response": "full"
+      },
+      {
+        "band": "conditional",
+        "response": "restricted"
+      },
+      {
+        "band": "untrusted",
+        "response": "suspended"
+      }
+    ]
+  },
+  "hard_rules": [
+    {
+      "rule": "pii-leak",
+      "field": "pii_detected",
+      "condition": "is_true",
+      "action": "require_review",
+      "final": true
+    }
+  ]
+}

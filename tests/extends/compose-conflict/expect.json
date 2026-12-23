@@ -1,0 +1,4 @@
+{
+  "description": "Two bases give one rule definitions that neither includes. A profile that declares no resolving rule is refused.",
+  "error": "bases cmp-region-a@1.0.0 and cmp-region-b@1.0.0 define hard rule region differently, and cmp-region-child@1.0.0 must declare it at least as strict as each"
+}

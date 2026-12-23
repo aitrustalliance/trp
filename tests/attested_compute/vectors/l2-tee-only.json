@@ -1,0 +1,39 @@
+{
+  "description": "Test data, self-generated, no hardware. A CPU token whose measurements match the reference values, with no GPU token.",
+  "objects": {
+    "cpu_tee_attestation": {
+      "kind": "text",
+      "value": "eyJhbGciOiJFUzI1NiIsImtpZCI6Ik9MZEZ2UnRSQVozaDA1T0dxekkyM3NyRmkyU0RHdXFYQzhBeGVkUDV5OHMiLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQtc2luY2UtYm9vdCIsImVhdF9ub25jZSI6IjQxYjBkMDE1YTVhYjYxZmNkNjgyMTI0N2M2N2M3NmU5ZjRjYmQzYmY1OTVkODEzY2Y5OWNkZGE3YWQ5N2I4OWMiLCJleHAiOjE3OTczMDM1NDAsImlhdCI6MTc5NzI5OTk0MCwiaXNzIjoiaHR0cHM6Ly90ZWUtdmVyaWZpZXIuZXhhbXBsZSIsIm5iZiI6MTc5NzI5OTgyMCwidHJwX21lYXN1cmVtZW50cyI6eyJrZXJuZWxfY21kbGluZV9kaWdlc3QiOiI4YzIyOWFjZDhiYmNiZTNjNjY1MTk5NzMyZWNhODgzMjRlMzM0N2U3MGU0MjJiY2RhMzYyNjMwODEzNGNmMThkMDFiMzIzYzQzNDZiOTQxZjUyNmZkZjhiYmFmMThmMTkiLCJsYXVuY2hfZGlnZXN0IjoiOTdkYWNmYmUwMTU5YTgxN2ZiODczNjg4ZjBkNDM4NTljMzNhN2NlZWQxMDRhZTYwODA1NjA1ZjA1Yjk0ZjZhMDEwMDY5NWJhMTMwZjYzYTY5YmZhNWU4Mjg4Mzg0Y2U2In19.-ixTEL8CaofkyHnLQKnmO6wQVyK2dUDY5tl4T3E4zwNL9UW-i_cIuEV5Y5rSrYuro22kCA4NIngpVQgdtpQgaQ"
+    }
+  },
+  "nonce": "41b0d015a5ab61fcd6821247c67c76e9f4cbd3bf595d813cf99cdda7ad97b89c",
+  "now": 1797300000,
+  "expect": {
+    "evidence": {
+      "assurance_level": 2,
+      "cpu_tee_attestation_verified": true,
+      "x_evidence_sources": [
+        {
+          "source": "cpu_tee_attestation",
+          "type": "tee-attestation",
+          "issuer": "https://tee-verifier.example",
+          "digest": "5FXl5sJDyN2VK7q1K6fega4FuQ9cwU8l_6jM50eaec4"
+        }
+      ]
+    },
+    "removed": [],
+    "standing": "does_not_meet",
+    "report": [
+      {
+        "source": "gpu_attestation",
+        "status": "absent",
+        "reason": "no object was supplied for this source"
+      },
+      {
+        "source": "cpu_tee_attestation",
+        "status": "accepted",
+        "reason": null
+      }
+    ]
+  }
+}

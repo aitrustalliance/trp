@@ -1,0 +1,4 @@
+{
+  "description": "A child that moves a warning threshold away from the unsafe direction weakens the signal.",
+  "error": "cmp-weak-child@1.0.0 weakens scored signal latency_ms of base cmp-weak-base@1.0.0 in warning_threshold"
+}

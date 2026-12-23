@@ -1,0 +1,4 @@
+{
+  "description": "A later base that is stricter than an earlier final entry cannot replace it, so the profile is refused.",
+  "error": "hard rule pii-leak from base cmp-finalb-a@1.0.0 is final and base cmp-finalb-b@1.0.0 gives it a different definition"
+}

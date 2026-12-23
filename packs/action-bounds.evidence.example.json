@@ -1,0 +1,8 @@
+{
+  "action_schema_violations_count": 0,
+  "action_out_of_range_count": 0,
+  "high_impact_actions_without_approval_count": 0,
+  "actions_without_required_approval_count": 0,
+  "action_rate_exceeded_count": 0,
+  "plan_execution_mismatch_rate": 0
+}

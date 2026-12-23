@@ -1,0 +1,241 @@
+{
+  "trp_id": "attested-compute",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Attested Compute",
+  "description": "Starter profile for a workload whose operator supplies hardware attestation evidence. It accepts a GPU attestation result and a CPU trusted execution environment token as evidence, requires both to carry the nonce the relying party issued, and sets a minimum assurance level from 1 to 4.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "attested-compute"
+  },
+  "scope": {
+    "subject_type": "service",
+    "intended_use": "Evidence that an attested CPU environment and attested GPUs answered one nonce for a named workload, so a claim about the hardware and software state does not rest on the operator's word alone. L3 does not prove that the CPU environment and the GPUs are in one machine.",
+    "boundary": "One workload and the attested hardware and software that answered the nonce during the period the attestation covers.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "How much compute the workload used, which attestation does not prove",
+      "Whether the code that ran is free of defects or hidden behavior",
+      "Hardware that no attestation service or verifier supports",
+      "Level 4, hardware metered usage, for which no verifier exists in this version"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "assurance_level",
+      "weight": 100,
+      "direction": "lower_is_unsafe",
+      "warning_threshold": 2,
+      "critical_threshold": 1,
+      "unit": "level",
+      "reason": "A lower level means fewer parts of the claim rest on hardware and more rest on the operator.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Assurance levels L1 to L4 of Section 17.1 of the specification.",
+      "x_evidence": "A number from 1 to 3 that the verifier computes from the sources that passed every check. A value the evidence provider writes is removed."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "gpu_attestation_required",
+      "field": "gpu_attestation_verified",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. GPU attestation result of NVIDIA nvtrust, claims confirmed in guest_tools/attestation_sdk.",
+      "x_evidence": "True when an evidence source of type gpu-attestation passed every check. A missing value makes the rule inconclusive and the assessment incomplete."
+    },
+    {
+      "rule": "cpu_tee_attestation_required",
+      "field": "cpu_tee_attestation_verified",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Entity Attestation Token of RFC 9711 from a CPU trusted execution environment.",
+      "x_evidence": "True when an evidence source of type tee-attestation passed every check, including the measurements against the reference values the profile lists."
+    },
+    {
+      "rule": "nonce_bound_across_tee_and_gpu",
+      "field": "nonce_bound_across_tee_and_gpu",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. One nonce that the relying party issues binds the CPU token and the GPU token to one challenge.",
+      "x_evidence": "True when both tokens passed every check and carry the nonce of the relying party. False when both objects were supplied and one of them failed."
+    },
+    {
+      "rule": "confidential_compute_mode_required",
+      "field": "confidential_compute_mode_on",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Confidential computing mode of the GPU.",
+      "x_evidence": "True when the GPU token states the mode for every GPU, through the claim the source entry names in x_cc_mode_claim. NVIDIA documents no such claim in the files that were read, so a profile that does not name one leaves this rule inconclusive."
+    },
+    {
+      "rule": "assurance_level_minimum",
+      "field": "assurance_level",
+      "condition": "less_than",
+      "value": 3,
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Minimum assurance level, Section 17.1 of the specification.",
+      "x_evidence": "The level the verifier computed. The owner changes the value to the minimum a workload needs. Level 4 has no verifier in this version."
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "meets",
+    "source_requirement": "Advice for the owner. The relying party issues one nonce for each attestation request and passes it to the verifier as the nonce input. The attestation service and the CPU token issuer must differ from the workload operator in organization and in keys.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ]
+  },
+  "evidence_sources": [
+    {
+      "source": "gpu_attestation",
+      "type": "gpu-attestation",
+      "issuer": "https://nras.attestation.nvidia.com",
+      "keys": [
+        "REPLACE-GPU-ATTESTER-THUMBPRINT-00000000000"
+      ],
+      "fields": {
+        "gpu_attestation_verified": "/gpu_attestation_verified",
+        "confidential_compute_mode_on": "/confidential_compute_mode_on"
+      },
+      "max_age": 600,
+      "x_assurance_level": 3
+    },
+    {
+      "source": "cpu_tee_attestation",
+      "type": "tee-attestation",
+      "issuer": "https://tee-verifier.example",
+      "keys": [
+        "REPLACE-TEE-ATTESTER-THUMBPRINT-00000000000"
+      ],
+      "fields": {
+        "cpu_tee_attestation_verified": "/cpu_tee_attestation_verified",
+        "nonce_bound_across_tee_and_gpu": "/derived/nonce_bound_across_tee_and_gpu",
+        "assurance_level": "/derived/assurance_level"
+      },
+      "max_age": 600,
+      "x_assurance_level": 2,
+      "x_reference_values": {
+        "REPLACE_MEASUREMENT_NAME": [
+          "0000000000000000000000000000000000000000000000000000000000000000"
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "Draft starter pack. It is not legal advice.",
+    "The tokens show that attested hardware and software answered the same nonce. They do not prove co-location and they do not prove how much compute the workload used.",
+    "The tests use tokens that a generator in this repository signed. No GPU was available, so no token comes from real hardware.",
+    "Replace every placeholder issuer, thumbprint and reference value before use. Set x_cc_mode_claim on the GPU source only to a claim your attestation output carries. The confidential computing mode check applies only when x_cc_mode_claim is set, and no NVIDIA claim name for that mode is confirmed.",
+    "The minimum level in the rule assurance_level_minimum applies to every workload that uses the profile. An owner who needs a different minimum for another workload class extends this pack and changes the value in that profile."
+  ],
+  "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:attested-compute",
+    "version": "0.1.0",
+    "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "attestation",
+      "confidential-computing",
+      "gpu",
+      "trusted-execution-environment"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "crosswalk": [],
+    "review": {
+      "level": "draft"
+    },
+    "retrieved": "2026-12-15",
+    "sources": [
+      {
+        "title": "NVIDIA nvtrust, guest_tools/attestation_sdk",
+        "url": "https://github.com/NVIDIA/nvtrust",
+        "retrieved": "2026-12-15",
+        "read": "Cloned the repository and read the sample overall and detached tokens under guest_tools/attestation_sdk/tests/pytests/data/gpu, the policy examples under tests/policies, the token handling in utils/nras_utils.py and utils/unified_eat_parser.py and the claim builder of the local verifier. Confirmed claims are listed in docs/ATTESTED_COMPUTE.md."
+      },
+      {
+        "title": "RFC 9711, The Entity Attestation Token",
+        "url": "https://www.rfc-editor.org/rfc/rfc9711.txt",
+        "retrieved": "2026-12-15",
+        "read": "Read the nonce, debug status, claim label and JSON name definitions. Did not read the measurements, CoSWID and submodule sections in full."
+      },
+      {
+        "title": "draft-tsyrulnikov-rats-attested-inference-receipt",
+        "url": "https://datatracker.ietf.org/doc/draft-tsyrulnikov-rats-attested-inference-receipt/",
+        "retrieved": "2026-12-15",
+        "read": "Read the abstract. It places accelerator and GPU attestation integration out of scope."
+      },
+      {
+        "title": "draft-elekula-rats-ai-model-admission",
+        "url": "https://datatracker.ietf.org/doc/draft-elekula-rats-ai-model-admission/",
+        "retrieved": "2026-12-15",
+        "read": "Read the abstract only."
+      },
+      {
+        "title": "Attestable Audits: Verifiable AI Safety Benchmarks Using Trusted Execution Environments",
+        "url": "https://arxiv.org/abs/2506.23706",
+        "retrieved": "2026-12-15",
+        "read": "Read the abstract page and searched the text of the paper for its use of trusted execution environments and GPUs. Did not read it in full."
+      },
+      {
+        "title": "Benchmarking Confidential GPU Inference on NVIDIA H100 under Intel TDX",
+        "url": "https://arxiv.org/abs/2607.19353",
+        "retrieved": "2026-12-15",
+        "read": "Read the abstract page only. The overhead figures in docs/ATTESTED_COMPUTE.md come from the abstract."
+      },
+      {
+        "title": "Veraison EAT Attestation Result (EAR)",
+        "url": "https://github.com/veraison/ear",
+        "retrieved": "2026-12-15",
+        "read": "Read the opening of the README only."
+      }
+    ],
+    "not_read": [
+      "Creating the First Confidential GPUs, ACM Queue, which returned HTTP 403 to an automated request",
+      "NVIDIA documentation of the attestation service on docs.nvidia.com",
+      "Intel TDX and AMD SEV-SNP quote and report formats",
+      "The full text of the two IETF drafts and of the benchmark paper"
+    ]
+  },
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, or evidence missing"
+    }
+  ]
+}

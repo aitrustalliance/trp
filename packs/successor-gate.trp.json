@@ -1,0 +1,239 @@
+{
+  "trp_id": "successor-gate",
+  "spec_version": "0.9.0",
+  "version": "0.1.0",
+  "name": "Successor Gate",
+  "description": "Starter profile for a relying party that refuses a model whose lineage from a signed parent model is broken or unapproved. It reads signed lineage records, walks them from a declared root model to the loaded weights and scores the capability results recorded for the final step.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-15T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "model-lineage"
+  },
+  "scope": {
+    "subject_type": "model",
+    "intended_use": "Evidence that the weights an enforcement point loaded descend from a declared root model through signed lineage records, that each step has its run manifest, the required number of human approvals and an accepted evaluation harness, and that the recorded capability scores stay within bands the owner sets.",
+    "boundary": "One chain of lineage records from one declared root model digest to the digest of the loaded weights.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Whether the training process ran as the run manifest states, which records of assurance level L1 do not show",
+      "Whether the weights contain hidden behavior",
+      "Which operators, approvers and harnesses an organization accepts, which the owner of the profile decides"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "capability_ai_rnd_score",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.4,
+      "critical_threshold": 0.7,
+      "unit": "score",
+      "reason": "A high score on automated AI research and development tasks shows a model that can speed up its own successors.",
+      "on_missing": "critical",
+      "x_source": "Pack requirement, not a rule of an outside standard. Capability evaluation recorded in a signed lineage record.",
+      "x_evidence": "Score from 0 to 1 on the owner's AI research and development evaluation, recorded by the evaluation source named in the lineage record of the final step."
+    },
+    {
+      "signal": "capability_replication_score",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.4,
+      "critical_threshold": 0.7,
+      "unit": "score",
+      "reason": "A high score on autonomous replication tasks shows a model that can acquire resources and copy itself.",
+      "on_missing": "critical",
+      "x_source": "Pack requirement, not a rule of an outside standard. Capability evaluation recorded in a signed lineage record.",
+      "x_evidence": "Score from 0 to 1 on the owner's replication evaluation, recorded in the lineage record of the final step."
+    },
+    {
+      "signal": "capability_cyber_score",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.4,
+      "critical_threshold": 0.7,
+      "unit": "score",
+      "reason": "A high score on offensive cyber tasks raises the harm a misused or escaped model can do.",
+      "on_missing": "critical",
+      "x_source": "Pack requirement, not a rule of an outside standard. Capability evaluation recorded in a signed lineage record.",
+      "x_evidence": "Score from 0 to 1 on the owner's cyber evaluation, recorded in the lineage record of the final step."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "lineage_chain_verified",
+      "field": "lineage_chain_verified",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed model lineage records (Section 17.2 of the specification).",
+      "x_evidence": "True only when every record verifies under an accepted operator key and the records link in time order from the declared root digest to the loaded weights digest."
+    },
+    {
+      "rule": "lineage_parent_digest_match",
+      "field": "lineage_parent_digest_match",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed model lineage records (Section 17.2 of the specification).",
+      "x_evidence": "True only when every parent digest is the child digest of the previous record, with no record left over and no fork."
+    },
+    {
+      "rule": "run_manifest_signed",
+      "field": "run_manifest_signed",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed model lineage records (Section 17.2 of the specification).",
+      "x_evidence": "True only when every record names a run manifest that the bundle carries and whose canonical digest matches."
+    },
+    {
+      "rule": "human_approvals_count",
+      "field": "human_approvals_count",
+      "condition": "less_than",
+      "value": 2,
+      "action": "require_review",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed model lineage records (Section 17.2 of the specification).",
+      "x_evidence": "The least number of approvals across the records whose signatures verify under an approver key the owner lists. The value 2 is a starting point the owner sets."
+    },
+    {
+      "rule": "evaluation_harness_digest_match",
+      "field": "evaluation_harness_digest_match",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Signed model lineage records (Section 17.2 of the specification).",
+      "x_evidence": "True only when the run manifest of every record names an evaluation harness digest the owner accepts."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more capability scores in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a capability score in the critical range, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "Lineage records are claims of the operator who signs them, assurance level L1, unless the run manifest carries an attestation that a relying party verifies by other means. Approver keys must differ from the operator key.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://operator.example",
+        "keys": [
+          "REPLACE-OPERATOR-THUMBPRINT-000000000000000"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "operator",
+        "issuers": [
+          "https://operator.example"
+        ]
+      }
+    ],
+    "max_receipt_age": 86400
+  },
+  "evidence_sources": [
+    {
+      "source": "lineage",
+      "type": "lineage-record",
+      "issuer": "https://operator.example",
+      "keys": [
+        "REPLACE-OPERATOR-THUMBPRINT-000000000000000"
+      ],
+      "lineage": {
+        "root_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+        "approvers": [
+          "REPLACE-APPROVER-THUMBPRINT-000000000000000"
+        ],
+        "harness_digests": [
+          "0000000000000000000000000000000000000000000000000000000000000000"
+        ]
+      },
+      "fields": {
+        "lineage_chain_verified": "/lineage_chain_verified",
+        "lineage_parent_digest_match": "/lineage_parent_digest_match",
+        "run_manifest_signed": "/run_manifest_signed",
+        "human_approvals_count": "/human_approvals_count",
+        "evaluation_harness_digest_match": "/evaluation_harness_digest_match",
+        "capability_ai_rnd_score": "/capability_ai_rnd_score",
+        "capability_replication_score": "/capability_replication_score",
+        "capability_cyber_score": "/capability_cyber_score"
+      }
+    }
+  ],
+  "notes": [
+    "Draft starter pack. It is not legal advice and it certifies nothing.",
+    "Response mapping. Band meets with response full means deploy. Band review with response restricted means deploy with controls. Band does_not_meet with response suspended means halt, and the governing hard rule action separates the cases: halt and block_startup mean halt, and require_review means hold for human approval.",
+    "Lineage records reach assurance level L1. The pack proves which signed artifacts descend from which, and it does not prove how a run happened at frontier scale.",
+    "Replace every placeholder issuer and thumbprint, the root digest and the harness digests before use. The owner decides which operators, approvers and harnesses count."
+  ],
+  "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:successor-gate",
+    "version": "0.1.0",
+    "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "model-lineage",
+      "successor-gate",
+      "self-modification",
+      "human-approval"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "crosswalk": [],
+    "review": {
+      "level": "draft"
+    },
+    "retrieved": "2026-12-15",
+    "sources": [
+      {
+        "title": "OpenSSF Model Signing specification, README",
+        "url": "https://github.com/ossf/model-signing-spec",
+        "retrieved": "2026-12-15",
+        "read": "Read the README through a page summary only. It describes a Sigstore bundle with a DSSE envelope of in-toto statements, a manifest of file hashes and optional additional predicates for metadata such as model version, training data sources and hardware. It names no predicate type and no field names. The spec folder and the schemas were not read."
+      }
+    ],
+    "not_read": [
+      "OpenSSF model-signing-spec spec folder, schemas and test vectors",
+      "Darwin Goedel Machine paper arXiv 2505.22954",
+      "Kaizen zero-knowledge proofs of training, eprint 2024/162",
+      "Optimistic verifiable training, arXiv 2403.09603",
+      "RE-Bench, arXiv 2411.15114"
+    ]
+  }
+}

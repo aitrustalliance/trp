@@ -1,0 +1,32 @@
+{
+  "description": "Test data, self-generated, no hardware. No hardware token. The profile declares x_assurance_level 3 on both sources and the evidence provider writes assurance_level 4, and the verifier removes the value and computes level 1.",
+  "objects": {},
+  "nonce": "41b0d015a5ab61fcd6821247c67c76e9f4cbd3bf595d813cf99cdda7ad97b89c",
+  "now": 1797300000,
+  "evidence": {
+    "assurance_level": 4,
+    "gpu_attestation_verified": true
+  },
+  "expect": {
+    "evidence": {
+      "assurance_level": 1
+    },
+    "removed": [
+      "assurance_level",
+      "gpu_attestation_verified"
+    ],
+    "standing": "does_not_meet",
+    "report": [
+      {
+        "source": "gpu_attestation",
+        "status": "absent",
+        "reason": "no object was supplied for this source"
+      },
+      {
+        "source": "cpu_tee_attestation",
+        "status": "absent",
+        "reason": "no object was supplied for this source"
+      }
+    ]
+  }
+}

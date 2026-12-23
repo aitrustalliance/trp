@@ -150,6 +150,7 @@ def main():
     extends_receipt_checks()
     schema_check()
     agreement_checks()
+    signing_floor_checks()
     print(f"VTR: {passed} checks passed" + (f", {len(failed)} failed" if failed else ""))
     return 1 if failed else 0
 
@@ -616,6 +617,48 @@ def schema_check():
     check("the JSON Schema rejects a standing given as a band name", not v.is_valid(dict(base, standing="good")))
     check("the JSON Schema rejects an incomplete standing that names a band",
           not v.is_valid(dict(base, standing={"result": "incomplete", "band": "failing", "response": None})))
+
+
+def signing_floor_checks():
+    """Production ES256 signing passes no deterministic keyword, so it runs on cryptography 42, which lacks the keyword. Only a key from
+    from_seed asks for it, and the generators exit with one line on an older version."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    real = ec.ECDSA
+
+    class Old42:
+        def __init__(self, algorithm, **kw):
+            if kw:
+                raise TypeError("ECDSA.__init__() got an unexpected keyword argument 'deterministic_signing'")
+            self.inner = real(algorithm)
+
+        def __getattr__(self, name):
+            return getattr(self.inner, name)
+
+    ec.ECDSA = lambda algorithm, **kw: Old42(algorithm, **kw).inner
+    try:
+        key = vtr.Key.generate("ES256")
+        ok_sig = ok_der = False
+        try:
+            ok_sig = len(key.sign(b"x")) == 64
+            ok_der = len(key.sign_der(b"x")) > 0
+        except TypeError as e:
+            print(e)
+        check("a generated ES256 key signs with no deterministic keyword, as on cryptography 42", ok_sig and ok_der)
+        seeded = vtr.Key.from_seed("floor:check")
+        old = vtr._crypto_major
+        vtr._crypto_major = lambda: 42
+        try:
+            try:
+                seeded.sign(b"x")
+                exited = None
+            except SystemExit as e:
+                exited = str(e)
+        finally:
+            vtr._crypto_major = old
+        check("a seeded key refuses on cryptography 42 with a one-line message",
+              exited is not None and "cryptography 43 or later" in exited and "\n" not in exited, exited)
+    finally:
+        ec.ECDSA = real
 
 
 def agreement_checks():

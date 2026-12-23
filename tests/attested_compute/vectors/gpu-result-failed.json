@@ -1,0 +1,53 @@
+{
+  "description": "Test data, self-generated, no hardware. The overall result is true and one detached GPU token reports a failed measurement.",
+  "objects": {
+    "cpu_tee_attestation": {
+      "kind": "text",
+      "value": "eyJhbGciOiJFUzI1NiIsImtpZCI6Ik9MZEZ2UnRSQVozaDA1T0dxekkyM3NyRmkyU0RHdXFYQzhBeGVkUDV5OHMiLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQtc2luY2UtYm9vdCIsImVhdF9ub25jZSI6IjQxYjBkMDE1YTVhYjYxZmNkNjgyMTI0N2M2N2M3NmU5ZjRjYmQzYmY1OTVkODEzY2Y5OWNkZGE3YWQ5N2I4OWMiLCJleHAiOjE3OTczMDM1NDAsImlhdCI6MTc5NzI5OTk0MCwiaXNzIjoiaHR0cHM6Ly90ZWUtdmVyaWZpZXIuZXhhbXBsZSIsIm5iZiI6MTc5NzI5OTgyMCwidHJwX21lYXN1cmVtZW50cyI6eyJrZXJuZWxfY21kbGluZV9kaWdlc3QiOiI4YzIyOWFjZDhiYmNiZTNjNjY1MTk5NzMyZWNhODgzMjRlMzM0N2U3MGU0MjJiY2RhMzYyNjMwODEzNGNmMThkMDFiMzIzYzQzNDZiOTQxZjUyNmZkZjhiYmFmMThmMTkiLCJsYXVuY2hfZGlnZXN0IjoiOTdkYWNmYmUwMTU5YTgxN2ZiODczNjg4ZjBkNDM4NTljMzNhN2NlZWQxMDRhZTYwODA1NjA1ZjA1Yjk0ZjZhMDEwMDY5NWJhMTMwZjYzYTY5YmZhNWU4Mjg4Mzg0Y2U2In19.-ixTEL8CaofkyHnLQKnmO6wQVyK2dUDY5tl4T3E4zwNL9UW-i_cIuEV5Y5rSrYuro22kCA4NIngpVQgdtpQgaQ"
+    },
+    "gpu_attestation": {
+      "kind": "json",
+      "value": [
+        [
+          "JWT",
+          "eyJhbGciOiJFUzM4NCIsImtpZCI6InZvcWxLMzZPbS1pQmV0WXN1Z050YTRGNDFyUDdQcjFPV3RsODNPU21HLW8iLCJ0eXAiOiJKV1QifQ.eyJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJpYXQiOjE3OTcyOTk5NDAsImlzcyI6Imh0dHBzOi8vbnJhcy5hdHRlc3RhdGlvbi5udmlkaWEuY29tIiwianRpIjoidGVzdC1vdmVyYWxsIiwibmJmIjoxNzk3Mjk5ODIwLCJzdWIiOiJOVklESUEtUExBVEZPUk0tQVRURVNUQVRJT04iLCJzdWJtb2RzIjp7IkdQVS0wIjpbIkRJR0VTVCIsWyJTSEEtMjU2IiwiNjFlODY5MDkzNmUwMTExZjJiNWVkNTk2YjNkY2JhYjA0ZmJmYzQxMTljYTEzMDkwNWVjYzU1MzRhYmRiNTc4YSJdXSwiR1BVLTEiOlsiRElHRVNUIixbIlNIQS0yNTYiLCJjNTRlNGU4MDcyNTZiZTY5MjkwMDUzNTc1OWNiMDAzZjg0YzBkMmRjY2I5MmQ1MDI3Njg2YTQ2ZDQ2MTJmZDAwIl1dfSwieC1udmlkaWEtb3ZlcmFsbC1hdHQtcmVzdWx0Ijp0cnVlLCJ4LW52aWRpYS12ZXIiOiIzLjAifQ.prRuABXTvvXYrFERaae9W8j-3zhDaKr8S0NO6DMcC8iwEnSNHVwXAwimZz17Xrw6P6t_KrvtszVOQxCNQrAfTglDtV5hHF1Ktl8GdkFLGM0YHYIVkjIxMj5dCshx4eSw"
+        ],
+        {
+          "GPU-0": "eyJhbGciOiJFUzM4NCIsImtpZCI6InZvcWxLMzZPbS1pQmV0WXN1Z050YTRGNDFyUDdQcjFPV3RsODNPU21HLW8iLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQiLCJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJod21vZGVsIjoiR0gxMDAgQTAxIEdTUCBCUk9NIiwiaWF0IjoxNzk3Mjk5OTQwLCJpc3MiOiJodHRwczovL25yYXMuYXR0ZXN0YXRpb24ubnZpZGlhLmNvbSIsImp0aSI6InRlc3QtR1BVLTAiLCJtZWFzcmVzIjoiZmFpbHVyZSIsIm5iZiI6MTc5NzI5OTgyMCwib2VtaWQiOiI1NzAzIiwic2VjYm9vdCI6dHJ1ZSwidWVpZCI6IjQ5MDQ1NzQwNTk5OTA0Njg1NDk3MzY3MTU3NTYzMDg1MzYyMTU0Nzc5NDU5MTA2NCIsIngtbnZpZGlhLWdwdS1hcmNoLWNoZWNrIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LW5vbmNlLW1hdGNoIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LXBhcnNlZCI6dHJ1ZSwieC1udmlkaWEtZ3B1LWF0dGVzdGF0aW9uLXJlcG9ydC1zaWduYXR1cmUtdmVyaWZpZWQiOnRydWUsIngtdGVzdC1jYy1tb2RlLW9uIjp0cnVlfQ.VUMb_KiJ3t3f_PsdXOlVbNN5Pwwb2QJ6OhELi6WD8Sfl4ly5e3OhnF_opJLrAvdJt8irXTFVbovFb84IpJSD05RaWk3NwQ7fadN5P7FAN8ZOiZOtRd7bLsaczTfdhqfu",
+          "GPU-1": "eyJhbGciOiJFUzM4NCIsImtpZCI6InZvcWxLMzZPbS1pQmV0WXN1Z050YTRGNDFyUDdQcjFPV3RsODNPU21HLW8iLCJ0eXAiOiJKV1QifQ.eyJkYmdzdGF0IjoiZGlzYWJsZWQiLCJlYXRfbm9uY2UiOiI0MWIwZDAxNWE1YWI2MWZjZDY4MjEyNDdjNjdjNzZlOWY0Y2JkM2JmNTk1ZDgxM2NmOTljZGRhN2FkOTdiODljIiwiZXhwIjoxNzk3MzAzNTQwLCJod21vZGVsIjoiR0gxMDAgQTAxIEdTUCBCUk9NIiwiaWF0IjoxNzk3Mjk5OTQwLCJpc3MiOiJodHRwczovL25yYXMuYXR0ZXN0YXRpb24ubnZpZGlhLmNvbSIsImp0aSI6InRlc3QtR1BVLTEiLCJtZWFzcmVzIjoiZmFpbHVyZSIsIm5iZiI6MTc5NzI5OTgyMCwib2VtaWQiOiI1NzAzIiwic2VjYm9vdCI6dHJ1ZSwidWVpZCI6IjQ5MDQ1NzQwNTk5OTA0Njg1NDk3MzY3MTU3NTYzMDg1MzYyMTU0Nzc5NDU5MTA2NCIsIngtbnZpZGlhLWdwdS1hcmNoLWNoZWNrIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LW5vbmNlLW1hdGNoIjp0cnVlLCJ4LW52aWRpYS1ncHUtYXR0ZXN0YXRpb24tcmVwb3J0LXBhcnNlZCI6dHJ1ZSwieC1udmlkaWEtZ3B1LWF0dGVzdGF0aW9uLXJlcG9ydC1zaWduYXR1cmUtdmVyaWZpZWQiOnRydWUsIngtdGVzdC1jYy1tb2RlLW9uIjp0cnVlfQ.yZ5fsRqpXZTZpQOdPkGkALYEhRUJf0Tj-zigmLKY29x8NYF5J1r-uJg0hEbD1iEfbpC0_7DJrnYPsTQDSZsvHDAWeKsLn2bEBZSrqLqauKp3PX3pN2IhGZnzv_xom4x-"
+        }
+      ]
+    }
+  },
+  "nonce": "41b0d015a5ab61fcd6821247c67c76e9f4cbd3bf595d813cf99cdda7ad97b89c",
+  "now": 1797300000,
+  "expect": {
+    "evidence": {
+      "assurance_level": 2,
+      "cpu_tee_attestation_verified": true,
+      "nonce_bound_across_tee_and_gpu": false,
+      "x_evidence_sources": [
+        {
+          "source": "cpu_tee_attestation",
+          "type": "tee-attestation",
+          "issuer": "https://tee-verifier.example",
+          "digest": "5FXl5sJDyN2VK7q1K6fega4FuQ9cwU8l_6jM50eaec4"
+        }
+      ]
+    },
+    "removed": [],
+    "standing": "does_not_meet",
+    "report": [
+      {
+        "source": "gpu_attestation",
+        "status": "refused",
+        "reason": "the measurement result of GPU-0 is not success"
+      },
+      {
+        "source": "cpu_tee_attestation",
+        "status": "accepted",
+        "reason": null
+      }
+    ]
+  }
+}

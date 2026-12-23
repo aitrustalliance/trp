@@ -1,0 +1,17 @@
+{
+  "weights_root_digest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "evaluated_weights_root_digest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "safety_evaluation_passed": true,
+  "behavior_evaluation_passed": true,
+  "backdoor_scan_passed": true,
+  "network_egress_blocked": true,
+  "tool_allowlist_enforced": true,
+  "output_policy_enforced": true,
+  "resource_limits_enforced": true,
+  "tool_calls_outside_allowlist_count": 0,
+  "behavior_drift_score": 0.03,
+  "policy_anomaly_count": 1,
+  "monitoring_window_age_hours": 6,
+  "evaluation_age_days": 12,
+  "loaded_weights_root_digest_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

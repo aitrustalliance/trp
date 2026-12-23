@@ -1,0 +1,37 @@
+{
+  "https://nras.attestation.nvidia.com": {
+    "keys": [
+      {
+        "kty": "EC",
+        "crv": "P-384",
+        "x": "dZ_cq5oBSKkilAvSDMcKBP2wFx9TGubyotDMlZlDF07yUTdgHPvGrswcu8LYiZ7h",
+        "y": "YBL_NpNnr43IQX_2IsDVHOnvYS6wMgMGctGkCh0ta5T29N5iYtBaeMIkf0Ox5hpn",
+        "kid": "voqlK36Om-iBetYsugNta4F41rP7Pr1OWtl83OSmG-o"
+      },
+      {
+        "kty": "EC",
+        "crv": "P-384",
+        "x": "grvNUBantQonpWLIVaOh5vGCBXP4YFWZke6C1GYqvD1S74xKKaehqrHJGR_EorB-",
+        "y": "zToseVgpq3LccbOtDWBg2WRWgakWVY0c2_ulu1YnoeQcz2vLpvL5EYMM5m9lFl7Y",
+        "kid": "46R3a3GL1wqNAwndguq3yHrnrb8vurhs2lTdWfodCn4"
+      }
+    ]
+  },
+  "https://tee-verifier.example": {
+    "keys": [
+      {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "T6TwLkkTOJfj3uqU2V8KFawDZeLWvSuCWiJfoQkHY9w",
+        "y": "UN2fn2NXVXghaMJ6AqH8svBv2PEUjjdNXKcE1UGoUIA",
+        "kid": "OLdFvRtRAZ3h05OGqzI23srFi2SDGuqXC8AxedP5y8s"
+      },
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "m2zMdNNSukt4d0A0dfylWXUf_OjsCN86TeHlPkf9S8s",
+        "kid": "bNgEuPZsawX0-iiz29c94w8m21kch3ZKRVwBaAaHF9I"
+      }
+    ]
+  }
+}

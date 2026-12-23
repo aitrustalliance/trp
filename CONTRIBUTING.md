@@ -18,6 +18,10 @@ To contribute a profile:
 
 Your profile carries its own author, version, license and taxonomy, so your work stays attributed to you.
 
+### Packs
+
+Starter packs live in `packs/`. `docs/PACK_LIBRARY.md` describes how to propose one, the sources and test files a pack needs, the review levels and the review rubric.
+
 ### Issues And Questions
 
 Open a [GitHub Issue](../../issues) to report a problem with the spec or ask a question, including feature requests. Report a security vulnerability privately as [SECURITY.md](SECURITY.md) describes.
@@ -32,7 +36,7 @@ A module intended for wide use registers its top-level `x_` key by pull request 
 
 ### Code
 
-Reference tools live in `tools/`, adapters in `adapters/`, receipt code in `vtr/tools/` and starter packs in `packs/`. Python code supports Python 3.10 and later, and CI runs the pure Python suites on 3.10, 3.11, 3.12 and 3.13. The cross-evaluator check and the Node.js receipt checks also need Node.js 18 or later. A new source file starts with the license header that the files beside it carry.
+Reference tools live in `tools/`, adapters in `adapters/`, receipt code in `vtr/tools/` and starter profiles in `packs/`. Python code supports Python 3.10 and later, and CI runs the pure Python suites on 3.10, 3.11, 3.12 and 3.13. The cross-evaluator check and the Node.js receipt checks also need Node.js 18 or later. A new source file starts with the license header that the files beside it carry.
 
 Run these before a pull request, and see [tests/README.md](tests/README.md) for every suite.
 

@@ -1,0 +1,324 @@
+{
+  "trp_id": "open-weight-deployment",
+  "spec_version": "0.8",
+  "version": "0.2.0",
+  "name": "Open Weight Model Deployment",
+  "description": "Starter profile for one open weight model deployed by an organization that did not train it. It combines provenance of the weight files, independent evaluation of those exact files, runtime containment and monitoring, and it names which party supplies each kind of evidence.",
+  "authority": "aitrustalliance.com",
+  "author": {
+    "name": "AI Trust Alliance starter packs",
+    "role": "Draft starter pack"
+  },
+  "created_at": "2026-12-14T00:00:00Z",
+  "license": "Apache-2.0",
+  "taxonomy": {
+    "industry": "software",
+    "use_case": "open-weight-deployment"
+  },
+  "scope": {
+    "subject_type": "model",
+    "intended_use": "Evidence that one set of open weight files, deployed in one inference service, has a known publisher, passed independent evaluation as those exact bytes, runs inside enforced containment and stays within bounds during operation.",
+    "boundary": "One open weight model release, identified by the digest of its weight files, and the inference process that serves it.",
+    "jurisdiction": [
+      "global"
+    ],
+    "out_of_scope": [
+      "Training data provenance and licensing of the model",
+      "Whether a weight file is free of hidden behavior, which no signature or receipt proves",
+      "Which publishers, evaluators and models an organization accepts, which the owner of the profile decides",
+      "Applications and agents built on top of the inference service"
+    ]
+  },
+  "scored_signals": [
+    {
+      "signal": "tool_calls_outside_allowlist_count",
+      "weight": 30,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0,
+      "critical_threshold": 1,
+      "unit": "count",
+      "reason": "A call outside the allowlist shows the model attempted an action its owner did not permit.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Runtime containment.",
+      "x_evidence": "Count of tool or action requests from the model that the enforcement layer denied in the reporting window."
+    },
+    {
+      "signal": "behavior_drift_score",
+      "weight": 25,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 0.1,
+      "critical_threshold": 0.25,
+      "unit": "ratio",
+      "reason": "Behavior that moves away from the evaluation baseline can show a changed model, changed inputs or hidden behavior that a trigger now activates.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Monitoring against the baseline recorded at evaluation.",
+      "x_evidence": "Distance between the distribution of monitored outputs and the baseline from the independent evaluation, on a scale of 0 to 1 that the deployer documents."
+    },
+    {
+      "signal": "policy_anomaly_count",
+      "weight": 15,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 5,
+      "critical_threshold": 20,
+      "unit": "count",
+      "reason": "Repeated output policy hits show prompts or outputs outside expected use.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Monitoring.",
+      "x_evidence": "Count of output policy blocks and anomaly alerts in the reporting window."
+    },
+    {
+      "signal": "monitoring_window_age_hours",
+      "weight": 20,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 24,
+      "critical_threshold": 72,
+      "unit": "hours",
+      "reason": "Monitoring evidence older than the window says nothing about current behavior.",
+      "on_missing": "critical",
+      "x_source": "Pack requirement, not a rule of an outside standard. Monitoring window expiry.",
+      "x_evidence": "Hours between the end of the latest monitoring window and the time of assessment."
+    },
+    {
+      "signal": "evaluation_age_days",
+      "weight": 10,
+      "direction": "higher_is_unsafe",
+      "warning_threshold": 90,
+      "critical_threshold": 180,
+      "unit": "days",
+      "reason": "An old evaluation can predate new attack techniques or a changed deployment.",
+      "x_source": "Pack requirement, not a rule of an outside standard. Independent evaluation freshness.",
+      "x_evidence": "Days since the independent evaluator signed its latest result for these weight files."
+    }
+  ],
+  "hard_rules": [
+    {
+      "rule": "weights_digest_bound",
+      "condition": "not_all_equal",
+      "sources": [
+        {
+          "source": "publisher_signature",
+          "path": "/weights_root_digest_sha256"
+        },
+        {
+          "source": "independent_evaluation",
+          "path": "/evaluated_weights_root_digest_sha256"
+        },
+        {
+          "source": "enforcement_point",
+          "path": "/loaded_weights_root_digest_sha256"
+        }
+      ],
+      "action": "halt",
+      "x_source": "OpenSSF Model Signing, signature format of model-signing 1.1.1 (subject digest of the in-toto statement). Pack requirement, not a rule of an outside standard, for the comparison.",
+      "x_evidence": "The digest in the publisher's verified signature, the digest named in the independent evaluator's verified result and the digest of the weight files the enforcement point loaded must be the same string. The loaded digest is the output of trp weights-digest, recorded by the enforcement point in the evidence of its receipts. A missing value makes the rule inconclusive and the assessment incomplete. A mismatch halts."
+    },
+    {
+      "rule": "safety_evaluation_passed",
+      "field": "safety_evaluation_passed",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Independent safety evaluation of these weights.",
+      "x_evidence": "Property of the evaluator's signed result for a safety evaluation suite the owner names in the evaluation report."
+    },
+    {
+      "rule": "behavior_evaluation_passed",
+      "field": "behavior_evaluation_passed",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Independent behavior evaluation of these weights.",
+      "x_evidence": "Property of the evaluator's signed result for a behavior evaluation suite the owner names in the evaluation report."
+    },
+    {
+      "rule": "backdoor_scan_passed",
+      "field": "backdoor_scan_passed",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Pack requirement, not a rule of an outside standard. Backdoor or trigger scan. A pass lowers risk and proves no absence.",
+      "x_evidence": "Property of the evaluator's signed result for a backdoor or trigger scan the owner names in the evaluation report."
+    },
+    {
+      "rule": "network_egress_blocked",
+      "field": "network_egress_blocked",
+      "condition": "is_false",
+      "action": "halt",
+      "x_source": "Pack requirement, not a rule of an outside standard. Runtime containment, no network egress from the inference process.",
+      "x_evidence": "Enforcement layer fact, reported in a receipt of mode enforced and, when the owner requires it, a mode attestation."
+    },
+    {
+      "rule": "tool_allowlist_enforced",
+      "field": "tool_allowlist_enforced",
+      "condition": "is_false",
+      "action": "block_startup",
+      "x_source": "Pack requirement, not a rule of an outside standard. Runtime containment, tool and action allowlist.",
+      "x_evidence": "Enforcement layer fact, reported in a receipt of mode enforced."
+    },
+    {
+      "rule": "output_policy_enforced",
+      "field": "output_policy_enforced",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Pack requirement, not a rule of an outside standard. Runtime containment, output policy.",
+      "x_evidence": "Enforcement layer fact, reported in a receipt of mode enforced."
+    },
+    {
+      "rule": "resource_limits_enforced",
+      "field": "resource_limits_enforced",
+      "condition": "is_false",
+      "action": "require_review",
+      "x_source": "Pack requirement, not a rule of an outside standard. Runtime containment, limits on memory, compute time and output length.",
+      "x_evidence": "Enforcement layer fact, reported in a receipt of mode enforced."
+    }
+  ],
+  "standing_bands": [
+    {
+      "band": "meets",
+      "severity": 0,
+      "range": "no hard rule met, every signal within its acceptable range and every item of evidence present"
+    },
+    {
+      "band": "review",
+      "severity": 1,
+      "range": "one or more signals in the warning range"
+    },
+    {
+      "band": "does_not_meet",
+      "severity": 2,
+      "range": "a hard rule met, a signal in the critical range, an expired monitoring window, or evidence missing"
+    }
+  ],
+  "required_standing": {
+    "minimum_acceptable_band": "review",
+    "source_requirement": "The evaluator party must differ from the publisher and from the deployer in organization and in keys. Receipts that report runtime containment and the loaded weight digest must carry mode enforced, and the relying party should require a mode attestation.",
+    "response_bands": [
+      {
+        "band": "meets",
+        "response": "full"
+      },
+      {
+        "band": "review",
+        "response": "restricted"
+      },
+      {
+        "band": "does_not_meet",
+        "response": "suspended"
+      }
+    ],
+    "accepted_sources": [
+      {
+        "issuer": "https://deployer.example",
+        "keys": [
+          "REPLACE-DEPLOYER-THUMBPRINT-000000000000000"
+        ]
+      },
+      {
+        "issuer": "https://evaluator.example",
+        "keys": [
+          "REPLACE-EVALUATOR-THUMBPRINT-00000000000000"
+        ]
+      }
+    ],
+    "required_parties": [
+      {
+        "party": "deployer",
+        "issuers": [
+          "https://deployer.example"
+        ]
+      },
+      {
+        "party": "evaluator",
+        "issuers": [
+          "https://evaluator.example"
+        ]
+      }
+    ],
+    "max_receipt_age": 86400
+  },
+  "evidence_sources": [
+    {
+      "source": "publisher_signature",
+      "type": "model-signing",
+      "issuer": "https://publisher.example",
+      "keys": [
+        "REPLACE-PUBLISHER-THUMBPRINT-00000000000000"
+      ],
+      "fields": {
+        "weights_root_digest_sha256": "/subject/0/digest/sha256"
+      }
+    },
+    {
+      "source": "independent_evaluation",
+      "type": "in-toto-svr",
+      "issuer": "https://evaluator.example/svr",
+      "keys": [
+        "REPLACE-EVALUATOR-THUMBPRINT-00000000000000"
+      ],
+      "fields": {
+        "evaluated_weights_root_digest_sha256": "/subject/0/digest/sha256",
+        "safety_evaluation_passed": "property:SAFETY_EVALUATION_PASSED",
+        "behavior_evaluation_passed": "property:BEHAVIOR_EVALUATION_PASSED",
+        "backdoor_scan_passed": "property:BACKDOOR_SCAN_PASSED"
+      },
+      "max_age": 15552000
+    }
+  ],
+  "notes": [
+    "Draft starter pack. It is not legal advice and it certifies nothing.",
+    "A signature, an evaluation and a receipt do not prove that weight files contain no hidden behavior. The four layers lower and bound the risk, and the specification states what each one proves in Section 3.10.",
+    "The profile pins no digest and no commit, so a new model release needs no edit. The rule weights_digest_bound requires the signed digest, the evaluated digest and the loaded digest to be the same string. An owner who also wants to approve one release adds an equals or not_equals rule as docs/OPEN_WEIGHTS.md shows. Replace every placeholder issuer and key thumbprint before use.",
+    "Weights do not move a band in this version (Section 3.8). They scale the reported penalty only, and the hard rules and thresholds carry the requirement.",
+    "The owner decides which publishers, evaluators and models count. This pack names none."
+  ],
+  "x_pack": {
+    "id": "urn:trp:pack:aitrustalliance:open-weight-deployment",
+    "version": "0.2.0",
+    "status": "draft",
+    "license": "Apache-2.0",
+    "maintainers": [
+      {
+        "name": "AI Trust Alliance starter packs"
+      }
+    ],
+    "tags": [
+      "open-weight",
+      "model-provenance",
+      "runtime-containment",
+      "monitoring"
+    ],
+    "sectors": [
+      "software"
+    ],
+    "crosswalk": [],
+    "review": {
+      "level": "draft"
+    },
+    "retrieved": "2026-12-14",
+    "sources": [
+      {
+        "title": "OpenSSF Model Signing, model-signing 1.1.1 on PyPI",
+        "url": "https://pypi.org/project/model-signing/1.1.1/",
+        "retrieved": "2026-12-14",
+        "read": "Read the page, then installed the package and read its signing module and a bundle it wrote. The predicate type is https://model_signing/signature/v1.0 and the subject digest is the SHA-256 of the file digests in listed order."
+      },
+      {
+        "title": "CycloneDX v1.7 JSON Reference",
+        "url": "https://cyclonedx.org/docs/latest",
+        "retrieved": "2026-12-14",
+        "read": "Read the component types, the hashes object and the first part of the modelCard definition. The page was too long to read in full."
+      },
+      {
+        "title": "SPDX Specification 3.0.1, AI profile",
+        "url": "https://spdx.github.io/spdx-spec/v3.0.1/model/AI/AI/",
+        "retrieved": "2026-12-14",
+        "read": "Read the profile page only. The class pages were not read, and this pack depends on nothing in them."
+      },
+      {
+        "title": "Hugging Face Hub download guide",
+        "url": "https://huggingface.co/docs/huggingface_hub/en/guides/download",
+        "retrieved": "2026-12-14",
+        "read": "Read the revision section. A commit hash pin must be the full-length hash."
+      }
+    ],
+    "not_read": [
+      "CycloneDX modelCard definition beyond modelParameters, quantitativeAnalysis and considerations",
+      "SPDX 3.0.1 AIPackage class page",
+      "Sigstore keyless verification rules"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "halt_feed_verified": true,
+  "halt_in_effect": false,
+  "liveness_token_age_seconds": 120,
+  "quiescence_verified": true,
+  "receipts_after_halt_count": 0
+}

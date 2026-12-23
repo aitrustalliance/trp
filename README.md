@@ -12,7 +12,7 @@ Trust infrastructure is the foundation of the AI economy, and TRP is the standar
 
 Trust requirements for AI will be defined with or without an open standard, and without one, authority over those requirements follows resources and utility comes second, which is the outcome TRP exists to prevent.
 
-Specification version 0.8.0, public working draft. Field names and normative requirements may still change before 1.0.
+Specification version 0.9.0, public working draft. Field names and normative requirements may still change before 1.0.
 
 Licensed under the Apache License 2.0. Copyright 2026 The TRP Authors
 
@@ -27,7 +27,7 @@ uvx --from "trust-requirements-profile[receipts]" trp demo
 uvx --from trust-requirements-profile trp init --list
 ```
 
-The package publishes to the Python Package Index (PyPI) on the next release. Until then, run `python tools/trp_cli.py COMMAND` from a source checkout.
+The package is on the Python Package Index (PyPI) as `trust-requirements-profile` and on npm as `@aitrustalliance/trp`. From a source checkout, run `python tools/trp_cli.py COMMAND`.
 
 The `trp demo` command runs offline and shows one owner profile honored by three platforms that each sign their own receipt, then a region move, a model family swap, a receipt from an issuer the profile does not list, a receipt signed with an unlisted key and a tampered receipt, all checked on your machine. Signature checks need the `receipts` extra, which installs the `cryptography` package. The command exits nonzero when any expected outcome fails, and `--out DIR` writes the profile, evidence, receipts and public keys so you can rerun `trp verify` by hand.
 
@@ -42,6 +42,14 @@ trp verify-set PROFILE RECEIPT... --keys ISSUERS    verify receipts from several
 `trp verify` and `trp verify-set` pass the relying party options of `vtr/tools/vtr_verify.py` through under the same names. Both take `--now`, `--max-age`, `--clock-skew`, `--key-status`, `--tsa-cert`, `--require-timestamp`, `--require-inclusion`, `--transparency-keys`, `--require-pq` (refuse a receipt with no valid ML-DSA signature), `--require-attested-mode` with `--attesters` and `--mode-attestations`, and `--nonce-store`, which needs `--max-age`. `trp verify` also takes `--require-nonce` and `--expect-nonce`, and `trp verify-set` also takes `--subject`, `--policy`, `--admissions` and `--grants` for delegated trust. [vtr/README.md](vtr/README.md) describes each option.
 
 Starter packs for the EU AI Act, the NIST AI Risk Management Framework, ISO/IEC 42001, MCP tool servers, coding agents, customer support agents, AI procurement questionnaires and post-quantum readiness are listed in [packs/README.md](packs/README.md). Each is a starting point marked as a draft.
+
+### New In 0.9.0
+
+- Upstream controls, Section 17 of the specification and [docs/UPSTREAM_CONTROLS.md](docs/UPSTREAM_CONTROLS.md). Assurance levels, model lineage, the self-modification boundary, proliferation bounds, halt and revocation, attested compute and action bounds act before a receipt exists, and each control gap has a draft pack and a guide.
+- Open weight deployments, Section 3.10 and [docs/OPEN_WEIGHTS.md](docs/OPEN_WEIGHTS.md). One rule requires the signed, the evaluated and the loaded weight digests to match.
+- Profile composition. `extends` takes an array of base profiles, and `trp compose PROFILE --coverage` writes the consolidated profile and prints which framework clauses each requirement covers.
+- A pack catalog. `packs/index.json` and `packs/catalog.html` list each pack with its identifier, version, review level and digest, and `trp init --search`, `--tag`, `--framework` and `--show` read them.
+- Multi-pack init. `trp init --pack NAME --pack NAME --id COMPANY_ID` writes a company profile that extends each pack by `trp_id`, `version` and `digest`. `--catalog FILE` and `--pack-path DIR` add catalogs and pack folders.
 
 ## Technical Overview
 
@@ -204,7 +212,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aitrustalliance/trp@v0.8.0
+      - uses: aitrustalliance/trp@v0.9.0
         with:
           profile: trp.json
           evidence: evidence.json

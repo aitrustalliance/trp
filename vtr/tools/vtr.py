@@ -59,7 +59,7 @@ PQ_UNAVAILABLE = "ML-DSA needs a cryptography release with ML-DSA support (teste
 PQ_REQUIRED = "the receipt carries no ML-DSA signature and the relying party requires one"
 TYP = "vtr+jwt"
 BATCH_TYP = "vtr-batch+jwt"
-EVALUATOR = {"implementation": "trp-reference-python", "version": "0.8.0"}
+EVALUATOR = {"implementation": "trp-reference-python", "version": "0.9.0"}
 KINDS = {"evaluation", "conformance", "drill", "variance"}
 MODES = {"enforced", "test", "shadow", "observed"}
 OUTCOMES = {"satisfied", "warning", "violated", "inconclusive"}
@@ -170,7 +170,7 @@ def digest(v):
 def resolved(profile_raw):
     """The profile with `extends` resolved, which is the profile a receipt binds and an evaluation reads.
 
-    A profile with no `extends` is returned as it is. Bases come from the packaged templates only, so a caller that
+    A profile with no `extends` is returned as it is. Bases come from the packaged packs only, so a caller that
     needs other folders resolves the profile first with `trp.load_resolved(path, base_dirs)` and passes the result.
     """
     if isinstance(profile_raw, dict) and "extends" in profile_raw:
@@ -206,8 +206,9 @@ def standing_of(profile_raw, out):
     if out["hard_rules_triggered"]:
         return {"result": "does_not_meet", "band": band, "response": response}
     informational = {s["signal"] for s in profile_raw.get("scored_signals", []) if s.get("weight") == 0}
-    present = [s for s in out["signal_results"] if s["signal"] not in informational]
-    missing = [m for m in out["missing_signals"] if m["signal"] not in informational]
+    experimental = {s["signal"] for s in profile_raw.get("scored_signals", []) if s.get("experimental") is True}  # Section 17.10 caps these at the middle band
+    present = [s for s in out["signal_results"] if s["signal"] not in informational | experimental]
+    missing = [m for m in out["missing_signals"] if m["signal"] not in informational | experimental]
     critical = any(s["in_critical"] for s in present) or any(m["on_missing"] == "critical" for m in missing)
     incomplete = any(m["on_missing"] == "incomplete" for m in missing) or bool(out["hard_rules_inconclusive"])
     floor = (profile_raw.get("required_standing") or {}).get("minimum_acceptable_band")
@@ -375,6 +376,52 @@ def _pq_alg_of(public):
     return {"MLDSA44PublicKey": "ML-DSA-44", "MLDSA65PublicKey": "ML-DSA-65", "MLDSA87PublicKey": "ML-DSA-87"}.get(name)
 
 
+def merge_expected_descendants(halt, expected):
+    """The halt options with the relying party's expected descendant file added. `halt` is the halt options object or None and `expected`
+    the content of --expected-descendants or None. A root that both name keeps the instances of both. A value of the wrong type is passed on
+    so that the halt options check refuses it."""
+    if expected is None:
+        return halt
+    if halt is None:
+        return {"expected_descendants": expected}
+    if not isinstance(halt, dict) or not isinstance(expected, dict):
+        return {**halt, "expected_descendants": expected} if isinstance(halt, dict) else halt
+    have = halt.get("expected_descendants")
+    if isinstance(have, dict):
+        expected = {**have, **{r: (have[r] + [x for x in v if x not in have[r]]) if r in have and isinstance(have[r], list) and isinstance(v, list)
+                               else v for r, v in expected.items()}}
+    return {**halt, "expected_descendants": expected}
+
+
+DETERMINISTIC_SIGNING_MIN = 43  # cryptography major version that adds deterministic_signing to ec.ECDSA
+
+
+def _crypto_major():
+    import cryptography
+    try:
+        return int(cryptography.__version__.split(".")[0])
+    except ValueError:
+        return 0
+
+
+def require_deterministic_signing():
+    """Exits with a one-line message when the installed cryptography cannot sign ES256 deterministically. The vector generators call
+    this first. Production signing never needs it, because only a key from from_seed asks for a deterministic nonce."""
+    if _crypto_major() < DETERMINISTIC_SIGNING_MIN:
+        import cryptography
+        raise SystemExit(f"the vector generators need cryptography {DETERMINISTIC_SIGNING_MIN} or later, found {cryptography.__version__}")
+
+
+def _ecdsa(key, hash_algorithm):
+    """The ECDSA signature algorithm for a key. The deterministic keyword is passed only for a key from from_seed, so ordinary signing
+    runs on every supported cryptography version."""
+    from cryptography.hazmat.primitives.asymmetric import ec
+    if getattr(key, "deterministic", False):
+        require_deterministic_signing()
+        return ec.ECDSA(hash_algorithm, deterministic_signing=True)
+    return ec.ECDSA(hash_algorithm)
+
+
 class Key:
     """An ES256 (P-256), Ed25519 or ML-DSA signing key, or a public key from a JWK. `alg` is the identifier the key signs
     under, which is ES256, the fully specified Ed25519 of RFC 9864 or ML-DSA-44, ML-DSA-65 or ML-DSA-87 of RFC 9964."""
@@ -410,9 +457,25 @@ class Key:
         return cls(private=ec.generate_private_key(ec.SECP256R1()) if alg == "ES256" else ed25519.Ed25519PrivateKey.generate())
 
     @classmethod
+    def from_seed(cls, label, alg="ES256"):
+        """A test key derived from a fixed label, so a generator that signs with it writes the same bytes on every run. An ES256 key
+        made this way also signs with the deterministic nonce of RFC 6979. Never use one for a real receipt."""
+        import hashlib
+        from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+        if alg not in ALGS:
+            raise VTRError(f"alg {alg} is not allowed")
+        seed = hashlib.sha256(f"trp test key seed v1:{alg}:{label}".encode()).digest()
+        if alg == "ES256":
+            scalar = int.from_bytes(seed, "big") % (P256_ORDER - 1) + 1
+            key = cls(private=ec.derive_private_key(scalar, ec.SECP256R1()))
+            key.deterministic = True
+            return key
+        return cls(private=ed25519.Ed25519PrivateKey.from_private_bytes(seed))
+
+    @classmethod
     def from_jwk(cls, jwk):
         from cryptography.hazmat.primitives.asymmetric import ec, ed25519
-        check_canonical_jwk(jwk)
+        check_key_canonical(jwk)
         if jwk.get("kty") == "EC" and jwk.get("crv") == "P-256":
             x, y = (int.from_bytes(unb64u(jwk[k]), "big") for k in ("x", "y"))
             return cls(public=ec.EllipticCurvePublicNumbers(x, y, ec.SECP256R1()).public_key())
@@ -457,12 +520,18 @@ class Key:
         return self.private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
                                           serialization.NoEncryption()).decode()
 
+    def sign_der(self, data):
+        """An ES256 signature in the DER form that DSSE and other envelopes carry. A key from from_seed signs deterministically."""
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        return self.private.sign(data, _ecdsa(self, hashes.SHA256()))
+
     def sign(self, data):
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.asymmetric import ec
         from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
         if self.alg == "ES256":
-            r, s = decode_dss_signature(self.private.sign(data, ec.ECDSA(hashes.SHA256())))
+            r, s = decode_dss_signature(self.private.sign(data, _ecdsa(self, hashes.SHA256())))
             s = min(s, P256_ORDER - s)  # the low-S form, the only one a verifier accepts
             return r.to_bytes(32, "big") + s.to_bytes(32, "big")  # RFC 7518 section 3.4, R then S
         return self.private.sign(data)  # Ed25519, or ML-DSA with the empty context string of RFC 9964 Section 5
@@ -498,41 +567,47 @@ def check_jwk(jwk, alg):
 
 
 NOT_CANONICAL = "the key is not in canonical form"
+_COORDINATE_SIZES = {"P-256": 32, "P-384": 48}
 
 
-def check_canonical_jwk(jwk):
-    """Refuses a public JWK that has a second text form, because each form has its own RFC 7638 thumbprint. Every base64url
-    member must be canonical, a P-256 x and y must be 32 bytes on the curve, an Ed25519 x 32 bytes. An ML-DSA pub keeps its size check."""
+def check_key_canonical(jwk):
+    """Refuses a public JWK that has a second text form, so one key has one thumbprint. Every coordinate is unpadded base64url that
+    re-encodes to the same text. A P-256 or P-384 point has coordinates of the full size and lies on the curve, and an Ed25519 key is
+    32 bytes. Every key load and every thumbprint calls it."""
     if not isinstance(jwk, dict):
-        return
-    kty, crv = jwk.get("kty"), jwk.get("crv")
-    if kty == "EC" and crv == "P-256":
-        names, size = ("x", "y"), 32
-    elif kty == "OKP" and crv == "Ed25519":
-        names, size = ("x",), 32
-    elif kty == "AKP":
-        names, size = ("pub",), None
-    else:
-        return
-    raw = []
-    for n in names:
-        try:
-            raw.append(unb64u(jwk[n]))
-        except (VTRError, KeyError):
-            raise VTRError(NOT_CANONICAL) from None
-    if size is not None and any(len(r) != size for r in raw):
         raise VTRError(NOT_CANONICAL)
-    if kty == "EC":
-        from cryptography.hazmat.primitives.asymmetric import ec
-        try:
-            ec.EllipticCurvePublicNumbers(int.from_bytes(raw[0], "big"), int.from_bytes(raw[1], "big"), ec.SECP256R1()).public_key()
-        except ValueError:
-            raise VTRError(NOT_CANONICAL) from None
+    kty, crv = jwk.get("kty"), jwk.get("crv")
+    try:
+        if kty == "EC" and crv in _COORDINATE_SIZES:
+            size = _COORDINATE_SIZES[crv]
+            x, y = unb64u(jwk.get("x")), unb64u(jwk.get("y"))
+            if len(x) != size or len(y) != size:
+                raise VTRError(NOT_CANONICAL)
+            from cryptography.hazmat.primitives.asymmetric import ec
+            ec.EllipticCurvePublicNumbers(int.from_bytes(x, "big"), int.from_bytes(y, "big"),
+                                          ec.SECP256R1() if crv == "P-256" else ec.SECP384R1()).public_key()
+        elif kty == "OKP" and crv == "Ed25519":
+            if len(unb64u(jwk.get("x"))) != 32:
+                raise VTRError(NOT_CANONICAL)
+        elif kty == "AKP" and isinstance(jwk.get("pub"), str):
+            unb64u(jwk["pub"])
+    except (VTRError, ValueError, TypeError):
+        raise VTRError(NOT_CANONICAL) from None
+
+
+def public_bytes(jwk):
+    """The public key as text of its type and bytes, for a comparison that no member text can disguise."""
+    check_key_canonical(jwk)
+    if jwk.get("kty") == "EC":
+        return f"EC:{jwk['crv']}:{unb64u(jwk['x']).hex()}:{unb64u(jwk['y']).hex()}"
+    if jwk.get("kty") == "AKP":
+        return f"AKP:{jwk.get('alg')}:{unb64u(jwk['pub']).hex()}"
+    return f"OKP:{jwk.get('crv')}:{unb64u(jwk['x']).hex()}"
 
 
 def thumbprint(jwk):
     """RFC 7638 thumbprint: the required members in lexicographic order with no whitespace, SHA-256, base64url."""
-    check_canonical_jwk(jwk)
+    check_key_canonical(jwk)
     req = ("crv", "kty", "x", "y") if jwk["kty"] == "EC" else ("alg", "kty", "pub") if jwk["kty"] == "AKP" else ("crv", "kty", "x")
     if jwk["kty"] == "AKP" and not all(isinstance(jwk.get(k), str) for k in req):
         raise VTRError("an AKP key must carry alg and pub as text")  # RFC 9964 Section 6 names kty, alg and pub
@@ -597,7 +672,7 @@ def _open(jws, jwks, typ, allow_eddsa):
     if len(parts) != 3:
         raise VTRError("not a compact JWS")
     try:
-        header = trp.parse_json_nested(unb64u(parts[0]).decode("utf-8"))  # strict UTF-8, no repeated member name
+        header = trp.parse_json_nested(unb64u(parts[0]).decode("utf-8"))  # strict UTF-8, no repeated member name, bounded depth
         payload = trp.parse_json_nested(unb64u(parts[1]).decode("utf-8"))
         sig = unb64u(parts[2])
     except VTRError:
@@ -2575,7 +2650,24 @@ def _consume(store, claims, kid, max_age, now):
     return store.consume(claims["iss"], kid, receipt_identifier(claims), claims["iat"] + max_age, now)
 
 
+def _halt():
+    """The halt module (Section 17.5 of the specification), imported when a profile declares a halt feed."""
+    if (__package__ or "").split(".")[0] == "trust_requirements_profile":
+        from . import halt
+    else:
+        import halt
+    return halt
+
+
 def verify_any(receipt, jwks, **kw):
+    """The check of _verify_any_replay followed by the halt check. `halt` is None or the halt options of halt.prepare, which a profile that declares a halt feed
+    needs, and a receipt issued at or after an effective halt notice in scope is refused with the reason `halted`."""
+    opts = kw.pop("halt", None)
+    ok, reason = _verify_any_replay(receipt, jwks, **kw)
+    return _halt().gate(ok, reason, receipt, jwks, kw.get("profile"), opts, kw.get("now"), kw.get("allow_eddsa", False), kw.get("tsa_certs"))
+
+
+def _verify_any_replay(receipt, jwks, **kw):
     """The check of whatever `receipt` is, with the reason it fails. `nonce_store` is a NonceStore that records each receipt
     that passes every check and refuses a second presentation with the reason REPLAYED. It needs `max_age`, because the entry
     of a receipt expires when the receipt stops being fresh. Without it the check is as before.
@@ -2780,7 +2872,7 @@ def verify_set(receipts, issuer_keys, profile, subject, now=None, max_receipt_ag
                modes=("enforced",), period=None, allow_eddsa=False, key_status=None, tsa_certs=None,
                require_timestamp=False, require_inclusion=False, transparency_keys=None, clock_skew=None,
                admissions=None, grants=None, require_pq=False, require_attested_mode=False, attesters=None,
-               mode_attestations=None, nonce_store=None):
+               mode_attestations=None, nonce_store=None, halt=None):
     """Verifies a receipt set against one owner profile under TRP Section 16.2.
 
     receipts       compact JWS receipts and batched receipts, in any order
@@ -2805,6 +2897,8 @@ def verify_set(receipts, issuer_keys, profile, subject, now=None, max_receipt_ag
                    (vtr/spec.md, Mode Attestation). `attesters` maps each attester to its key set, with an optional
                    `key_status` member, and `mode_attestations` is an array of compact JWS that receipts name by digest.
                    A receipt that fails the check has the status `mode_not_accepted`
+    halt           the halt options of halt.prepare. A profile that declares a halt feed refuses every receipt issued at or after an
+                   effective halt notice in scope, as `refused` with the reason `halted`, and the result carries the feed state in `halt`
     nonce_store    a NonceStore that records each receipt the set accepts and refuses a second presentation as `refused`
                    with the reason REPLAYED. It needs an effective maximum receipt age
 
@@ -2854,6 +2948,7 @@ def verify_set(receipts, issuer_keys, profile, subject, now=None, max_receipt_ag
     if nonce_store is not None and limit is None:
         raise VTRError(NONCE_STORE_NEEDS_AGE)
 
+    halt_state = _halt().prepare(profile, halt, now, issuer_keys, allow_eddsa, subject)
     signer_checks = {"key_status": key_status, "now": now}  # applied to the keys of grants and admission statements
     entries, accepted, delegated, seen = [], [], [], {}
     pending = []  # accepted receipts the store has not recorded yet
@@ -2922,6 +3017,10 @@ def verify_set(receipts, issuer_keys, profile, subject, now=None, max_receipt_ag
             e.update(status="refused", reason=why)
         elif ("not_before" in period and iat < period["not_before"]) or ("not_after" in period and iat > period["not_after"]):
             e.update(status="outside_period", reason="the receipt is issued outside the period")
+        elif halt_state is not None and (why := _halt().refusal(
+                halt_state, dict(claims, x_chain=(deleg or {}).get("chain")),
+                lambda: _halt().proven_time(r, token, log, jwks, allow_eddsa, tsa_certs))):
+            e.update(status="refused", reason=why)
         elif d in seen:
             e.update(status="duplicate", reason=f"the receipt repeats receipt {seen[d]}")
         elif nonce_store is not None and nonce_store.peek(claims["iss"], receipt_identifier(claims), now):
@@ -2982,6 +3081,9 @@ def verify_set(receipts, issuer_keys, profile, subject, now=None, max_receipt_ag
                 entries[i].update(status="refused", reason=REPLAYED)
                 result = "incomplete"  # a refused receipt prevents meets (TRP Section 16.2, step 7)
                 break
-    return {"result": result, "complete": complete, "consistent": consistent, "fresh": fresh,
-            "profile": ref, "subject": subject, "verified_at": now, "max_receipt_age": limit,
-            "parties": party_out, "receipts": entries}
+    out = {"result": result, "complete": complete, "consistent": consistent, "fresh": fresh,
+           "profile": ref, "subject": subject, "verified_at": now, "max_receipt_age": limit,
+           "parties": party_out, "receipts": entries}
+    if halt_state is not None:
+        out["halt"] = halt_state.report()
+    return out

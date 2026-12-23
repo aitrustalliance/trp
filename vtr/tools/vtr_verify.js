@@ -20,6 +20,9 @@
 //       counts an enforced receipt only when a valid mode attestation from an accepted attester covers it
 //   node vtr/tools/vtr_verify.js receipt.jws --jwks jwks.json --max-age S --nonce-store PATH
 //       refuses a receipt that this relying party already accepted, keeping the record in a file on this host
+//   node vtr/tools/vtr_verify.js receipt.jws --jwks jwks.json --profile trp.json --halt halt.json
+//        a profile that declares a halt feed (halt) refuses a receipt issued at or after an effective halt notice in scope with
+//        the reason `halted`, and prints a second line, halt: and the feed state in RFC 8785 canonical form
 //   node vtr/tools/vtr_verify.js consistency.json --jwks jwks.json      two signed tree heads and the proof between them
 //   node vtr/tools/vtr_verify.js logcopy.json --jwks jwks.json          a published copy of an issuer log
 //   node vtr/tools/vtr_verify.js set --profile trp.json --keys issuers.json --subject SUB [--policy policy.json]
@@ -37,6 +40,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const trp = require(path.join(__dirname, "..", "..", "tools", "evaluate.js"));
+const halt = require("./halt.js");  // the halt feed check of Section 17.5 of the specification
 
 const DELEGATION_VERSION = "0.7";  // a receipt with a delegation or mode_attestation claim, an admission statement, a delegation grant and a mode attestation
 const VERSIONS = ["0.5", "0.6", DELEGATION_VERSION];
@@ -89,27 +93,36 @@ const sha = (buf) => crypto.createHash("sha256").update(buf).digest();
 const digest = (v) => b64u(sha(Buffer.from(canonical(v), "utf8")));
 
 const NOT_CANONICAL = "the key is not in canonical form";
-// A public JWK has one text form. Every base64url member must be canonical, a P-256 x and y 32 bytes on the curve, an
-// Ed25519 x 32 bytes. An ML-DSA pub keeps its size check.
-function checkCanonicalJwk(jwk) {
-  if (!jwk || typeof jwk !== "object") return;
-  let names, size = null;
-  if (jwk.kty === "EC" && jwk.crv === "P-256") { names = ["x", "y"]; size = 32; }
-  else if (jwk.kty === "OKP" && jwk.crv === "Ed25519") { names = ["x"]; size = 32; }
-  else if (jwk.kty === "AKP") names = ["pub"];
-  else return;
-  const raw = [];
-  for (const n of names) {
-    try { raw.push(unb64u(jwk[n])); } catch (err) { fail(NOT_CANONICAL); }
-  }
-  if (size !== null && raw.some((r) => r.length !== size)) fail(NOT_CANONICAL);
-  if (jwk.kty === "EC") {
-    try { crypto.createPublicKey({ key: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, format: "jwk" }); } catch (err) { fail(NOT_CANONICAL); }
-  }
+const COORDINATE_SIZES = { "P-256": 32, "P-384": 48 };
+
+// Refuses a public JWK that has a second text form, so one key has one thumbprint. Every coordinate is unpadded base64url that
+// re-encodes to the same text. A P-256 or P-384 point has coordinates of the full size and lies on the curve, and an Ed25519 key is
+// 32 bytes. Every key load and every thumbprint calls it.
+function checkKeyCanonical(jwk) {
+  if (!jwk || typeof jwk !== "object" || Array.isArray(jwk)) fail(NOT_CANONICAL);
+  try {
+    if (jwk.kty === "EC" && Object.prototype.hasOwnProperty.call(COORDINATE_SIZES, jwk.crv)) {
+      const size = COORDINATE_SIZES[jwk.crv];
+      if (unb64u(jwk.x).length !== size || unb64u(jwk.y).length !== size) fail(NOT_CANONICAL);
+      crypto.createPublicKey({ key: { kty: "EC", crv: jwk.crv, x: jwk.x, y: jwk.y }, format: "jwk" });  // throws for a point off the curve
+    } else if (jwk.kty === "OKP" && jwk.crv === "Ed25519") {
+      if (unb64u(jwk.x).length !== 32) fail(NOT_CANONICAL);
+    } else if (jwk.kty === "AKP" && typeof jwk.pub === "string") {
+      unb64u(jwk.pub);
+    }
+  } catch (err) { fail(NOT_CANONICAL); }
+}
+
+// The public key as a string, for a comparison that no member text can disguise.
+function publicBytes(jwk) {
+  checkKeyCanonical(jwk);
+  if (jwk.kty === "EC") return `EC:${jwk.crv}:${unb64u(jwk.x).toString("hex")}:${unb64u(jwk.y).toString("hex")}`;
+  if (jwk.kty === "AKP") return `AKP:${jwk.alg}:${unb64u(jwk.pub).toString("hex")}`;
+  return `OKP:${jwk.crv}:${unb64u(jwk.x).toString("hex")}`;
 }
 
 function thumbprint(jwk) {
-  checkCanonicalJwk(jwk);
+  checkKeyCanonical(jwk);
   const req = jwk.kty === "EC" ? ["crv", "kty", "x", "y"] : jwk.kty === "AKP" ? ["alg", "kty", "pub"] : ["crv", "kty", "x"];
   if (jwk.kty === "AKP" && !req.every((k) => typeof jwk[k] === "string")) fail("an AKP key must carry alg and pub as text");  // RFC 9964 Section 6
   return b64u(sha(Buffer.from(JSON.stringify(Object.fromEntries(req.map((k) => [k, jwk[k]]))), "utf8")));
@@ -120,7 +133,7 @@ const round4 = (x) => trp.roundHalfEven(x, 4);  // half to even at four places o
 // The Node.js evaluator's output with no drift history and without its `evaluation` member, which carries the
 // evaluation time and the evaluator's name, and without `governing_action`, which came after VTR 0.6 fixed the
 // members it digests. Every other member matches the Python evaluator's.
-// A profile that uses `extends` resolves first, from the packaged templates only. A caller that needs other folders
+// A profile that uses `extends` resolves first, from the packaged packs only. A caller that needs other folders
 // passes the result of trp.loadResolved(path, baseDirs).
 const resolved = (profileRaw) => (profileRaw && typeof profileRaw === "object" && Object.prototype.hasOwnProperty.call(profileRaw, "extends")
   ? trp.resolveProfile(profileRaw) : profileRaw);
@@ -142,8 +155,9 @@ function standingOf(profileRaw, out) {
   const response = RESPONSES.has(out.response) ? out.response : null;
   if (out.hard_rules_triggered.length > 0) return { result: "does_not_meet", band, response };
   const informational = new Set((profileRaw.scored_signals || []).filter((s) => s.weight === 0).map((s) => s.signal));
-  const present = out.signal_results.filter((s) => !informational.has(s.signal));
-  const missing = out.missing_signals.filter((m) => !informational.has(m.signal));
+  const experimental = new Set((profileRaw.scored_signals || []).filter((s) => s.experimental === true).map((s) => s.signal));  // Section 17.10 caps these at the middle band
+  const present = out.signal_results.filter((s) => !informational.has(s.signal) && !experimental.has(s.signal));
+  const missing = out.missing_signals.filter((m) => !informational.has(m.signal) && !experimental.has(m.signal));
   const critical = present.some((s) => s.in_critical) || missing.some((m) => m.on_missing === "critical");
   const incomplete = missing.some((m) => m.on_missing === "incomplete") || (out.hard_rules_inconclusive || []).length > 0;
   const floor = (profileRaw.required_standing || {}).minimum_acceptable_band;
@@ -232,7 +246,7 @@ function mlDsa(alg) {
 }
 
 function publicKey(jwk) {
-  checkCanonicalJwk(jwk);
+  checkKeyCanonical(jwk);
   if (jwk.kty === "AKP") {  // the Algorithm Key Pair of RFC 9964, whose alg names the parameter set
     if (!PQ_ALGS.has(jwk.alg)) fail("an AKP key must carry an alg of ML-DSA-44, ML-DSA-65 or ML-DSA-87");
     if (has(jwk, "priv")) fail("a public key set must not carry a private key");
@@ -1089,6 +1103,11 @@ const consumeReceipt = (store, claims, kid, maxAge, now) => store.consume(claims
 // presentation with the reason REPLAYED. It needs opts.maxAge, because the entry of a receipt expires when the receipt stops
 // being fresh. Without it the check is as before.
 function verifyAny(receipt, jwks, opts = {}) {
+  const [ok, reason] = verifyAnyReplay(receipt, jwks, opts);
+  return halt.gate(ok, reason, receipt, jwks, opts.profile, opts.halt, opts.now, opts.allowEdDSA, opts.tsaCerts);  // opts.halt is the halt options of halt.js prepare
+}
+
+function verifyAnyReplay(receipt, jwks, opts = {}) {
   const store = opts.nonceStore;
   if (store === undefined || store === null) return verifyAnyChecks(receipt, jwks, opts);
   if (opts.maxAge === undefined || opts.maxAge === null) return [false, NONCE_STORE_NEEDS_AGE];
@@ -1656,6 +1675,7 @@ function verifySet(receipts, issuerKeys, profile, subject, opts = {}) {
   const nonceStore = opts.nonceStore === undefined ? null : opts.nonceStore;
   if (nonceStore !== null && limit === null) fail(NONCE_STORE_NEEDS_AGE);
 
+  const haltState = halt.prepare(profile, opts.halt, now, issuerKeys, opts.allowEdDSA === true, subject);
   const signerChecks = { keyStatus, now };  // applied to the keys of grants and admission statements
   const entries = [];
   const accepted = [];
@@ -1705,6 +1725,7 @@ function verifySet(receipts, issuerKeys, profile, subject, opts = {}) {
     else if (limit !== null && now - iat > limit) set("stale", `the receipt is ${now - iat} seconds old, over the limit of ${limit}`);
     else if ((why = inclusionProblem(claims, log, jwks, opts, skewOpt === null ? DEFAULT_CLOCK_SKEW : skewOpt)) !== null) set("refused", why);
     else if ((own(period, "not_before") && iat < period.not_before) || (own(period, "not_after") && iat > period.not_after)) set("outside_period", "the receipt is issued outside the period");
+    else if (haltState !== null && (why = halt.refusal(haltState, { ...claims, x_chain: deleg === null ? null : deleg.chain }, () => halt.provenTime(r, token, log, jwks, opts.allowEdDSA === true, opts.tsaCerts))) !== null) set("refused", why);
     else if (seen.has(d)) set("duplicate", `the receipt repeats receipt ${seen.get(d)}`);
     else if (nonceStore !== null && nonceStore.peek(claims.iss, receiptIdentifier(claims), now)) set("refused", REPLAYED);
     else { pending.push([i, claims, signers.map((x) => x[0]).join("+")]); seen.set(d, i); if (deleg !== null) delegated.push([i, claims, d, deleg]); else accepted.push([i, claims, d]); }
@@ -1761,13 +1782,16 @@ function verifySet(receipts, issuerKeys, profile, subject, opts = {}) {
       }
     }
   }
-  return { result, complete, consistent, fresh, profile: ref, subject, verified_at: now, max_receipt_age: limit, parties: partyOut, receipts: entries };
+  const out = { result, complete, consistent, fresh, profile: ref, subject, verified_at: now, max_receipt_age: limit, parties: partyOut, receipts: entries };
+  if (haltState !== null) out.halt = haltState.report();
+  return out;
 }
 
-module.exports = { canonical, digest, thumbprint, verify, verifyBatched, verifyHybrid, verifyAny, verifySet, verifyTimestamp, loadCertificates,
-  signatureOf, determination, evaluatorOutput, cborEncode, cborDecode, Tag, VTRError, b64u, unb64u, publicKey, checkJwk, leaf,
+module.exports = { canonical, digest, thumbprint, checkKeyCanonical, publicBytes, NOT_CANONICAL, verify, verifyBatched, verifyHybrid, verifyAny, verifySet, verifyTimestamp, loadCertificates,
+  signatureOf, openTreeHead, determination, evaluatorOutput, cborEncode, cborDecode, Tag, VTRError, b64u, unb64u, publicKey, checkJwk, leaf,
   rootFromPath, resolved, FUTURE_SKEW, checkAdmitted, checkDelegation, checkGrants, statementIndex, profileClauses,
-  checkModeAttestationFor, attestedModeProblem, MemoryNonceStore, FileNonceStore, receiptIdentifier, REPLAYED };
+  checkModeAttestationFor, attestedModeProblem, MemoryNonceStore, FileNonceStore, receiptIdentifier, REPLAYED,
+  open, peekStatement, peekClaims, unwrapContainer, checkKeyWindow, checkKeyStatus, patternOk, patternMatches, isPlainObject, isDigest, verified, DEFAULT_CLOCK_SKEW };
 
 function readReceipts(file) {  // a compact JWS, a batched receipt object or a JSON array of either
   const text = fs.readFileSync(file, "utf8").trim();
@@ -1776,9 +1800,24 @@ function readReceipts(file) {  // a compact JWS, a batched receipt object or a J
   return [text];
 }
 
+// The halt options with the relying party's expected descendant file added. A root that both name keeps the instances of both, and a value of
+// the wrong type is passed on so that the halt options check refuses it.
+function mergeExpectedDescendants(haltOpts, expected) {
+  if (expected === null || expected === undefined) return haltOpts;
+  if (haltOpts === null || haltOpts === undefined) return { expected_descendants: expected };
+  if (!isPlainObject(haltOpts)) return haltOpts;
+  const have = haltOpts.expected_descendants;
+  if (!isPlainObject(expected) || !isPlainObject(have)) return { ...haltOpts, expected_descendants: expected };
+  const merged = { ...have };
+  for (const [r, list] of Object.entries(expected)) {
+    merged[r] = Object.prototype.hasOwnProperty.call(have, r) && Array.isArray(have[r]) && Array.isArray(list) ? [...have[r], ...list.filter((x) => !have[r].includes(x))] : list;
+  }
+  return { ...haltOpts, expected_descendants: merged };
+}
+
 function mainSet(args) {
   const VALUE_FLAGS = new Set(["--profile", "--keys", "--policy", "--subject", "--now", "--max-age", "--clock-skew", "--key-status", "--tsa-cert",
-    "--transparency-keys", "--base-dir", "--admissions", "--grants", "--attesters", "--mode-attestations", "--nonce-store"]);
+    "--transparency-keys", "--base-dir", "--admissions", "--grants", "--attesters", "--mode-attestations", "--nonce-store", "--halt", "--expected-descendants"]);
   const flags = {}; const baseDirs = []; const tsaFiles = []; const files = []; let allowEdDSA = false, requireTimestamp = false, requireInclusion = false, requirePq = false, requireAttestedMode = false;
   for (let i = 0; i < args.length; i++) {
     if (VALUE_FLAGS.has(args[i])) {
@@ -1795,7 +1834,7 @@ function mainSet(args) {
     console.error("usage: vtr_verify.js set --profile P --keys ISSUERS [--policy F] [--subject S] [--now T] [--max-age S] [--clock-skew S]\n" +
       "         [--key-status FILE] [--tsa-cert FILE]... [--require-timestamp] [--require-inclusion] [--transparency-keys FILE]\n" +
       "         [--admissions FILE] [--grants FILE] [--base-dir DIR] [--allow-eddsa] [--require-pq]\n" +
-      "         [--require-attested-mode] [--attesters FILE] [--mode-attestations FILE] [--nonce-store PATH] RECEIPT...");
+      "         [--require-attested-mode] [--attesters FILE] [--mode-attestations FILE] [--nonce-store PATH] [--halt FILE] [--expected-descendants FILE] RECEIPT...");
     return 2;
   }
   const int = (v) => (v === undefined ? undefined : /^-?[0-9]+$/.test(v) ? Number(v) : NaN);
@@ -1818,6 +1857,8 @@ function mainSet(args) {
         requireAttestedMode: requireAttestedMode || policy.require_attested_mode === true,
         attesters: flags["--attesters"] ? trp.loadJson(flags["--attesters"]) : policy.attesters,
         modeAttestations: flags["--mode-attestations"] ? trp.loadJson(flags["--mode-attestations"]) : policy.mode_attestations,
+        halt: mergeExpectedDescendants(flags["--halt"] ? trp.loadJson(flags["--halt"]) : policy.halt,
+          flags["--expected-descendants"] ? trp.loadJson(flags["--expected-descendants"]) : null),
         nonceStore: flags["--nonce-store"] ? new FileNonceStore(flags["--nonce-store"], skew === undefined || skew === null ? DEFAULT_CLOCK_SKEW : skew) : null,
       });
   } catch (err) {
@@ -1840,8 +1881,11 @@ if (require.main === module && process.argv[2] === "set") {
     console.error("usage: vtr_verify.js RECEIPT --jwks JWKS [--profile P --evidence E] [--base-dir DIR] [--allow-eddsa]\n" +
       "         [--now SECONDS] [--max-age SECONDS] [--clock-skew SECONDS] [--require-nonce] [--expect-nonce VALUE]\n" +
       "         [--key-status FILE] [--tsa-cert FILE]... [--require-timestamp] [--require-inclusion] [--transparency-keys FILE]\n" +
-      "         [--require-pq] [--require-attested-mode] [--attesters FILE] [--mode-attestations FILE] [--nonce-store PATH]");
+      "         [--require-pq] [--require-attested-mode] [--attesters FILE] [--mode-attestations FILE] [--nonce-store PATH] [--halt FILE] [--expected-descendants FILE]");
     process.exit(2);
+  }
+  for (const f of ["--halt", "--expected-descendants"]) {
+    if (a.includes(f) && !a.includes("--profile")) { console.error(`error: ${f} needs --profile, because only a profile that declares halt applies a halt feed`); process.exit(2); }
   }
   const raw = fs.readFileSync(target);
   const text = raw.toString("utf8").trim();
@@ -1856,6 +1900,7 @@ if (require.main === module && process.argv[2] === "set") {
     requireInclusion: a.includes("--require-inclusion"), transparencyKeys: read(opt("--transparency-keys")),
     requirePq: a.includes("--require-pq"),
     requireAttestedMode: a.includes("--require-attested-mode"), attesters: read(opt("--attesters")), modeAttestations: read(opt("--mode-attestations")),
+    halt: mergeExpectedDescendants(read(opt("--halt")), read(opt("--expected-descendants"))),
   };
   if (opt("--nonce-store")) {
     if (opts.maxAge === null) { console.error(`error: ${NONCE_STORE_NEEDS_AGE}`); process.exit(2); }
@@ -1866,5 +1911,7 @@ if (require.main === module && process.argv[2] === "set") {
   const [ok, reason] = verifyAny(input, read(opt("--jwks")), opts);
   if (reason === PQ_UNAVAILABLE) { console.error(`error: ${reason}`); process.exit(3); }  // the optional ML-DSA package is absent, which the conformance harness records as unsupported
   console.log(reason);
+  const state = opts.profile ? halt.receiptReport(input, read(opt("--jwks")), opts.profile, opts.halt, opts.now === null ? undefined : opts.now, opts.allowEdDSA) : null;
+  if (state !== null) console.log("halt: " + canonical(state));
   process.exitCode = ok ? 0 : 1;  // lets the output finish writing to a pipe
 }

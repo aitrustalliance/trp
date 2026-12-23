@@ -1,0 +1,13 @@
+{
+  "description": "A single base object still works, and a child that tightens a base entry is accepted.",
+  "rules": {
+    "error-rate": {
+      "value": 0.01
+    }
+  },
+  "signals": {
+    "latency_ms": {
+      "warning_threshold": 100
+    }
+  }
+}
