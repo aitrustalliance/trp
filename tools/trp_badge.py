@@ -172,11 +172,12 @@ def render_svg(badge: dict[str, Any]) -> str:
     right = text_width(message)
     total = left + right
     title = escape(f"{label}: {message}", {'"': "&quot;"})
+    title_text = escape(f"{label}: {message}")
     label_x = left / 2
     message_x = left + right / 2
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="20" role="img" aria-label="{title}">\n'
-        f"  <title>{escape(f"{label}: {message}")}</title>\n"
+        f"  <title>{title_text}</title>\n"
         f'  <rect width="{left}" height="20" fill="{LABEL_HEX}"/>\n'
         f'  <rect x="{left}" width="{right}" height="20" fill="{fill}"/>\n'
         f'  <g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">\n'
