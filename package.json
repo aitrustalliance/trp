@@ -1,6 +1,6 @@
 {
   "name": "@aitrustalliance/trp",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Node.js reference evaluator and Verifiable Trust Receipt verifier for the Trust Requirements Profile (TRP), an open standard for stating and verifying the trust requirements of AI and autonomous systems.",
   "license": "Apache-2.0",
   "repository": {

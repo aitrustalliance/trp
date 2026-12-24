@@ -211,7 +211,11 @@ def main():
         kw["nonce_store"] = vtr.FileNonceStore(a.nonce_store, clock_skew=kw.get("clock_skew", vtr.DEFAULT_CLOCK_SKEW))
     kw["halt"] = vtr.merge_expected_descendants(read(a.halt), read(a.expected_descendants))
     # A COSE_Sign1 file is either the bytes, which start with the tag byte 0xd2, or their base64url text.
-    receipt = raw if raw[:1] == b"\xd2" else json.loads(text) if text.startswith("{") else text
+    try:
+        receipt = raw if raw[:1] == b"\xd2" else json.loads(text, parse_constant=vtr.trp._reject_constant) if text.startswith("{") else text
+    except (ValueError, RecursionError):
+        print("the receipt cannot be read")
+        return 1
     ok, reason = vtr.verify_any(receipt, read(a.jwks), **kw)
     if reason == vtr.PQ_UNAVAILABLE:  # the optional ML-DSA library is absent, which the conformance harness records as unsupported
         print(f"error: {reason}", file=sys.stderr)

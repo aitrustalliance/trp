@@ -1,0 +1,85 @@
+{
+  "receipt": {
+    "claims": {
+      "vtr_version": "0.6",
+      "iss": "https://evaluator.example.com",
+      "iat": 1793700000,
+      "sub": "urn:example:cell:01",
+      "kind": "evaluation",
+      "mode": "enforced",
+      "trp_ref": {
+        "id": "manufacturing-safety",
+        "version": "1.0.0",
+        "digest": "tIgSQ3O3xGDPoLoe8wyGrL0dAQn7WjTcOyYNJLAAvvw"
+      },
+      "standing": {
+        "result": "meets",
+        "band": "good",
+        "response": "full"
+      },
+      "coverage": 1.0,
+      "results": [
+        {
+          "clause": "rule:critical_data_quality",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:estop_active",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:human_in_exclusion_zone",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "rule:safety_certification_expired",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:data_quality",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:human_distance_m",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:model_confidence",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:robot_speed_mm_s",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:temperature_C",
+          "outcome": "satisfied"
+        },
+        {
+          "clause": "signal:vibration_rms_g",
+          "outcome": "satisfied"
+        }
+      ],
+      "evidence_digest": "6EggRqTgdCZQhh5sOdcCk-m8Q7WWoZ9-r5qhA3uJ3RU",
+      "result_digest": "_8J1zhG6Quf22JMOqqnVGcdaC9TwUZug2X4gAFdZ7Ck",
+      "evaluator": {
+        "implementation": "trp-reference-python",
+        "version": "0.9.2",
+        "spec_version": "0.5"
+      }
+    },
+    "proof": {
+      "leaf_index": 0,
+      "tree_size": 1,
+      "path": [
+        1
+      ],
+      "batch": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjNxQlFGZVlaakcxRUFIMXFPRWpnT2VPdEtkN2tMVEtJTDh3bEtieDFsWWciLCJ0eXAiOiJ2dHItYmF0Y2grand0In0.eyJpYXQiOjE3OTM3MDAwMDAsImlzcyI6Imh0dHBzOi8vZXZhbHVhdG9yLmV4YW1wbGUuY29tIiwicm9vdCI6Inhjd0lvRHl4MGE3NEVLeXRtZlluX0dtVEZhZ18wUC1Hd0tSZ3MzRWQ0azgiLCJ0cmVlX3NpemUiOjEsInZ0cl92ZXJzaW9uIjoiMC42In0.ihQ7geWfKG7KoGJg1EnzheUN3B8-FExRT-VNTH0PvyMeSYqxpXlrVe72jN3gGk8kYnNn0ok2EBXsLjHV2fCU7A"
+    }
+  },
+  "jwks": "vtr/vectors/keys/jwks.json",
+  "profile": "examples/manufacturing-safety/trp.json",
+  "evidence": "vtr/vectors/evidence/healthy.json",
+  "allow_eddsa": false,
+  "expect": "path must be an array of strings"
+}

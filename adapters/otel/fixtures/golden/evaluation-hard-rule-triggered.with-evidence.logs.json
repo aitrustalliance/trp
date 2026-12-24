@@ -15,7 +15,7 @@
         {
           "scope": {
             "name": "trp-otel-export",
-            "version": "0.9.1"
+            "version": "0.9.2"
           },
           "logRecords": [
             {
@@ -46,7 +46,7 @@
                 {
                   "key": "trp.evaluator.version",
                   "value": {
-                    "stringValue": "0.9.1"
+                    "stringValue": "0.9.2"
                   }
                 },
                 {

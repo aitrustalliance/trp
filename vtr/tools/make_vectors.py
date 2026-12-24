@@ -179,6 +179,8 @@ def main():
     for name, receipt, prof, e, eddsa, reason in invalid:
         write("invalid", name, receipt, prof, e, eddsa, reason)
     weak = weak_key_vectors(by_name["ed25519-healthy"])
+    import make_robustness_vectors  # it imports this module, so the import waits until both are loaded
+    weak += make_robustness_vectors.main()
     print(f"{len(valid)} valid and {len(invalid) + weak} invalid vectors in {OUT.relative_to(ROOT)}")
 
 

@@ -294,6 +294,7 @@ An issuer MAY sign many receipts with one signature by signing the root of a Mer
 - A leaf hash is SHA-256 of the byte 0x00 followed by the 32 bytes of the receipt digest. A node hash is SHA-256 of the byte 0x01 followed by its left child hash and its right child hash. A tree of n leaves splits at the largest power of two smaller than n. This is the Merkle tree hash of RFC 9162 section 2.1.1.
 - The batch statement is a compact JWS with `typ` `vtr-batch+jwt` over the canonical form of `{vtr_version, iss, iat, tree_size, root}`, with `root` encoded as base64url without padding. It follows the same header and algorithm rules as a single receipt, and its `vtr_version` MUST equal the `vtr_version` of every receipt in the batch.
 - Each batched receipt is the JSON object `{claims, proof}`, where `proof` is `{leaf_index, tree_size, path, batch}`, `leaf_index` is a non-negative integer below `tree_size`, `path` is the inclusion proof of RFC 9162 section 2.1.3 as an array of base64url hashes, and `batch` is the batch statement.
+- A verifier MUST refuse an integer member written with a fraction or an exponent, such as `2.0` or `2e0`, where the member is `leaf_index`, `tree_size` or `iat` of a batched or logged receipt or `nbf` or `exp` of a key in a key set, because JSON parsers differ on whether such a number is an integer.
 
 The batch statement's `iat` MUST be an integer in Unix seconds, and a verifier refuses a batch statement whose `iat` is not. A verifier recomputes the root from the claims and the proof with the algorithm of RFC 9162 section 2.1.3.2 and compares it with the signed root. The prefixes 0x00 and 0x01 keep an interior node from verifying as a leaf. The batch statement's `iss` MUST equal the receipt's `iss`, and the proof's `tree_size` MUST equal the signed `tree_size`.
 
@@ -550,6 +551,11 @@ Each reason below is the exact text both reference verifiers return.
 
 | Check | Reason |
 |---|---|
+| Claim types | `kind must be a string`, `mode must be a string` |
+| Header types | `alg must be a string`, `alg must be an integer` for a COSE header |
+| Batched receipt members | `proof must be an object`, `leaf_index must be an integer`, `tree_size must be an integer`, `path must be an array of strings`, `the claims are nested too deeply` |
+| Log copy list | `must_contain must be an array of strings` |
+| Command line input | `the receipt cannot be read` |
 | Key window, member form | `the key's nbf must be an integer Unix time`, `the key's exp must be an integer Unix time`, `the key's nbf must be before its exp` |
 | Key window, before | `the signing key was not yet valid at iat (nbf {nbf}, iat {iat})` |
 | Key window, after | `the signing key had expired at iat (exp {exp}, iat {iat})` |

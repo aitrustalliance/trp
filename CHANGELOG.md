@@ -6,6 +6,29 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-24
+
+This release changes no field or evaluation rule of the specification. It hardens both reference receipt verifiers, so some malformed receipts that one runtime accepted or that crashed the Python verifier are now refused by both with the same reason.
+
+### Fixed
+
+- The receipt verifiers check the JSON type of each receipt member before using it, so a list, an object or a lone surrogate in a member gives an invalid result and no longer raises an exception in Python. This covers `kind`, `mode`, `outcome` and the result `outcome`, the header `alg` and the COSE `alg`, a batched `proof` or batch statement that is not an object, key sets with entries of the wrong type, and deeply nested batched claims.
+- Both verifiers refuse `leaf_index`, `tree_size` and `iat` of a batched or logged receipt, and `nbf` and `exp` of a key, when the integer is written with a fraction or an exponent, such as `2.0` or `2e0`. `vtr/spec.md` now says so, because JSON parsers differ on whether such a number is an integer. The Node.js verifier exports `parseReceipt(text)` so library callers get the same check.
+- Missing and mistyped batched proof members give the same reason in Python and Node.js. Node.js no longer accepts a batch of one with no `path`.
+- Both verifiers refuse a `log` member that is null and a `must_contain` that is not an array of strings.
+- A receipt file that cannot be parsed gives `the receipt cannot be read` in place of a traceback.
+- A comment in the reference signer said verifiers accept only low-S ES256 signatures. Issuers sign low-S and verifiers accept either form, as `vtr/spec.md` states.
+
+### Added
+
+- `tests/crypto_vectors_check.py` runs published signature verification vectors from Project Wycheproof and the NIST Automated Cryptographic Validation Protocol (ACVP) server through the Python and Node.js verify functions for Ed25519, ES256, ES384 (attested compute tokens) and ML-DSA, offline, in the conformance job. `tests/crypto_vectors/README.md` records the sources, licenses and the policy for vectors marked acceptable.
+- 31 invalid vectors and `tests/vtr_robustness_check.py`, which also changes every member of each valid vector to other JSON types and checks that both verifiers refuse with the same reason and never crash. The conformance harness gains the matching reasons.
+
+### Changed
+
+- GitHub Actions in every workflow and the composite action move to actions/checkout v7, actions/setup-python v7, actions/upload-artifact v7, actions/download-artifact v8 and sigstore/cosign-installer v4.1.4. Dependabot no longer proposes major updates of typescript and @types/node for the n8n node.
+- The reference implementation version is 0.9.2 in receipts, evaluation results and the OpenTelemetry scope.
+
 ## [0.9.1] - 2026-12-24
 
 This release changes no field, schema or evaluation rule of the specification. A profile keeps its evaluation result, and a receipt signed with a valid key keeps its verification result.

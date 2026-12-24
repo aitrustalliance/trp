@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 GENERATORS = {
+    "vtr/tools/make_robustness_vectors.py": ["vtr/vectors/invalid"],
     "tests/lineage/make_vectors.py": ["tests/lineage", "vtr/vectors/keys/lineage"],
     "tests/model_inspection/make_vectors.py": ["tests/model_inspection", "vtr/vectors/keys/model_inspection"],
     "tests/selfmod/make_selfmod_vectors.py": ["tests/selfmod"],

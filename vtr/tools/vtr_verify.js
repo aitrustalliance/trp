@@ -64,7 +64,9 @@ const REQUIRED = ["vtr_version", "iss", "iat", "sub", "kind", "mode", "trp_ref",
 const OPTIONAL = ["window", "nonce", "prev", "risk", "evaluators", "build", "fallback", "principal", "on_behalf_of", "agent",
   "model", "tool", "cost", "outcome", "trp_clauses", "policy_digest", "input_digest", "escalation", "details", "grant_digest", "mode_attestation"];
 
-class VTRError extends Error {}
+class VTRError extends Error {  // a refusal, with any lone surrogate that came from the receipt shown as U+FFFD
+  constructor(reason) { super(String(reason).replace(/[\uD800-\uDFFF]/gu, "\uFFFD")); }
+}
 const fail = (m) => { throw new VTRError(m); };
 
 // RFC 8785: JSON.stringify gives ECMAScript number and string forms, and keys sort by UTF-16 code units.
@@ -124,7 +126,7 @@ function checkEd25519Bytes(raw) {
 function checkKeyCanonical(jwk) {
   if (!jwk || typeof jwk !== "object" || Array.isArray(jwk)) fail(NOT_CANONICAL);
   try {
-    if (jwk.kty === "EC" && Object.prototype.hasOwnProperty.call(COORDINATE_SIZES, jwk.crv)) {
+    if (jwk.kty === "EC" && typeof jwk.crv === "string" && Object.prototype.hasOwnProperty.call(COORDINATE_SIZES, jwk.crv)) {
       const size = COORDINATE_SIZES[jwk.crv];
       if (unb64u(jwk.x).length !== size || unb64u(jwk.y).length !== size) fail(NOT_CANONICAL);
       crypto.createPublicKey({ key: { kty: "EC", crv: jwk.crv, x: jwk.x, y: jwk.y }, format: "jwk" });  // throws for a point off the curve
@@ -232,6 +234,7 @@ function checkClaims(c) {
   for (const [k, v] of Object.entries(VERSION_CLAIMS)) if (has(c, k) && c.vtr_version !== v) fail(`the claim ${k} needs vtr_version ${v} and this receipt is version ${c.vtr_version}`);
   if (!Number.isSafeInteger(c.iat)) fail("iat must be integer Unix seconds");
   for (const k of ["iss", "sub", "evidence_digest", "result_digest"]) if (typeof c[k] !== "string" || !c[k]) fail(`${k} must be a non-empty string`);
+  for (const k of ["kind", "mode"]) if (typeof c[k] !== "string") fail(`${k} must be a string`);
   if (!KINDS.has(c.kind)) fail(`unknown kind ${c.kind}`);
   if (!MODES.has(c.mode)) fail(`unknown mode ${c.mode}`);
   const ref = c.trp_ref;
@@ -289,6 +292,9 @@ function pqVersion(typ, payload) {
   if ((typ === "vtr+jwt" || typ === "vtr-batch+jwt") && !(payload && typeof payload === "object" && payload.vtr_version === PQ_VERSION)) fail(`ML-DSA is allowed only on a VTR ${PQ_VERSION} receipt`);
 }
 
+// The key of a key set with this kid, or undefined. A key set or an entry of another JSON type holds no key.
+const findKey = (jwks, kid) => (isPlainObject(jwks) && Array.isArray(jwks.keys) && typeof kid === "string" ? jwks.keys.find((k) => isPlainObject(k) && k.kid === kid) : undefined);
+
 function open(jws, jwks, typ, allowEdDSA) {
   const parts = typeof jws === "string" ? jws.split(".") : [];
   if (parts.length !== 3) fail("not a compact JWS");
@@ -298,12 +304,13 @@ function open(jws, jwks, typ, allowEdDSA) {
   catch (err) { if (err instanceof VTRError) throw err; fail(`malformed JWS (${err.message})`); }
   if (!header || typeof header !== "object" || Object.keys(header).sort().join() !== "alg,kid,typ") fail("the protected header must carry exactly alg, kid and typ");
   if (header.typ !== typ) fail(`typ must be ${typ}`);
+  if (typeof header.alg !== "string") fail("alg must be a string");
   if (!ALGS.has(header.alg) && !PQ_ALGS.has(header.alg)) fail(`alg ${header.alg} is not allowed`);
   // RFC 9864 deprecates the polymorphic EdDSA identifier, so only a VTR 0.5 receipt may carry it.
   if (header.alg === "EdDSA" && !(payload && typeof payload === "object" && payload.vtr_version === LEGACY_EDDSA_VERSION)) fail(`EdDSA is allowed only on a VTR ${LEGACY_EDDSA_VERSION} receipt`);
   if (PQ_ALGS.has(header.alg)) pqVersion(typ, payload);
   else if (header.alg !== "ES256" && !allowEdDSA) fail(`${header.alg} receipts are refused unless the verifier allows Ed25519`);
-  const jwk = (jwks.keys || []).find((k) => k.kid === header.kid);
+  const jwk = findKey(jwks, header.kid);
   if (!jwk) fail("no key in the key set has this kid");
   if (thumbprint(jwk) !== header.kid) fail("kid is not the RFC 7638 thumbprint of its key");
   const pk = publicKey(jwk);
@@ -641,17 +648,33 @@ function verifyHybrid(receipt, jwks, opts = {}) {
   } catch (err) { if (err instanceof VTRError) return [false, err.message]; throw err; }
 }
 
+// The opened batch statement of a batched receipt whose proof leads to the signed root. The JSON type of each member is
+// checked before the member is used.
+function openBatched(claims, proof, jwks, allowEdDSA) {
+  if (!isPlainObject(proof)) fail("proof must be an object");
+  const opened = open(proof.batch, jwks, "vtr-batch+jwt", allowEdDSA);
+  const batch = opened.payload;
+  if (!isPlainObject(batch) || Object.keys(batch).sort().join() !== "iat,iss,root,tree_size,vtr_version" || batch.vtr_version !== claims.vtr_version || !isTime(batch.iat)) fail("the batch statement is malformed");
+  if (batch.iss !== claims.iss) fail("the batch was signed by another issuer");
+  if (has(proof, "tree_size") && !isTime(proof.tree_size)) fail("tree_size must be an integer");
+  if (proof.tree_size !== batch.tree_size) fail("tree_size does not match the signed batch");
+  if (!Array.isArray(proof.path) || !proof.path.every((h) => typeof h === "string")) fail("path must be an array of strings");
+  if (has(proof, "leaf_index") && !isTime(proof.leaf_index)) fail("leaf_index must be an integer");
+  const path = proof.path.map(unb64u);
+  let hash;
+  try { hash = leaf(unb64u(digest(claims))); }
+  catch (err) { if (err instanceof RangeError) fail("the claims are nested too deeply"); throw err; }
+  const root = rootFromPath(proof.leaf_index, proof.tree_size, hash, path);
+  if (!root || b64u(root) !== batch.root) fail("the inclusion proof does not lead to the signed root");
+  return opened;
+}
+
 function verifyBatched(receipt, jwks, opts = {}) {
   try {
     if (!receipt || typeof receipt !== "object" || Object.keys(receipt).sort().join() !== "claims,proof") fail("a batched receipt carries exactly claims and proof");
     const { claims, proof } = receipt;
     checkClaims(claims);
-    const { header: batchHeader, payload: batch, sig: batchSig, jwk: batchJwk } = open(proof.batch, jwks, "vtr-batch+jwt", opts.allowEdDSA);
-    if (Object.keys(batch).sort().join() !== "iat,iss,root,tree_size,vtr_version" || batch.vtr_version !== claims.vtr_version || !isTime(batch.iat)) fail("the batch statement is malformed");
-    if (batch.iss !== claims.iss) fail("the batch was signed by another issuer");
-    if (proof.tree_size !== batch.tree_size) fail("tree_size does not match the signed batch");
-    const root = rootFromPath(proof.leaf_index, proof.tree_size, leaf(unb64u(digest(claims))), (proof.path || []).map(unb64u));
-    if (!root || b64u(root) !== batch.root) fail("the inclusion proof does not lead to the signed root");
+    const { header: batchHeader, payload: batch, sig: batchSig, jwk: batchJwk } = openBatched(claims, proof, jwks, opts.allowEdDSA);
     checkAccepted(claims, opts.profile, batchHeader.kid, jwks, opts);
     checkAgainst(claims, opts.profile, opts.evidence);
     relyingPartyChecks(claims, batchJwk, batch.iat, batchSig, jwks, opts);
@@ -674,6 +697,7 @@ const TREE_HEAD_TYP = "vtr-tree-head+jwt";
 const HEAD_MEMBERS = ["iat", "iss", "root", "tree_size", "vtr_version"];
 const LOG_MEMBERS = ["leaf_index", "path", "tree_head", "tree_size"];
 const ANCHOR_METHODS = ["rfc3161", "scitt"];
+const LOG_MALFORMED = "the log member must carry leaf_index, tree_size, path and tree_head and may carry anchors";
 const CBOR_MALFORMED = "the CBOR is malformed";
 const CBOR_NOT_DETERMINISTIC = "the CBOR is not in deterministic form";
 const CBOR_MAX_INT = 2 ** 53;
@@ -796,11 +820,12 @@ function coseParts(data) {
 
 function coseSigner(pmap, jwks, allowEdDSA) {
   const alg = pmap.get(COSE_ALG);
+  if (!Number.isInteger(alg) && typeof alg !== "string") fail("alg must be an integer");
   if (!COSE_ALGS.has(alg)) fail(`alg ${alg} is not allowed`);
   if (!PQ_ALGS.has(COSE_ALGS.get(alg)) && COSE_ALGS.get(alg) !== "ES256" && !allowEdDSA) fail(`${COSE_ALGS.get(alg)} receipts are refused unless the verifier allows Ed25519`);
   if (!Buffer.isBuffer(pmap.get(COSE_KID))) fail("kid must be a byte string");
   const kid = b64u(pmap.get(COSE_KID));
-  const jwk = (jwks.keys || []).find((k) => k.kid === kid);
+  const jwk = findKey(jwks, kid);
   if (!jwk) fail("no key in the key set has this kid");
   if (thumbprint(jwk) !== kid) fail("kid is not the RFC 7638 thumbprint of its key");
   const pk = publicKey(jwk);
@@ -899,12 +924,14 @@ const keyList = (o) => Object.keys(o).sort();
 function checkInclusion(claims, log, jwks, opts) {
   const names = isPlainObject(log) ? keyList(log) : [];
   if (!isPlainObject(log) || !LOG_MEMBERS.every((k) => names.includes(k)) || names.some((k) => !LOG_MEMBERS.includes(k) && k !== "anchors")) {
-    fail("the log member must carry leaf_index, tree_size, path and tree_head and may carry anchors");
+    fail(LOG_MALFORMED);
   }
   const { head, sig } = openTreeHead(log.tree_head, jwks, opts.allowEdDSA);
   if (head.iss !== claims.iss) fail("the tree head was signed by another issuer");
+  if (!isTime(log.tree_size)) fail("tree_size must be an integer");
   if (log.tree_size !== head.tree_size) fail("tree_size does not match the signed tree head");
   const path = hashes(log.path, "the inclusion proof");
+  if (!isTime(log.leaf_index)) fail("leaf_index must be an integer");
   const root = rootFromPath(log.leaf_index, log.tree_size, leaf(unb64u(digest(claims))), path);
   if (!root || b64u(root) !== head.root) fail("the inclusion proof does not lead to the signed root");
   if (has(log, "anchors")) checkAnchors(log.tree_head, head, sig, log.anchors, jwks, opts);
@@ -935,8 +962,10 @@ function auditLog(dump, jwks, allowEdDSA) {
   const entries = hashes(dump.entries, "the log entries");
   if (entries.length !== head.tree_size) fail(`the log has ${entries.length} entries and the tree head names ${head.tree_size}`);
   if (!entries.length || b64u(merkleRoot(entries.map(leaf))) !== head.root) fail("the log entries do not lead to the signed root");
-  for (const d of has(dump, "must_contain") ? dump.must_contain : []) {
-    if (typeof d !== "string" || !dump.entries.includes(d)) fail(`the log does not contain the receipt ${d}`);
+  const wanted = has(dump, "must_contain") ? dump.must_contain : [];
+  if (!Array.isArray(wanted) || !wanted.every((d) => typeof d === "string")) fail("must_contain must be an array of strings");
+  for (const d of wanted) {
+    if (!dump.entries.includes(d)) fail(`the log does not contain the receipt ${d}`);
   }
 }
 
@@ -1011,6 +1040,7 @@ function checkAnchors(headJws, head, headSig, anchors, jwks, opts) {
 function unwrapContainer(obj) {
   if (!isPlainObject(obj) || !has(obj, "log")) { const [receipt, token] = unwrapTimestamped(obj); return [receipt, token, null]; }
   if (Object.keys(obj).some((k) => !["receipt", "timestamp", "log"].includes(k)) || !has(obj, "receipt")) fail("a logged receipt carries only receipt, log and timestamp");
+  if (obj.log === null) fail(LOG_MALFORMED);
   const token = has(obj, "timestamp") ? unwrapTimestamped({ receipt: obj.receipt, timestamp: obj.timestamp })[1] : null;
   return [obj.receipt, token, obj.log];
 }
@@ -1229,7 +1259,7 @@ function statementIndex(items, what) {  // Map of digest to [compact JWS, payloa
 // Applies the key validity window and the key status list of Relying Party Checks to the key that signed an admission statement
 // or a delegation grant, evaluated at `at`, the iat of the receipt. `checks` is null or { keyStatus: {iss: compact JWS}, now }.
 function checkSigner(jwks, kid, iss, at, checks, label, allowEdDSA) {
-  const jwk = Array.isArray(jwks.keys) ? jwks.keys.find((k) => isPlainObject(k) && k.kid === kid) : undefined;
+  const jwk = findKey(jwks, kid);
   if (jwk === undefined) return;
   try { checkKeyWindow(jwk, at, `the signing key of ${label}`); }
   catch (err) { if (err instanceof VTRError) fail(err.message.replace(" at iat ", " at the receipt iat ").replace(", iat ", ", receipt iat ")); throw err; }
@@ -1603,14 +1633,7 @@ function verified(receipt, jwks, allowEdDSA) {
     if (!isPlainObject(receipt) || Object.keys(receipt).sort().join() !== "claims,proof") fail("a batched receipt carries exactly claims and proof");
     const { claims, proof } = receipt;
     checkClaims(claims);
-    if (!isPlainObject(proof)) fail("malformed batched receipt");
-    const { header: batchHeader, payload: batch, sig: batchSig, jwk: batchJwk } = open(proof.batch, jwks, "vtr-batch+jwt", allowEdDSA);
-    if (Object.keys(batch).sort().join() !== "iat,iss,root,tree_size,vtr_version" || batch.vtr_version !== claims.vtr_version || !isTime(batch.iat)) fail("the batch statement is malformed");
-    if (batch.iss !== claims.iss) fail("the batch was signed by another issuer");
-    if (proof.tree_size !== batch.tree_size) fail("tree_size does not match the signed batch");
-    if (!Array.isArray(proof.path)) fail("malformed batched receipt");
-    const root = rootFromPath(proof.leaf_index, proof.tree_size, leaf(unb64u(digest(claims))), proof.path.map(unb64u));
-    if (!root || b64u(root) !== batch.root) fail("the inclusion proof does not lead to the signed root");
+    const { header: batchHeader, payload: batch, sig: batchSig, jwk: batchJwk } = openBatched(claims, proof, jwks, allowEdDSA);
     return [claims, [[batchHeader.kid, batchJwk, batch.iat, batchSig]]];
   } catch (err) {
     if (err instanceof VTRError) throw err;
@@ -1815,12 +1838,67 @@ module.exports = { canonical, digest, thumbprint, checkKeyCanonical, checkEd2551
   signatureOf, openTreeHead, determination, evaluatorOutput, cborEncode, cborDecode, Tag, VTRError, b64u, unb64u, publicKey, checkJwk, leaf,
   rootFromPath, resolved, FUTURE_SKEW, checkAdmitted, checkDelegation, checkGrants, statementIndex, profileClauses,
   checkModeAttestationFor, attestedModeProblem, MemoryNonceStore, FileNonceStore, receiptIdentifier, REPLAYED,
-  open, peekStatement, peekClaims, unwrapContainer, checkKeyWindow, checkKeyStatus, patternOk, patternMatches, isPlainObject, isDigest, verified, DEFAULT_CLOCK_SKEW };
+  parseReceipt, open, peekStatement, peekClaims, unwrapContainer, checkKeyWindow, checkKeyStatus, patternOk, patternMatches, isPlainObject, isDigest, verified, DEFAULT_CLOCK_SKEW };
+
+// JSON.parse reads 2.0 and 2 as one number, and Python does not. The members that a verifier reads as integers are
+// leaf_index, tree_size and iat of a receipt and nbf and exp of a key. When the text writes one of them with a fraction or
+// an exponent, it becomes NaN here, which every integer check refuses. The functions take the parsed value and the text.
+const FRACTION = Symbol("written with a fraction or an exponent");
+const TOKENS = /"(?:[^"\\]|\\[\s\S])*"|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[{}\[\]:,]|true|false|null/g;
+
+function writtenForm(text) {  // the shape of valid JSON text, with FRACTION for each such number, or null when it has none
+  const tokens = text.match(TOKENS) || [];
+  const fraction = (t) => /^-?[0-9]/.test(t) && /[.eE]/.test(t);
+  if (!tokens.some(fraction)) return null;
+  const root = [];
+  const stack = [{ node: root, key: 0 }];
+  const put = (value) => { const top = stack[stack.length - 1]; Object.defineProperty(top.node, top.key, { value, writable: true, enumerable: true, configurable: true }); };
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i], top = stack[stack.length - 1];
+    if (t === "{" || t === "[") { const node = t === "{" ? {} : []; put(node); stack.push({ node, key: 0 }); }
+    else if (t === "}" || t === "]") stack.pop();
+    else if (t === ",") { if (Array.isArray(top.node)) top.key += 1; }
+    else if (tokens[i + 1] === ":") { top.key = JSON.parse(t); i += 1; }
+    else if (t !== ":") put(fraction(t) ? FRACTION : 0);
+  }
+  return root[0];
+}
+
+const member = (value, name) => (value !== null && typeof value === "object" && has(value, name) ? value[name] : undefined);
+
+function markMembers(value, form, names) {
+  if (isPlainObject(value)) for (const name of names) if (has(value, name) && member(form, name) === FRACTION) value[name] = NaN;
+}
+
+function markReceipt(receipt, form) {
+  if (!isPlainObject(receipt)) return;
+  markMembers(receipt.claims, member(form, "claims"), ["iat"]);
+  for (const k of ["proof", "log"]) markMembers(receipt[k], member(form, k), ["leaf_index", "tree_size"]);
+  if (has(receipt, "receipt")) markReceipt(receipt.receipt, member(form, "receipt"));
+}
+
+function markKeySet(jwks, form) {
+  if (isPlainObject(jwks) && Array.isArray(jwks.keys)) jwks.keys.forEach((k, i) => markMembers(k, member(member(form, "keys"), i), ["nbf", "exp"]));
+}
+
+function markKeySets(map, form) {  // an object that maps each issuer or attester to its key set
+  if (isPlainObject(map)) for (const k of Object.keys(map)) markKeySet(map[k], member(form, k));
+}
+
+function asWritten(value, text, mark) {
+  const form = writtenForm(text);
+  if (form !== null) mark(value, form);
+  return value;
+}
+
+const readKeySet = (file) => asWritten(trp.loadJson(file), fs.readFileSync(file, "utf8"), markKeySet);
+const readKeySets = (file) => asWritten(trp.loadJson(file), fs.readFileSync(file, "utf8"), markKeySets);
+function parseReceipt(text, parse = JSON.parse) { return asWritten(parse(text), text, markReceipt); }
 
 function readReceipts(file) {  // a compact JWS, a batched receipt object or a JSON array of either
   const text = fs.readFileSync(file, "utf8").trim();
-  if (text.startsWith("[")) return [...trp.parseJsonNested(text)];
-  if (text.startsWith("{")) return [trp.parseJsonNested(text)];
+  if (text.startsWith("[")) return asWritten([...trp.parseJsonNested(text)], text, (list, form) => list.forEach((r, i) => markReceipt(r, member(form, i))));
+  if (text.startsWith("{")) return [parseReceipt(text, trp.parseJsonNested)];
   return [text];
 }
 
@@ -1866,9 +1944,10 @@ function mainSet(args) {
   try {
     const policy = flags["--policy"] ? trp.loadJson(flags["--policy"]) : {};
     if (!isPlainObject(policy)) fail("the policy must be a JSON object");
+    if (flags["--policy"]) asWritten(policy, fs.readFileSync(flags["--policy"], "utf8"), (p, form) => markKeySets(p.attesters, member(form, "attesters")));
     const pick = (flag, key) => (flags[flag] !== undefined ? (flag === "--subject" ? flags[flag] : int(flags[flag])) : policy[key]);
     const skew = pick("--clock-skew", "clock_skew");
-    result = verifySet(files.flatMap(readReceipts), trp.loadJson(flags["--keys"]), trp.loadResolved(flags["--profile"], baseDirs),
+    result = verifySet(files.flatMap(readReceipts), readKeySets(flags["--keys"]), trp.loadResolved(flags["--profile"], baseDirs),
       pick("--subject", "subject"), {
         now: pick("--now", "now"), maxReceiptAge: pick("--max-age", "max_receipt_age"), requiredParties: policy.required_parties,
         modes: own(policy, "modes") ? policy.modes : ["enforced"], period: policy.period, allowEdDSA: allowEdDSA || policy.allow_eddsa === true,
@@ -1879,7 +1958,7 @@ function mainSet(args) {
         admissions: flags["--admissions"] ? trp.loadJson(flags["--admissions"]) : policy.admissions,
         grants: flags["--grants"] ? trp.loadJson(flags["--grants"]) : policy.grants,
         requireAttestedMode: requireAttestedMode || policy.require_attested_mode === true,
-        attesters: flags["--attesters"] ? trp.loadJson(flags["--attesters"]) : policy.attesters,
+        attesters: flags["--attesters"] ? readKeySets(flags["--attesters"]) : policy.attesters,
         modeAttestations: flags["--mode-attestations"] ? trp.loadJson(flags["--mode-attestations"]) : policy.mode_attestations,
         halt: mergeExpectedDescendants(flags["--halt"] ? trp.loadJson(flags["--halt"]) : policy.halt,
           flags["--expected-descendants"] ? trp.loadJson(flags["--expected-descendants"]) : null),
@@ -1923,7 +2002,7 @@ if (require.main === module && process.argv[2] === "set") {
     tsaCerts, requireTimestamp: a.includes("--require-timestamp"),
     requireInclusion: a.includes("--require-inclusion"), transparencyKeys: read(opt("--transparency-keys")),
     requirePq: a.includes("--require-pq"),
-    requireAttestedMode: a.includes("--require-attested-mode"), attesters: read(opt("--attesters")), modeAttestations: read(opt("--mode-attestations")),
+    requireAttestedMode: a.includes("--require-attested-mode"), attesters: opt("--attesters") ? readKeySets(opt("--attesters")) : null, modeAttestations: read(opt("--mode-attestations")),
     halt: mergeExpectedDescendants(read(opt("--halt")), read(opt("--expected-descendants"))),
   };
   if (opt("--nonce-store")) {
@@ -1931,11 +2010,18 @@ if (require.main === module && process.argv[2] === "set") {
     opts.nonceStore = new FileNonceStore(opt("--nonce-store"), opts.clockSkew === null ? DEFAULT_CLOCK_SKEW : opts.clockSkew);
   }
   // A COSE_Sign1 file is either the bytes, which start with the tag byte 0xd2, or their base64url text.
-  const input = raw[0] === 0xd2 ? raw : text.startsWith("{") ? JSON.parse(text) : text;
-  const [ok, reason] = verifyAny(input, read(opt("--jwks")), opts);
+  let input;
+  try { input = raw[0] === 0xd2 ? raw : text.startsWith("{") ? parseReceipt(text) : text; }
+  catch (err) {
+    if (!(err instanceof SyntaxError || err instanceof RangeError)) throw err;
+    console.log("the receipt cannot be read");
+    process.exit(1);
+  }
+  const jwks = opt("--jwks") ? readKeySet(opt("--jwks")) : null;
+  const [ok, reason] = verifyAny(input, jwks, opts);
   if (reason === PQ_UNAVAILABLE) { console.error(`error: ${reason}`); process.exit(3); }  // the optional ML-DSA package is absent, which the conformance harness records as unsupported
   console.log(reason);
-  const state = opts.profile ? halt.receiptReport(input, read(opt("--jwks")), opts.profile, opts.halt, opts.now === null ? undefined : opts.now, opts.allowEdDSA) : null;
+  const state = opts.profile ? halt.receiptReport(input, jwks, opts.profile, opts.halt, opts.now === null ? undefined : opts.now, opts.allowEdDSA) : null;
   if (state !== null) console.log("halt: " + canonical(state));
   process.exitCode = ok ? 0 : 1;  // lets the output finish writing to a pipe
 }

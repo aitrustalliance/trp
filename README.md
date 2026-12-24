@@ -214,7 +214,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aitrustalliance/trp@v0.9.1
+      - uses: aitrustalliance/trp@v0.9.2
         with:
           profile: trp.json
           evidence: evidence.json

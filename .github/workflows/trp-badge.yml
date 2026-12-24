@@ -16,7 +16,7 @@ jobs:
     name: Publish the TRP badge
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Write the ES256 healthy receipt vector to a file
         run: python3 -c "import json;open('$RUNNER_TEMP/healthy.jwt','w').write(json.load(open('vtr/vectors/valid/es256-healthy.json'))['receipt'])"
