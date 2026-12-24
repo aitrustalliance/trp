@@ -55,7 +55,7 @@ function verifySig(jwk, alg, data, sig) {
       return crypto.verify(hash, data, { key, dsaEncoding: "ieee-p1363" }, sig);
     }
     if (jwk.kty !== "OKP" || jwk.crv !== "Ed25519" || sig.length !== 64) return false;
-    H.v.unb64u(jwk.x);
+    H.v.checkKeyCanonical(jwk);
     const key = crypto.createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: jwk.x }, format: "jwk" });
     return crypto.verify(null, data, key, sig);
   } catch (e) { return false; }

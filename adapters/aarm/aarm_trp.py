@@ -348,6 +348,22 @@ def check_signature(receipt: Mapping[str, Any], keys: Mapping[str, Any]) -> tupl
     return True, None
 
 
+# Encodings of the eight small-order points on edwards25519 with the sign bit cleared. A key that is one of them, or whose y
+# coordinate is not below the field prime, cannot bind a signature to a record.
+_SMALL_ORDER_ED25519 = frozenset(bytes.fromhex(h) for h in (
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+))
+
+
+def _small_order_ed25519(raw: bytes) -> bool:
+    masked = raw[:31] + bytes([raw[31] & 0x7F])
+    return masked in _SMALL_ORDER_ED25519 or int.from_bytes(masked, "little") >= 2 ** 255 - 19
+
+
 def load_keys(pairs: Sequence[str]) -> dict[str, Any]:
     """key_id to Ed25519 public key, from KEY_ID=PATH pairs naming PEM public keys."""
     from cryptography.hazmat.primitives import serialization
@@ -364,6 +380,9 @@ def load_keys(pairs: Sequence[str]) -> dict[str, Any]:
             raise RecordError(f"cannot read the public key in {path} ({err})") from None
         if not isinstance(key, Ed25519PublicKey):
             raise RecordError(f"the key in {path} is not an Ed25519 public key")
+        raw = key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        if _small_order_ed25519(raw):
+            raise RecordError(f"the key in {path} is a small-order Ed25519 point")
         keys[key_id] = key
     return keys
 

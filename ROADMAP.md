@@ -1,58 +1,44 @@
 # Planned Work
 
-This document reflects the current planning direction for the Trust Requirements Profile (TRP) specification and ecosystem. Priorities will evolve based on community feedback and the outcomes of the scoping work with the National Science Foundation (NSF) and The Ohio State University (OSU).
+This document describes the planned direction for the Trust Requirements Profile (TRP) specification and its reference tools. Priorities change with community feedback, and an issue is the place to suggest or question planned work.
 
-## Current (v0.8.0 Draft)
+## Current Release
 
-- [x] Core specification published
-- [x] JSON Schema for automated validation (Draft 2020-12)
-- [x] Manufacturing safety reference profile
-- [x] Healthcare data governance reference profile
-- [x] Reference evaluator (tools/)
-- [x] Apache 2.0 licensing
-- [x] Contribution and governance guidelines
+Version 0.9.0 is the current release, published on GitHub, the Python Package Index (PyPI) as `trust-requirements-profile` and npm as `@aitrustalliance/trp`. It adds upstream controls (Section 17 of the specification), open weight deployments (Section 3.10), profile composition from several packs and a catalog of draft packs. [CHANGELOG.md](CHANGELOG.md) lists every change.
 
-## Near-Term
+## Release Train
 
-- [x] Conformance test suite for cross-evaluator agreement
-- [x] GitHub Actions CI pipeline (Python 3.10, 3.12)
-- [x] Zenodo digital object identifier (DOI) for academic citation (concept DOI 10.5281/zenodo.22099403, which resolves to the latest release)
-- [ ] Additional domain profiles (financial operations, insurance, defense)
+Patch releases carry fixes, tests and documentation, and minor releases add compatible features, as [docs/VERSIONING.md](docs/VERSIONING.md) describes.
+
+| Release | Planned Work |
+| --- | --- |
+| 0.9.1 | Maintainers file, contributor patent disclosure duty, translation policy, related work page, OWASP agentic risk coverage table, receipt granularity guide, quickstart, a conformance test that runs with the network cut, a speed benchmark, strict Ed25519 verification |
+| 0.10.0 | A profile of the Verifiable Trust Receipt (VTR) as a SCITT (Supply Chain Integrity, Transparency and Trust) signed statement under RFC 9943 with RFC 9942 receipts, typed subject identifiers for agent identity systems such as AAuth, WAG and SPIFFE (Secure Production Identity Framework for Everyone), a native verifier core with Python and Node.js packages, stable refusal reason codes, an exception record for results that need human review, a browser review station, a repository scanner that drafts a profile, one-line issuer middleware for the framework adapters |
+| 0.11.0 | Crosswalks to the CSA AI Controls Matrix, ISO/IEC 42001, the NIST AI Risk Management Framework and other control sets, regulatory evidence fields, insurer event types, .NET and Java packages, a sidecar verifier, receipts at the MCP (Model Context Protocol) tool-call boundary, a discovery file at a well-known address, first translated refusal messages, a calibration record for scored signals, a baseline safety-floor pack, a registry for signature algorithms, a local staging kit |
+| 0.12.0 | Go package, a Proxy-Wasm filter for Envoy and Istio, a build on a FIPS 140-3 validated cryptography module, rules for fully offline and sovereign operation, more jurisdiction and domain packs (financial operations, insurance, defense), a conformance test kit that an independent implementation passes |
+| 1.0.0-rc.1 | Core frozen, public comment period, independent implementation report |
+| 1.0.0 | Stable core under the 1.0 compatibility rules of [docs/VERSIONING.md](docs/VERSIONING.md) |
+
+Post-quantum signatures (ML-DSA) already verify in both reference implementations, and classical signatures remain the required baseline for interoperability.
+
+## Open Items Carried Forward
+
 - [ ] Per-signal drift window configuration (see [Issue #2][issue-2])
-- [x] Extension namespacing and registry, with `x_` and URI-namespaced keys and `extensions/registry.json` (v0.5.2, see [Issue #3][issue-3])
-- [x] Inconclusive handling for hard rules with missing fields or type mismatches in both evaluators (v0.5.2)
-- [x] Subjects beyond agents, with an optional `scope.subject_type` for models, users, datasets, workflows, routes and services (v0.6.0)
-- [x] OpenTelemetry export of evaluations and receipts as spans and log records, with registered generative AI (GenAI) names where they fit and a round trip to the receipt digest (v0.6.0)
-- [x] Export of TRP profiles to Open Security Controls Assessment Language (OSCAL) 1.2.3 with control mappings, and an import that also starts skeletons from the National Institute of Standards and Technology (NIST) catalogs (v0.6.0)
-- [ ] Validation of the OSCAL export with the OSCAL command line tool, which checks the metaschema constraints the JSON schemas leave out
-- [x] Inheritance via `extends` in the reference evaluators, resolved locally with a `--base-dir` option (v0.8.0, Section 7.2)
-- [x] Type handling for scored signal values that arrive as the wrong type, in the specification and both evaluators (v0.6.0)
+- [ ] Validation of the OSCAL (Open Security Controls Assessment Language) export with the OSCAL command line tool
 - [ ] Provenance module (`x_provenance`) for model and dataset bills of materials
 - [ ] Evidence format specification for evaluation results
-- [ ] Test vectors for the Verifiable Trust Receipt (VTR) SCITT And COSE Profile, once an independent, widely used implementation of COSE Receipts can confirm them
-- [ ] Community feedback on the v0.8.0 draft incorporated
-
-## Medium-Term
-
-- [ ] Spec v1.0 candidate with community input
 - [ ] Formal semantics for the requirement language
-- [ ] Composition and inheritance verification tooling
-- [ ] Integration guidance for agent identity and authorization systems (Secure Production Identity Framework for Everyone (SPIFFE), AAuth, auth.md)
-- [ ] Integration guidance for tool invocation protocols (Model Context Protocol (MCP), Agent2Agent (A2A))
-- [ ] Integration guidance for credential systems (Decentralized Identifiers (DID) and World Wide Web Consortium (W3C) Verifiable Credentials (VC))
-- [ ] Training pathway and profile-authoring guide
+- [ ] Integration guidance for tool invocation protocols (MCP, Agent2Agent) and for credential systems (Decentralized Identifiers and W3C Verifiable Credentials)
 - [ ] Domain working groups seeded through workshops
 
-## Long-Term
+## Longer Term
 
-- [ ] Promotion to an independent standards body
-- [ ] Multi-stakeholder governance fully operational
+- [ ] A home for TRP in an independent standards body, with multi-stakeholder governance
 - [ ] Interoperability testing across independent evaluation sources
-- [ ] Adoption in regulated industries (healthcare, manufacturing, financial services)
+- [ ] Adoption in regulated industries such as healthcare, manufacturing and financial services
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose profiles or changes to the spec and tooling. Open an issue to suggest planned work.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose profiles or changes to the specification and tooling, and [MAINTAINERS.md](MAINTAINERS.md) for the open maintainer seats.
 
 [issue-2]: https://github.com/aitrustalliance/trp/issues/2
-[issue-3]: https://github.com/aitrustalliance/trp/issues/3

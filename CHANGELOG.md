@@ -6,6 +6,31 @@ specification and [Keep a Changelog](https://keepachangelog.com/) format.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-24
+
+This release changes no field, schema or evaluation rule of the specification. A profile keeps its evaluation result, and a receipt signed with a valid key keeps its verification result.
+
+### Fixed
+
+- Both reference verifiers accepted an Ed25519 public key of small order. With such a key, one signature verifies for any content, so a receipt under that key binds the issuer to nothing. Both runtimes now refuse the eight small-order encodings with either sign bit, and any encoding whose y coordinate is not below the field prime, when they load a key, compute a thumbprint, read a COSE key, read an attested compute source and read an AARM key. The messages are `the key is a small-order Ed25519 point` and `the key is not in canonical form`. A non-canonical signature scalar was already refused. The invalid vectors `vtr/vectors/invalid/ed25519-small-order-key.json` and `vtr/vectors/invalid/ed25519-key-not-canonical.json` and the key set `vtr/vectors/keys/weak-ed25519-jwks.json` cover the fix, and `tests/vtr_check.py` runs them in both runtimes. The conformance harness gains 2 checks, so an implementation that still accepts small-order keys now fails it.
+
+### Added
+
+- `tests/offline_check.py` runs the conformance suite, both harness wrappers and the receipt and evidence source checks with every network connection and name lookup blocked, loopback included, and fails on any attempt to connect. CI runs it in the conformance job.
+- `tests/benchmark.py` measures verification, batch leaf verification and evaluation in both runtimes and can write JSON, and `docs/PERFORMANCE.md` explains the method and requires published figures to come from this script.
+- `docs/QUICKSTART.md`, from an empty folder to a signed and verified receipt with the published packages.
+- `docs/RECEIPT_GRANULARITY.md`, which explains when to sign a receipt per action, per batch or per session.
+- `docs/OWASP_AGENTIC.md`, which maps the ten risks of the OWASP Top 10 for Agentic Applications, ASI01 to ASI10, to TRP controls and rates each as direct, partial or limited coverage.
+- `docs/RELATED_WORK.md`, which lists the work closest to TRP, what each covers and how TRP relates to it.
+- `docs/TRANSLATIONS.md`, the process for translated refusal reasons and documentation.
+- `MAINTAINERS.md`, the maintainer roles and how decisions are made.
+- `CONTRIBUTING.md` now asks a contributor to disclose any patent they know reads on a contribution.
+
+### Changed
+
+- `ROADMAP.md` lists the current release train.
+- The reference implementation version is 0.9.1 in receipts, evaluation results and the OpenTelemetry scope.
+
 ## [0.9.0] - 2026-12-23
 
 Every pack and evidence source type of Section 17 is a draft. A profile that declares `spec_version` 0.5 to 0.8 keeps its evaluation result, with one exception from profile composition, where a child profile that weakens a comparable entry of its base is now refused (Section 7.3). Experimental fields count only in scored signals, which cap at the review band, and no hard rule may read them.

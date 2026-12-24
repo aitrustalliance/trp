@@ -29,6 +29,8 @@ uvx --from trust-requirements-profile trp init --list
 
 The package is on the Python Package Index (PyPI) as `trust-requirements-profile` and on npm as `@aitrustalliance/trp`. From a source checkout, run `python tools/trp_cli.py COMMAND`.
 
+[docs/QUICKSTART.md](docs/QUICKSTART.md) takes you from install to a signed and verified receipt.
+
 The `trp demo` command runs offline and shows one owner profile honored by three platforms that each sign their own receipt, then a region move, a model family swap, a receipt from an issuer the profile does not list, a receipt signed with an unlisted key and a tampered receipt, all checked on your machine. Signature checks need the `receipts` extra, which installs the `cryptography` package. The command exits nonzero when any expected outcome fails, and `--out DIR` writes the profile, evidence, receipts and public keys so you can rerun `trp verify` by hand.
 
 ```shell
@@ -212,7 +214,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: aitrustalliance/trp@v0.9.0
+      - uses: aitrustalliance/trp@v0.9.1
         with:
           profile: trp.json
           evidence: evidence.json
@@ -233,6 +235,8 @@ The defining technology of our time is being designed and distributed now, and t
 Join a growing consortium of leaders, industry practitioners, academic and technical researchers, and those driven to bring the power of autonomy to novel challenges. Bring your technical or industry expertise and the perspective only your vantage point can offer. What you help build stays open to everyone, and your work remains your own.
 
 To take part, see [CONTRIBUTING.md](CONTRIBUTING.md) for how to submit profiles, propose spec changes, or improve tooling. Profiles you contribute carry their own author, version, license, and taxonomy.
+
+The English text of the specification is normative, and [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md) explains how to contribute a translation.
 
 ## Status
 

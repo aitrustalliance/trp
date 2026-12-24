@@ -823,6 +823,40 @@ def agreement_checks():
     check("both verifiers refuse claims nested 100000 levels deep, with the same reason naming the limit",
           py == js == ["malformed JWS (the JSON is nested deeper than 64 levels)"], (py, js))
 
+    # Ed25519 keys of small order, and encodings whose y is not below the field prime, are refused by both libraries. A
+    # signature under a small-order key verifies for many messages at once, so such a key cannot bind a receipt.
+    small = ["0100000000000000000000000000000000000000000000000000000000000000",
+             "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+             "0000000000000000000000000000000000000000000000000000000000000000",
+             "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+             "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"]
+    small += [h[:62] + format(int(h[62:], 16) | 0x80, "02x") for h in small]  # the same points with the sign bit set
+    not_canonical = ["edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                     "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+                     "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"]
+    real = vtr.Key.generate("Ed25519").jwk()
+
+    def py_reason(raw_hex):
+        try:
+            vtr.check_key_canonical({"kty": "OKP", "crv": "Ed25519", "x": vtr.b64u(bytes.fromhex(raw_hex))})
+            return "accepted"
+        except vtr.VTRError as err:
+            return str(err)
+
+    js_src = ("const v = require(process.argv[1]); const out = [];"
+              "for (const h of JSON.parse(process.argv[2])) { try { v.checkKeyCanonical({ kty: 'OKP', crv: 'Ed25519',"
+              " x: Buffer.from(h, 'hex').toString('base64url') }); out.push('accepted'); } catch (e) { out.push(e.message); } }"
+              "console.log(JSON.stringify(out));")
+    hexes = small + not_canonical + [vtr.unb64u(real["x"]).hex()]
+    js_out = json.loads(subprocess.run(["node", "-e", js_src, str(ROOT / "vtr/tools/vtr_verify.js"), json.dumps(hexes)],
+                                       capture_output=True, text=True, check=True).stdout)
+    py_out = [py_reason(h) for h in hexes]
+    check("both verifiers refuse all eight small-order Ed25519 encodings with either sign bit",
+          py_out[:len(small)] == js_out[:len(small)] == [vtr.WEAK_ED25519] * len(small), (py_out[:len(small)], js_out[:len(small)]))
+    check("both verifiers refuse Ed25519 encodings whose y is not below the field prime",
+          py_out[len(small):-1] == js_out[len(small):-1] == [vtr.NOT_CANONICAL] * len(not_canonical), (py_out, js_out))
+    check("both verifiers accept a freshly generated Ed25519 key", py_out[-1] == js_out[-1] == "accepted", (py_out[-1], js_out[-1]))
+
 
 if __name__ == "__main__":
     sys.exit(main())

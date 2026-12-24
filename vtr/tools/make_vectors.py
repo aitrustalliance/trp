@@ -178,12 +178,43 @@ def main():
         write("valid", name, receipt, prof, e, eddsa, "valid")
     for name, receipt, prof, e, eddsa, reason in invalid:
         write("invalid", name, receipt, prof, e, eddsa, reason)
-    print(f"{len(valid)} valid and {len(invalid)} invalid vectors in {OUT.relative_to(ROOT)}")
+    weak = weak_key_vectors(by_name["ed25519-healthy"])
+    print(f"{len(valid)} valid and {len(invalid) + weak} invalid vectors in {OUT.relative_to(ROOT)}")
 
 
-def write(kind, name, receipt, prof, e, eddsa, expect):
+WEAK_JWKS = "vtr/vectors/keys/weak-ed25519-jwks.json"
+
+
+def weak_key_vectors(ed25519_jws):
+    """Two receipts under Ed25519 keys a verifier must refuse, written with their own key set. The first key is the identity
+    point, a point of small order, and its signature (R the identity, S zero) verifies for every message under a verifier that
+    skips the small-order check. The second key encodes y equal to the field prime, which is not a canonical encoding. The
+    signatures are fixed bytes, so these vectors never change on a rerun."""
+    import hashlib
+
+    def jwk(raw):  # the RFC 7638 thumbprint computed by hand, since vtr.thumbprint refuses these keys
+        x = vtr.b64u(raw)
+        kid = vtr.b64u(hashlib.sha256(json.dumps({"crv": "Ed25519", "kty": "OKP", "x": x}, separators=(",", ":")).encode()).digest())
+        return {"kty": "OKP", "crv": "Ed25519", "kid": kid, "x": x}
+
+    keyset = {"keys": [jwk(bytes([1] + [0] * 31)), jwk(bytes([0xED] + [0xFF] * 30 + [0x7F]))]}
+    (ROOT / WEAK_JWKS).write_text(json.dumps(keyset, indent=2) + "\n")
+    payload = ed25519_jws.split(".")[1]
+    out = []
+    for name, kid, expect in (("ed25519-small-order-key", keyset["keys"][0]["kid"], vtr.WEAK_ED25519),
+                              ("ed25519-key-not-canonical", keyset["keys"][1]["kid"], vtr.NOT_CANONICAL)):
+        header = {"alg": "Ed25519", "kid": kid, "typ": "vtr+jwt"}
+        si = vtr.b64u(vtr.canonical(header).encode()) + "." + payload
+        receipt = si + "." + vtr.b64u(bytes([1] + [0] * 63))
+        out.append((name, receipt, expect))
+    for name, receipt, expect in out:
+        write("invalid", name, receipt, P1, "healthy", True, expect, jwks=WEAK_JWKS)
+    return len(out)
+
+
+def write(kind, name, receipt, prof, e, eddsa, expect, jwks="vtr/vectors/keys/jwks.json"):
     (OUT / kind / f"{name}.json").write_text(json.dumps({
-        "receipt": receipt, "jwks": "vtr/vectors/keys/jwks.json", "profile": prof,
+        "receipt": receipt, "jwks": jwks, "profile": prof,
         "evidence": f"vtr/vectors/evidence/{e}.json" if e else None, "allow_eddsa": eddsa, "expect": expect,
     }, indent=2) + "\n")
 
