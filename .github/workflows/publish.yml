@@ -71,7 +71,7 @@ jobs:
 
       # Trusted publishing needs npm 11.5.1 or later and Node.js 22.14.0 or later.
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
 
