@@ -59,7 +59,7 @@ PQ_UNAVAILABLE = "ML-DSA needs a cryptography release with ML-DSA support (teste
 PQ_REQUIRED = "the receipt carries no ML-DSA signature and the relying party requires one"
 TYP = "vtr+jwt"
 BATCH_TYP = "vtr-batch+jwt"
-EVALUATOR = {"implementation": "trp-reference-python", "version": "0.9.0"}
+EVALUATOR = {"implementation": "trp-reference-python", "version": "0.9.1"}
 KINDS = {"evaluation", "conformance", "drill", "variance"}
 MODES = {"enforced", "test", "shadow", "observed"}
 OUTCOMES = {"satisfied", "warning", "violated", "inconclusive"}
@@ -567,13 +567,37 @@ def check_jwk(jwk, alg):
 
 
 NOT_CANONICAL = "the key is not in canonical form"
+WEAK_ED25519 = "the key is a small-order Ed25519 point"
 _COORDINATE_SIZES = {"P-256": 32, "P-384": 48}
+_ED25519_P = 2 ** 255 - 19
+# The encodings of the eight points of small order on edwards25519, with the sign bit cleared. A signature under such a key
+# verifies for many messages at once (the identity point with R the identity and S zero verifies every message), so a key
+# that is one of them can never bind a receipt to its content. The list matches the small-order list libsodium refuses.
+_ED25519_SMALL_ORDER = frozenset(bytes.fromhex(h) for h in (
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+))
+
+
+def check_ed25519_bytes(raw):
+    """Refuses a 32-byte Ed25519 public key whose y coordinate is not below the field prime, or that is a point of small
+    order. Either case raises VTRError."""
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) != 32:
+        raise VTRError(NOT_CANONICAL)
+    masked = bytes(raw[:31]) + bytes([raw[31] & 0x7F])
+    if int.from_bytes(masked, "little") >= _ED25519_P:
+        raise VTRError(NOT_CANONICAL)
+    if masked in _ED25519_SMALL_ORDER:
+        raise VTRError(WEAK_ED25519)
 
 
 def check_key_canonical(jwk):
     """Refuses a public JWK that has a second text form, so one key has one thumbprint. Every coordinate is unpadded base64url that
     re-encodes to the same text. A P-256 or P-384 point has coordinates of the full size and lies on the curve, and an Ed25519 key is
-    32 bytes. Every key load and every thumbprint calls it."""
+    32 bytes below the field prime that are not a point of small order. Every key load and every thumbprint calls it."""
     if not isinstance(jwk, dict):
         raise VTRError(NOT_CANONICAL)
     kty, crv = jwk.get("kty"), jwk.get("crv")
@@ -587,12 +611,15 @@ def check_key_canonical(jwk):
             ec.EllipticCurvePublicNumbers(int.from_bytes(x, "big"), int.from_bytes(y, "big"),
                                           ec.SECP256R1() if crv == "P-256" else ec.SECP384R1()).public_key()
         elif kty == "OKP" and crv == "Ed25519":
-            if len(unb64u(jwk.get("x"))) != 32:
+            raw = unb64u(jwk.get("x"))
+            if len(raw) != 32:
                 raise VTRError(NOT_CANONICAL)
         elif kty == "AKP" and isinstance(jwk.get("pub"), str):
             unb64u(jwk["pub"])
     except (VTRError, ValueError, TypeError):
         raise VTRError(NOT_CANONICAL) from None
+    if kty == "OKP" and crv == "Ed25519":
+        check_ed25519_bytes(raw)
 
 
 def public_bytes(jwk):

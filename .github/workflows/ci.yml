@@ -51,6 +51,12 @@ jobs:
           python conformance/run.py --impl conformance/example-shell/trp-python.sh --require-full
           python conformance/run.py --impl conformance/example-shell/trp-node.sh --require-full
 
+      - name: Run the conformance suite, the harness and the core receipt checks with the network cut
+        run: |
+          pip install cryptography==50.0.1 jsonschema
+          npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+          python tests/offline_check.py
+
       - name: Check receipt sets, foreign receipts as evidence and conformance classes in Python and Node.js
         run: pip install cryptography && python tests/multi_party_check.py
 

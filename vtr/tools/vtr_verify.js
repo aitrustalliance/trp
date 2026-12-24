@@ -93,11 +93,34 @@ const sha = (buf) => crypto.createHash("sha256").update(buf).digest();
 const digest = (v) => b64u(sha(Buffer.from(canonical(v), "utf8")));
 
 const NOT_CANONICAL = "the key is not in canonical form";
+const WEAK_ED25519 = "the key is a small-order Ed25519 point";
 const COORDINATE_SIZES = { "P-256": 32, "P-384": 48 };
+const ED25519_P = (1n << 255n) - 19n;
+// The encodings of the eight points of small order on edwards25519, with the sign bit cleared. A signature under such a key
+// verifies for many messages at once, so a key that is one of them can never bind a receipt to its content. The list matches
+// the small-order list libsodium refuses.
+const ED25519_SMALL_ORDER = new Set([
+  "0100000000000000000000000000000000000000000000000000000000000000",
+  "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+]);
+
+// Refuses a 32-byte Ed25519 public key whose y coordinate is not below the field prime, or that is a point of small order.
+function checkEd25519Bytes(raw) {
+  if (!Buffer.isBuffer(raw) || raw.length !== 32) fail(NOT_CANONICAL);
+  const masked = Buffer.from(raw);
+  masked[31] &= 0x7f;
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(masked[i]);
+  if (y >= ED25519_P) fail(NOT_CANONICAL);
+  if (ED25519_SMALL_ORDER.has(masked.toString("hex"))) fail(WEAK_ED25519);
+}
 
 // Refuses a public JWK that has a second text form, so one key has one thumbprint. Every coordinate is unpadded base64url that
 // re-encodes to the same text. A P-256 or P-384 point has coordinates of the full size and lies on the curve, and an Ed25519 key is
-// 32 bytes. Every key load and every thumbprint calls it.
+// 32 bytes below the field prime that are not a point of small order. Every key load and every thumbprint calls it.
 function checkKeyCanonical(jwk) {
   if (!jwk || typeof jwk !== "object" || Array.isArray(jwk)) fail(NOT_CANONICAL);
   try {
@@ -111,6 +134,7 @@ function checkKeyCanonical(jwk) {
       unb64u(jwk.pub);
     }
   } catch (err) { fail(NOT_CANONICAL); }
+  if (jwk.kty === "OKP" && jwk.crv === "Ed25519") checkEd25519Bytes(unb64u(jwk.x));
 }
 
 // The public key as a string, for a comparison that no member text can disguise.
@@ -1787,7 +1811,7 @@ function verifySet(receipts, issuerKeys, profile, subject, opts = {}) {
   return out;
 }
 
-module.exports = { canonical, digest, thumbprint, checkKeyCanonical, publicBytes, NOT_CANONICAL, verify, verifyBatched, verifyHybrid, verifyAny, verifySet, verifyTimestamp, loadCertificates,
+module.exports = { canonical, digest, thumbprint, checkKeyCanonical, checkEd25519Bytes, publicBytes, NOT_CANONICAL, WEAK_ED25519, verify, verifyBatched, verifyHybrid, verifyAny, verifySet, verifyTimestamp, loadCertificates,
   signatureOf, openTreeHead, determination, evaluatorOutput, cborEncode, cborDecode, Tag, VTRError, b64u, unb64u, publicKey, checkJwk, leaf,
   rootFromPath, resolved, FUTURE_SKEW, checkAdmitted, checkDelegation, checkGrants, statementIndex, profileClauses,
   checkModeAttestationFor, attestedModeProblem, MemoryNonceStore, FileNonceStore, receiptIdentifier, REPLAYED,

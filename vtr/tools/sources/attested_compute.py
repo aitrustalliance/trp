@@ -85,6 +85,7 @@ def _verify(jwk: dict, alg: str, data: bytes, sig: bytes) -> bool:
             return True
         if jwk.get("kty") != "OKP" or jwk.get("crv") != "Ed25519" or len(sig) != 64:
             return False
+        H.vtr.check_key_canonical(jwk)
         ed25519.Ed25519PublicKey.from_public_bytes(H.vtr.unb64u(jwk["x"])).verify(sig, data)
         return True
     except Exception:  # an invalid signature, a point off the curve or a malformed key all read as a failed check

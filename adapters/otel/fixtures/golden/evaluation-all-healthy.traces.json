@@ -15,12 +15,12 @@
         {
           "scope": {
             "name": "trp-otel-export",
-            "version": "0.9.0"
+            "version": "0.9.1"
           },
           "spans": [
             {
-              "traceId": "22cf327804a4388f7f2c14bb2a73e94a",
-              "spanId": "594ce1dc9aeb8c0e",
+              "traceId": "8681f988a91ac51d53f88f9ca8156205",
+              "spanId": "e1ec991c9476a1f3",
               "name": "trp.evaluate full-featured-test",
               "kind": 1,
               "startTimeUnixNano": "1793793600000000000",
@@ -47,7 +47,7 @@
                 {
                   "key": "trp.evaluator.version",
                   "value": {
-                    "stringValue": "0.9.0"
+                    "stringValue": "0.9.1"
                   }
                 },
                 {

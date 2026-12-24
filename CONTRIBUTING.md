@@ -67,6 +67,10 @@ No output means the profile is valid.
 
 Be specific and respectful. Disagreement on technical choices is expected and welcome in a standards project, and personal attacks are not.
 
+## Patent Disclosure
+
+A contributor who knows of a patent or patent application that an implementation of their contribution would need discloses it as soon as reasonably possible. Open an issue, or tell the maintainers through GitHub private vulnerability reporting if the details are confidential. The disclosure names the patent or application where it is public, the contribution it touches and any licensing terms the holder offers. The duty covers patents held by the contributor, by the contributor's employer and by anyone else the contributor knows of. A contributor has no duty to search for patents they do not know of.
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under the Apache License 2.0 unless your profile specifies a different license in its `license` field.
