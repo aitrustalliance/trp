@@ -14,3 +14,10 @@ updates:
     directory: "/integrations/n8n-node"
     schedule:
       interval: "weekly"
+    ignore:
+      # The node builds with the TypeScript major that n8n's own tooling uses.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Node.js types follow the Node.js major that n8n runs on, not the newest release.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

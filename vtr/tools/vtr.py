@@ -59,7 +59,7 @@ PQ_UNAVAILABLE = "ML-DSA needs a cryptography release with ML-DSA support (teste
 PQ_REQUIRED = "the receipt carries no ML-DSA signature and the relying party requires one"
 TYP = "vtr+jwt"
 BATCH_TYP = "vtr-batch+jwt"
-EVALUATOR = {"implementation": "trp-reference-python", "version": "0.9.1"}
+EVALUATOR = {"implementation": "trp-reference-python", "version": "0.9.2"}
 KINDS = {"evaluation", "conformance", "drill", "variance"}
 MODES = {"enforced", "test", "shadow", "observed"}
 OUTCOMES = {"satisfied", "warning", "violated", "inconclusive"}
@@ -75,7 +75,10 @@ OPTIONAL = ["window", "nonce", "prev", "risk", "evaluators", "build", "fallback"
 
 
 class VTRError(ValueError):
-    pass
+    """A refusal. Its text is the reason, with any lone surrogate that came from the receipt shown as U+FFFD."""
+
+    def __init__(self, reason):
+        super().__init__(re.sub("[\ud800-\udfff]", "\ufffd", str(reason)))
 
 
 # ---------------------------------------------------------------- RFC 8785 canonical form and digests
@@ -133,7 +136,7 @@ def canonical(v):
 
 def _utf16(text):
     """The sort key RFC 8785 and VTR use for strings, UTF-16 code units."""
-    return text.encode("utf-16-be")
+    return text.encode("utf-16-be", "surrogatepass")  # a lone surrogate sorts here and is refused where it is encoded
 
 
 def _utf8(text):
@@ -298,6 +301,9 @@ def check_claims(c):
     for k in ("iss", "sub", "evidence_digest", "result_digest"):
         if not isinstance(c[k], str) or not c[k]:
             raise VTRError(f"{k} must be a non-empty string")
+    for k in ("kind", "mode"):
+        if not isinstance(c[k], str):
+            raise VTRError(f"{k} must be a string")
     if c["kind"] not in KINDS:
         raise VTRError(f"unknown kind {c['kind']}")
     if c["mode"] not in MODES:
@@ -312,7 +318,7 @@ def check_claims(c):
     res = c["results"]
     if not isinstance(res, list) or any(not isinstance(x, dict) or set(x) != {"clause", "outcome"} for x in res):
         raise VTRError("each result must carry exactly clause and outcome")
-    if any(x["outcome"] not in OUTCOMES for x in res):
+    if any(not isinstance(x["outcome"], str) or x["outcome"] not in OUTCOMES for x in res):
         raise VTRError("result outcome must be satisfied, warning, violated or inconclusive")
     if any(not isinstance(x["clause"], str) for x in res):
         raise VTRError("each result clause must be a string")
@@ -321,7 +327,7 @@ def check_claims(c):
     ev = c["evaluator"]
     if not isinstance(ev, dict) or not {"implementation", "version", "spec_version"} <= set(ev):
         raise VTRError("evaluator must carry implementation, version and spec_version")
-    if "outcome" in c and c["outcome"] is not None and c["outcome"] not in VERDICTS:
+    if "outcome" in c and c["outcome"] is not None and (not isinstance(c["outcome"], str) or c["outcome"] not in VERDICTS):
         raise VTRError("outcome must be allow, stop or escalate")
     if "risk" in c and c["risk"] not in ({}, None):
         raise VTRError("risk must be empty")
@@ -532,7 +538,7 @@ class Key:
         from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
         if self.alg == "ES256":
             r, s = decode_dss_signature(self.private.sign(data, _ecdsa(self, hashes.SHA256())))
-            s = min(s, P256_ORDER - s)  # the low-S form, the only one a verifier accepts
+            s = min(s, P256_ORDER - s)  # issuers sign in the low-S form, and verifiers accept either form (vtr/spec.md)
             return r.to_bytes(32, "big") + s.to_bytes(32, "big")  # RFC 7518 section 3.4, R then S
         return self.private.sign(data)  # Ed25519, or ML-DSA with the empty context string of RFC 9964 Section 5
 
@@ -602,7 +608,7 @@ def check_key_canonical(jwk):
         raise VTRError(NOT_CANONICAL)
     kty, crv = jwk.get("kty"), jwk.get("crv")
     try:
-        if kty == "EC" and crv in _COORDINATE_SIZES:
+        if kty == "EC" and isinstance(crv, str) and crv in _COORDINATE_SIZES:
             size = _COORDINATE_SIZES[crv]
             x, y = unb64u(jwk.get("x")), unb64u(jwk.get("y"))
             if len(x) != size or len(y) != size:
@@ -635,10 +641,19 @@ def public_bytes(jwk):
 def thumbprint(jwk):
     """RFC 7638 thumbprint: the required members in lexicographic order with no whitespace, SHA-256, base64url."""
     check_key_canonical(jwk)
-    req = ("crv", "kty", "x", "y") if jwk["kty"] == "EC" else ("alg", "kty", "pub") if jwk["kty"] == "AKP" else ("crv", "kty", "x")
-    if jwk["kty"] == "AKP" and not all(isinstance(jwk.get(k), str) for k in req):
+    kty = jwk.get("kty")
+    req = ("crv", "kty", "x", "y") if kty == "EC" else ("alg", "kty", "pub") if kty == "AKP" else ("crv", "kty", "x")
+    if kty == "AKP" and not all(isinstance(jwk.get(k), str) for k in req):
         raise VTRError("an AKP key must carry alg and pub as text")  # RFC 9964 Section 6 names kty, alg and pub
-    return b64u(hashlib.sha256(json.dumps({k: jwk[k] for k in req}, separators=(",", ":"), sort_keys=True).encode()).digest())
+    return b64u(hashlib.sha256(json.dumps({k: jwk[k] for k in req if k in jwk}, separators=(",", ":"), sort_keys=True).encode()).digest())
+
+
+def _find_key(jwks, kid):
+    """The key of a key set with this kid, or None. A key set or an entry of another JSON type holds no key."""
+    keys = jwks.get("keys") if isinstance(jwks, dict) else None
+    if not isinstance(keys, list) or not isinstance(kid, str):
+        return None
+    return next((k for k in keys if isinstance(k, dict) and k.get("kid") == kid), None)
 
 
 def _jws(payload, key, typ):
@@ -710,6 +725,8 @@ def _open(jws, jwks, typ, allow_eddsa):
         raise VTRError("the protected header must carry exactly alg, kid and typ")
     if header["typ"] != typ:
         raise VTRError(f"typ must be {typ}")
+    if not isinstance(header["alg"], str):
+        raise VTRError("alg must be a string")
     if header["alg"] not in ALGS and header["alg"] not in PQ_ALGS:
         raise VTRError(f"alg {header['alg']} is not allowed")
     if header["alg"] == "EdDSA" and (not isinstance(payload, dict) or payload.get("vtr_version") != LEGACY_EDDSA_VERSION):
@@ -718,7 +735,7 @@ def _open(jws, jwks, typ, allow_eddsa):
         _pq_version(typ, payload)
     elif header["alg"] != "ES256" and not allow_eddsa:
         raise VTRError(f"{header['alg']} receipts are refused unless the verifier allows Ed25519")
-    jwk = next((k for k in jwks.get("keys", []) if k.get("kid") == header["kid"]), None)
+    jwk = _find_key(jwks, header["kid"])
     if jwk is None:
         raise VTRError("no key in the key set has this kid")
     if thumbprint(jwk) != header["kid"]:
@@ -806,7 +823,7 @@ def _check_signer(jwks, kid, iss, at, checks, label, allow_eddsa=False):
     """Applies the key validity window and the key status list of Relying Party Checks to the key that signed an
     admission statement or a delegation grant, evaluated at `at`, the iat of the receipt. `checks` is None or
     {"key_status": {iss: compact JWS}, "now": Unix seconds}. A key without a window and an issuer without a list pass."""
-    jwk = next((k for k in jwks.get("keys", []) if isinstance(k, dict) and k.get("kid") == kid), None)
+    jwk = _find_key(jwks, kid)
     if jwk is None:
         return
     try:
@@ -1919,6 +1936,37 @@ def _root_from_path(index, size, leaf_hash, path):
     return r if sn == 0 else None
 
 
+def _open_batched(claims, proof, jwks, allow_eddsa):
+    """(batch header, batch statement, signature, jwk) of a batched receipt whose proof leads to the signed root. The JSON type
+    of each member is checked before the member is used."""
+    if not isinstance(proof, dict):
+        raise VTRError("proof must be an object")
+    header, batch, sig, jwk = _open(proof.get("batch"), jwks, BATCH_TYP, allow_eddsa)
+    if not isinstance(batch, dict) or set(batch) != {"vtr_version", "iss", "iat", "tree_size", "root"} \
+            or batch["vtr_version"] != claims["vtr_version"] or not _is_time(batch["iat"]):
+        raise VTRError("the batch statement is malformed")
+    if batch["iss"] != claims["iss"]:
+        raise VTRError("the batch was signed by another issuer")
+    if "tree_size" in proof and not _is_time(proof["tree_size"]):
+        raise VTRError("tree_size must be an integer")
+    if proof.get("tree_size") != batch["tree_size"]:
+        raise VTRError("tree_size does not match the signed batch")
+    path = proof.get("path")
+    if not isinstance(path, list) or not all(isinstance(h, str) for h in path):
+        raise VTRError("path must be an array of strings")
+    if "leaf_index" in proof and not _is_time(proof["leaf_index"]):
+        raise VTRError("leaf_index must be an integer")
+    hashes = [unb64u(h) for h in path]
+    try:
+        leaf = _leaf(unb64u(digest(claims)))
+    except RecursionError:
+        raise VTRError("the claims are nested too deeply") from None
+    root = _root_from_path(proof.get("leaf_index"), proof["tree_size"], leaf, hashes)
+    if root is None or b64u(root) != batch["root"]:
+        raise VTRError("the inclusion proof does not lead to the signed root")
+    return header, batch, sig, jwk
+
+
 def verify_batched(receipt, jwks, profile=None, evidence=None, allow_eddsa=False, **relying_party):
     """(True, "valid") or (False, reason) for one receipt from a signed batch.
 
@@ -1931,18 +1979,7 @@ def verify_batched(receipt, jwks, profile=None, evidence=None, allow_eddsa=False
             raise VTRError("a batched receipt carries exactly claims and proof")
         claims, proof = receipt["claims"], receipt["proof"]
         check_claims(claims)
-        batch_header, batch, batch_sig, batch_jwk = _open(proof.get("batch"), jwks, BATCH_TYP, allow_eddsa)
-        if set(batch) != {"vtr_version", "iss", "iat", "tree_size", "root"} or batch["vtr_version"] != claims["vtr_version"] \
-                or not _is_time(batch["iat"]):
-            raise VTRError("the batch statement is malformed")
-        if batch["iss"] != claims["iss"]:
-            raise VTRError("the batch was signed by another issuer")
-        if proof.get("tree_size") != batch["tree_size"]:
-            raise VTRError("tree_size does not match the signed batch")
-        root = _root_from_path(proof["leaf_index"], proof["tree_size"], _leaf(unb64u(digest(claims))),
-                               [unb64u(h) for h in proof["path"]])
-        if root is None or b64u(root) != batch["root"]:
-            raise VTRError("the inclusion proof does not lead to the signed root")
+        batch_header, batch, batch_sig, batch_jwk = _open_batched(claims, proof, jwks, allow_eddsa)
         check_accepted(claims, profile, batch_header["kid"], jwks, allow_eddsa, **sources)
         check_against(claims, profile, evidence)
         relying_party_checks(claims, batch_jwk, batch["iat"], batch_sig, jwks, allow_eddsa=allow_eddsa, **relying_party)
@@ -2150,6 +2187,8 @@ def _cose_parts(data):
 def _cose_signer(pmap, jwks, allow_eddsa):
     """The JWK, its Key and the kid text for a COSE protected header, with the checks Envelope makes for a JWS."""
     alg = pmap.get(COSE_ALG)
+    if isinstance(alg, bool) or not isinstance(alg, (int, str)):
+        raise VTRError("alg must be an integer")
     if alg not in COSE_ALGS:
         raise VTRError(f"alg {alg} is not allowed")
     if COSE_ALGS[alg] not in PQ_ALGS and COSE_ALGS[alg] != "ES256" and not allow_eddsa:
@@ -2157,7 +2196,7 @@ def _cose_signer(pmap, jwks, allow_eddsa):
     if not isinstance(pmap.get(COSE_KID), bytes):
         raise VTRError("kid must be a byte string")
     kid = b64u(pmap[COSE_KID])
-    jwk = next((k for k in jwks.get("keys", []) if k.get("kid") == kid), None)
+    jwk = _find_key(jwks, kid)
     if jwk is None:
         raise VTRError("no key in the key set has this kid")
     if thumbprint(jwk) != kid:
@@ -2231,6 +2270,7 @@ TREE_HEAD_TYP = "vtr-tree-head+jwt"
 HEAD_MEMBERS = {"vtr_version", "iss", "iat", "tree_size", "root"}
 LOG_MEMBERS = {"leaf_index", "tree_size", "path", "tree_head"}
 ANCHOR_METHODS = ("rfc3161", "scitt")
+LOG_MALFORMED = "the log member must carry leaf_index, tree_size, path and tree_head and may carry anchors"
 
 
 def _subproof(m, leaves, complete):
@@ -2368,13 +2408,17 @@ def check_inclusion(claims, log, jwks, *, allow_eddsa=False, tsa_certs=None, tra
                     clock_skew=DEFAULT_CLOCK_SKEW):
     """Checks the log member of a logged receipt against the claims it travels with. Raises a VTRError."""
     if not isinstance(log, dict) or not (LOG_MEMBERS <= set(log) <= LOG_MEMBERS | {"anchors"}):
-        raise VTRError("the log member must carry leaf_index, tree_size, path and tree_head and may carry anchors")
+        raise VTRError(LOG_MALFORMED)
     head, head_sig, _ = open_tree_head(log["tree_head"], jwks, allow_eddsa)
     if head["iss"] != claims["iss"]:
         raise VTRError("the tree head was signed by another issuer")
+    if not _is_time(log["tree_size"]):
+        raise VTRError("tree_size must be an integer")
     if log["tree_size"] != head["tree_size"]:
         raise VTRError("tree_size does not match the signed tree head")
     path = _hashes(log["path"], "the inclusion proof")
+    if not _is_time(log["leaf_index"]):
+        raise VTRError("leaf_index must be an integer")
     root = _root_from_path(log["leaf_index"], log["tree_size"], _leaf(unb64u(digest(claims))), path)
     if root is None or b64u(root) != head["root"]:
         raise VTRError("the inclusion proof does not lead to the signed root")
@@ -2418,8 +2462,11 @@ def audit_log(dump, jwks, allow_eddsa=False):
         raise VTRError(f"the log has {len(entries)} entries and the tree head names {head['tree_size']}")
     if not entries or b64u(_root([_leaf(e) for e in entries])) != head["root"]:
         raise VTRError("the log entries do not lead to the signed root")
-    for d in dump.get("must_contain", []):
-        if not isinstance(d, str) or d not in dump["entries"]:
+    wanted = dump.get("must_contain", [])
+    if not isinstance(wanted, list) or not all(isinstance(d, str) for d in wanted):
+        raise VTRError("must_contain must be an array of strings")
+    for d in wanted:
+        if d not in dump["entries"]:
             raise VTRError(f"the log does not contain the receipt {d}")
 
 
@@ -2526,6 +2573,8 @@ def unwrap_container(obj):
         return receipt, token, None
     if set(obj) - {"receipt", "timestamp", "log"} or "receipt" not in obj:
         raise VTRError("a logged receipt carries only receipt, log and timestamp")
+    if obj["log"] is None:
+        raise VTRError(LOG_MALFORMED)
     token = unwrap_timestamped({"receipt": obj["receipt"], "timestamp": obj["timestamp"]})[1] if "timestamp" in obj else None
     return obj["receipt"], token, obj["log"]
 
@@ -2818,23 +2867,7 @@ def _verified(receipt, jwks, allow_eddsa):
             raise VTRError("a batched receipt carries exactly claims and proof")
         claims, proof = receipt["claims"], receipt["proof"]
         check_claims(claims)
-        if not isinstance(proof, dict):
-            raise VTRError("malformed batched receipt")
-        batch_header, batch, batch_sig, batch_jwk = _open(proof.get("batch"), jwks, BATCH_TYP, allow_eddsa)
-        if set(batch) != {"vtr_version", "iss", "iat", "tree_size", "root"} or batch["vtr_version"] != claims["vtr_version"] \
-                or not _is_time(batch["iat"]):
-            raise VTRError("the batch statement is malformed")
-        if batch["iss"] != claims["iss"]:
-            raise VTRError("the batch was signed by another issuer")
-        if proof.get("tree_size") != batch["tree_size"]:
-            raise VTRError("tree_size does not match the signed batch")
-        path = proof.get("path")
-        if not isinstance(path, list):
-            raise VTRError("malformed batched receipt")
-        root = _root_from_path(proof.get("leaf_index"), proof["tree_size"], _leaf(unb64u(digest(claims))),
-                               [unb64u(h) for h in path])
-        if root is None or b64u(root) != batch["root"]:
-            raise VTRError("the inclusion proof does not lead to the signed root")
+        batch_header, batch, batch_sig, batch_jwk = _open_batched(claims, proof, jwks, allow_eddsa)
         return claims, [(batch_header["kid"], batch_jwk, batch["iat"], batch_sig)]
     except (KeyError, TypeError, AttributeError):
         raise VTRError("malformed batched receipt") from None
@@ -2888,8 +2921,9 @@ def _chain_problem(items):
     if len(items) < 2:
         return None
     digests = {d for _, _, d in items}
-    roots = [i for i, c, _ in items if c.get("prev") not in digests]
-    named = [c.get("prev") for _, c, _ in items if c.get("prev") in digests]
+    prevs = [(i, p if isinstance(p, str) else None) for i, p in ((i, c.get("prev")) for i, c, _ in items)]
+    roots = [i for i, p in prevs if p not in digests]
+    named = [p for _, p in prevs if p in digests]
     if len(roots) != 1 or len(named) != len(set(named)):
         return "the receipts from this issuer do not form one prev chain"
     return None

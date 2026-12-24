@@ -15,7 +15,8 @@ A Verifiable Trust Receipt is a signed statement that one evaluation against a T
 | `tools/vtr_verify.js` | Node.js verifier, written apart from the Python one |
 | `tools/make_vectors.py` | Writes the test vectors |
 | `tools/make_parity_vectors.py` | Writes the relying party vectors, with a test time-stamping authority created for them |
-| `vectors/` | 29 valid and 20 invalid receipts with the profiles and evidence they name, signed by the test keys in `vectors/keys` |
+| `tools/make_robustness_vectors.py` | Writes the invalid vectors for members of the wrong JSON type, lone surrogates and integers written with a fraction |
+| `vectors/` | 29 valid and 53 invalid receipts with the profiles and evidence they name, signed by the test keys in `vectors/keys` |
 | `tools/make_log_vectors.py` | Writes the issuer log and COSE vectors, with a test transparency service created for them |
 | `vectors/relying-party/` | 16 valid and 28 invalid vectors for key windows, key status, time stamp tokens and freshness |
 | `vectors/log/` | 24 valid and 46 invalid vectors for inclusion proofs, consistency proofs, log copies and anchors |

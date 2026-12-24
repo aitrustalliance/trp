@@ -8,6 +8,7 @@ SCRIPTS = {
     ("trust_requirements_profile.tools.demo", "gen_sovereignty"),
     ("trust_requirements_profile.tools.demo", "gen_multi_party"),
     ("trust_requirements_profile.vtr", "make_vectors"),
+    ("trust_requirements_profile.vtr", "make_robustness_vectors"),
     ("trust_requirements_profile.vtr", "vtr_emit"),
     ("trust_requirements_profile.vtr", "vtr_verify"),
 }

@@ -35,7 +35,7 @@ NODE = r"""
 const v = require(process.argv[1]); const fs = require("fs"); const path = require("path");
 const root = process.argv[2]; const out = {};
 for (const d of ["valid", "invalid"]) for (const f of fs.readdirSync(path.join(root, "vtr/vectors", d)).sort()) {
-  const t = JSON.parse(fs.readFileSync(path.join(root, "vtr/vectors", d, f), "utf8"));
+  const t = v.parseReceipt(fs.readFileSync(path.join(root, "vtr/vectors", d, f), "utf8"));  // keeps how integers are written
   const rd = (p) => (p ? JSON.parse(fs.readFileSync(path.join(root, p), "utf8")) : null);
   const opts = { profile: rd(t.profile), evidence: rd(t.evidence), allowEdDSA: t.allow_eddsa };
   const r = typeof t.receipt === "string" ? v.verify(t.receipt, rd(t.jwks), opts) : v.verifyBatched(t.receipt, rd(t.jwks), opts);
@@ -606,6 +606,8 @@ def schema_check():
         c = vector_claims(f"invalid/{f.name}")
         by_rule = reason(vtr.check_claims, c) != "valid"
         by_schema = not v.is_valid(c)
+        if f.stem == "written-as-fraction-iat":
+            continue  # JSON Schema counts 1793700000.0 as an integer and the verifiers refuse the fraction
         if by_rule != by_schema:
             disagree.append(f.name)
         if by_schema:
@@ -783,7 +785,7 @@ def agreement_checks():
     py = [vtr.verify_batched(b, jwks)[1] for b in bad]
     js = node(NODE_BATCHED, {"receipts": bad, "jwks": jwks})
     check("both verifiers refuse a batched receipt whose leaf_index is negative or a boolean",
-          py == js == ["the inclusion proof does not lead to the signed root"] * 2, (py, js))
+          py == js == ["the inclusion proof does not lead to the signed root", "leaf_index must be an integer"], (py, js))
 
     # The library signs only the ES256 form whose S is in the lower half of the curve order. Verifiers accept both
     # forms, since receipts issued before this rule carry either, and identify a receipt by its claims digest.

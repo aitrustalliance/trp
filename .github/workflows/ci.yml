@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -40,6 +40,9 @@ jobs:
 
       - name: Check Verifiable Trust Receipts in Python and Node.js
         run: pip install cryptography && python tests/vtr_check.py
+
+      - name: Check that both receipt verifiers refuse mistyped members alike and never raise
+        run: pip install cryptography && python tests/vtr_robustness_check.py
 
       - name: Check accepted sources in both receipt verifiers
         run: pip install cryptography && python tests/accepted_sources_check.py
@@ -104,6 +107,12 @@ jobs:
           pip install cryptography==50.0.1 jsonschema
           npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
           python tests/pq_check.py
+
+      - name: Check published signature verification vectors in Python and Node.js, with @noble/post-quantum for ML-DSA
+        run: |
+          pip install cryptography==50.0.1
+          npm install --no-save --no-package-lock @noble/post-quantum@0.8.0
+          python tests/crypto_vectors_check.py --require-ml-dsa
 
       - name: Check mode attestation in both receipt verifiers, with @noble/post-quantum for the ML-DSA attester
         run: |
@@ -187,8 +196,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
@@ -220,10 +229,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -248,8 +257,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Check the export with no OpenTelemetry package installed
@@ -279,8 +288,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Check the policy, evidence and evaluation on NVIDIA's documentation examples
@@ -299,8 +308,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Export every profile, validate against the official OSCAL 1.2.3 schemas and import NIST's own catalogs
@@ -319,8 +328,8 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install the schema validator and the receipt signer
@@ -360,8 +369,8 @@ jobs:
       OTEL_SDK_DISABLED: "true"
       CREWAI_DISABLE_TELEMETRY: "true"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install ${{ matrix.framework }}
@@ -373,8 +382,8 @@ jobs:
     name: A2A adapter with in-process a2a-sdk agents
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install a2a-sdk
@@ -386,7 +395,7 @@ jobs:
     name: TRP Verify action
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Write the ES256 healthy receipt vector to a file
         run: python3 -c "import json;open('$RUNNER_TEMP/healthy.jwt','w').write(json.load(open('vtr/vectors/valid/es256-healthy.json'))['receipt'])"
       - name: Healthy evidence with a valid receipt passes
@@ -416,8 +425,8 @@ jobs:
     name: Installed wheel
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Build the wheel
@@ -438,8 +447,8 @@ jobs:
       matrix:
         artifact: [wheel, sdist]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.10"
       - name: Build the wheel and the source distribution
@@ -463,7 +472,7 @@ jobs:
     name: n8n Trust Gate node
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
